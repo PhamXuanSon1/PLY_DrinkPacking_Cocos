@@ -1,0 +1,39 @@
+<div id="app">
+  <header>
+    <h2>Drink Item Setup</h2>
+    <div class="hint">Xếp cốc và topping cho 3 khu của map NewDrink rồi bấm <b>Áp dụng</b>. Thay đổi được ghi vào scene đang mở (PlayScene, node <code>Board</code>).</div>
+  </header>
+
+  <section class="bar">
+    <ui-button id="readScene">Đọc từ scene</ui-button>
+    <span class="sep"></span>
+    <label>Level <input id="levelNum" type="number" min="0" value="8"></label>
+    <ui-button id="loadLevel">Nạp level</ui-button>
+  </section>
+  <section class="bar">
+    <label class="grow">Thư mục level <input id="levelDir" type="text"></label>
+  </section>
+
+  <details open>
+    <summary><label><input type="checkbox" id="useCounter" checked> Quầy – 4 trạm pha</label></summary>
+    <div class="hint">Mỗi trạm: chọn cốc, sửa công thức (thứ tự topping trên thẻ), tick topping đã rót vào cốc. "Xong" hiện hình cốc hoàn thành.</div>
+    <div id="stations" class="cards"></div>
+  </details>
+
+  <details open>
+    <summary><label><input type="checkbox" id="useConveyor" checked> Băng chuyền – 4 cốc chờ</label></summary>
+    <div class="hint">Ô 1 là ô trên cùng (sáng), các ô sau tối dần như game gốc.</div>
+    <div id="conveyor" class="row"></div>
+  </details>
+
+  <details open>
+    <summary><label><input type="checkbox" id="useOrders" checked> Đơn khách – bong bóng 1 → 4 món</label></summary>
+    <div id="orders"></div>
+  </details>
+
+  <footer>
+    <label><input type="checkbox" id="saveScene" checked> Lưu scene sau khi áp dụng</label>
+    <ui-button id="apply" class="primary">Áp dụng vào scene</ui-button>
+  </footer>
+  <pre id="status"></pre>
+</div>

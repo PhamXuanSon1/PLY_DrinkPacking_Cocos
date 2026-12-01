@@ -1,0 +1,38 @@
+{
+  "package_version": 2,
+  "name": "drink-item-setup",
+  "version": "1.0.0",
+  "description": "Xếp đồ uống và topping cho map NewDrink: 4 trạm trên quầy (cốc, công thức, topping đã có), băng chuyền cốc và đơn của khách. Áp thẳng vào scene đang mở.",
+  "author": "PLY",
+  "editor": ">=3.7.0",
+  "main": "./main.js",
+  "panels": {
+    "default": {
+      "title": "Drink Item Setup",
+      "type": "dockable",
+      "main": "./panel/index.js",
+      "size": {
+        "min-width": 420,
+        "min-height": 480,
+        "width": 560,
+        "height": 860
+      }
+    }
+  },
+  "contributions": {
+    "menu": [
+      {
+        "path": "Tools",
+        "label": "Drink Item Setup",
+        "message": "open-panel"
+      }
+    ],
+    "messages": {
+      "open-panel": { "methods": ["openPanel"] },
+      "catalog": { "methods": ["catalog"] },
+      "read-scene": { "methods": ["readScene"] },
+      "read-level": { "methods": ["readLevel"] },
+      "apply": { "methods": ["apply"] }
+    }
+  }
+}

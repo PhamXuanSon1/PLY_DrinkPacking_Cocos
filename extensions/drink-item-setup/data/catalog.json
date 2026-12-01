@@ -1,0 +1,355 @@
+{
+ "version": 1,
+ "note": "Generated from the Unity rip (drinks.json + DemoGameConfig sprites). drink id = index in drinks.json, topping id = index in drinks.json toppings.",
+ "toppings": [
+  {
+   "id": 0,
+   "key": "IceCream",
+   "icon": "db://assets/3.Sprites/NewDrink/Toppings/topping_IceCream.png",
+   "w": 175.94,
+   "h": 160.92,
+   "ax": 0.5000192,
+   "ay": 0.0
+  },
+  {
+   "id": 1,
+   "key": "Strawberry",
+   "icon": "db://assets/3.Sprites/NewDrink/Toppings/topping_Strawberry.png",
+   "w": 186.87,
+   "h": 146.99,
+   "ax": 0.50541764,
+   "ay": -0.013606637
+  },
+  {
+   "id": 2,
+   "key": "Cherry",
+   "icon": "db://assets/3.Sprites/NewDrink/Toppings/topping_Cherry.png",
+   "w": 141.91,
+   "h": 141.97,
+   "ax": 0.5037461,
+   "ay": 0.0
+  },
+  {
+   "id": 3,
+   "key": "Lime",
+   "icon": "db://assets/3.Sprites/NewDrink/Toppings/topping_Lime.png",
+   "w": 141.85,
+   "h": 84.92,
+   "ax": 0.50000006,
+   "ay": -0.024446838
+  },
+  {
+   "id": 4,
+   "key": "Lemon",
+   "icon": "db://assets/3.Sprites/NewDrink/Toppings/topping_Lemon.png",
+   "w": 156.85,
+   "h": 97.99,
+   "ax": 0.50000006,
+   "ay": -0.010205426
+  },
+  {
+   "id": 5,
+   "key": "Jasmine",
+   "icon": "db://assets/3.Sprites/NewDrink/Toppings/topping_Jasmine.png",
+   "w": 148.87,
+   "h": 128.92,
+   "ax": 0.49655816,
+   "ay": -0.01610346
+  },
+  {
+   "id": 6,
+   "key": "Coconut",
+   "icon": "db://assets/3.Sprites/NewDrink/Toppings/topping_Coconut.png",
+   "w": 174.9,
+   "h": 126.9,
+   "ax": 0.49728233,
+   "ay": -0.0002108084
+  },
+  {
+   "id": 7,
+   "key": "Pistachio",
+   "icon": "db://assets/3.Sprites/NewDrink/Toppings/topping_Pistachio.png",
+   "w": 175.94,
+   "h": 125.9,
+   "ax": 0.5030153,
+   "ay": -0.008547617
+  },
+  {
+   "id": 8,
+   "key": "CherryBlossom",
+   "icon": "db://assets/3.Sprites/NewDrink/Toppings/topping_CherryBlossom.png",
+   "w": 133.94,
+   "h": 122.9,
+   "ax": 0.49639684,
+   "ay": -0.016491443
+  },
+  {
+   "id": 9,
+   "key": "GummyBears",
+   "icon": "db://assets/3.Sprites/NewDrink/Toppings/topping_GummyBears.png",
+   "w": 181.0,
+   "h": 142.92,
+   "ax": 0.5,
+   "ay": -0.0005325947
+  },
+  {
+   "id": 10,
+   "key": "Peach",
+   "icon": "db://assets/3.Sprites/NewDrink/Toppings/topping_Peach.png",
+   "w": 165.0,
+   "h": 139.0,
+   "ax": 0.5,
+   "ay": 0.0
+  }
+ ],
+ "drinks": [
+  {
+   "id": 0,
+   "cup": "drink_71",
+   "prefab": "db://assets/5.Prefabs/NewDrink/Cups/Cup_drink_71.prefab",
+   "recipe": [
+    4,
+    3,
+    0,
+    9
+   ],
+   "layers": [
+    "T_IceCream",
+    "T_Lemon",
+    "T_Lime",
+    "T_GummyBears"
+   ],
+   "plain": {
+    "url": "db://assets/3.Sprites/NewDrink/Cups/cup_plain_71.png",
+    "w": 157.91,
+    "h": 159.91,
+    "ax": 0.50336653,
+    "ay": 0.03079137
+   },
+   "full": "db://assets/3.Sprites/NewDrink/Cups/cup_full_71.png",
+   "chibi": "db://assets/3.Sprites/NewDrink/Cups/cup_chibi_71.png"
+  },
+  {
+   "id": 1,
+   "cup": "drink_72",
+   "prefab": "db://assets/5.Prefabs/NewDrink/Cups/Cup_drink_72.prefab",
+   "recipe": [
+    3,
+    1,
+    0
+   ],
+   "layers": [
+    "T_IceCream",
+    "T_Lime",
+    "T_Strawberry"
+   ],
+   "plain": {
+    "url": "db://assets/3.Sprites/NewDrink/Cups/cup_plain_72.png",
+    "w": 105.96,
+    "h": 190.96,
+    "ax": 0.50478405,
+    "ay": 0.010405758
+   },
+   "full": "db://assets/3.Sprites/NewDrink/Cups/cup_full_72.png",
+   "chibi": "db://assets/3.Sprites/NewDrink/Cups/cup_chibi_72.png"
+  },
+  {
+   "id": 2,
+   "cup": "drink_73",
+   "prefab": "db://assets/5.Prefabs/NewDrink/Cups/Cup_drink_73.prefab",
+   "recipe": [
+    0,
+    5,
+    6
+   ],
+   "layers": [
+    "T_Coconut",
+    "T_IceCream",
+    "Deco",
+    "T_Jasmine"
+   ],
+   "plain": {
+    "url": "db://assets/3.Sprites/NewDrink/Cups/cup_plain_73.png",
+    "w": 164.92,
+    "h": 173.88,
+    "ax": 0.5029488,
+    "ay": 0.011151603
+   },
+   "full": "db://assets/3.Sprites/NewDrink/Cups/cup_full_73.png",
+   "chibi": "db://assets/3.Sprites/NewDrink/Cups/cup_chibi_73.png"
+  },
+  {
+   "id": 3,
+   "cup": "drink_74",
+   "prefab": "db://assets/5.Prefabs/NewDrink/Cups/Cup_drink_74.prefab",
+   "recipe": [
+    9,
+    3,
+    4,
+    0
+   ],
+   "layers": [
+    "T_Lemon",
+    "T_IceCream",
+    "T_Lime",
+    "T_GummyBears"
+   ],
+   "plain": {
+    "url": "db://assets/3.Sprites/NewDrink/Cups/cup_plain_74.png",
+    "w": 153.88,
+    "h": 178.88,
+    "ax": 0.500029,
+    "ay": 0.010865384
+   },
+   "full": "db://assets/3.Sprites/NewDrink/Cups/cup_full_74.png",
+   "chibi": "db://assets/3.Sprites/NewDrink/Cups/cup_chibi_74.png"
+  },
+  {
+   "id": 4,
+   "cup": "drink_75",
+   "prefab": "db://assets/5.Prefabs/NewDrink/Cups/Cup_drink_75.prefab",
+   "recipe": [
+    1,
+    5,
+    0
+   ],
+   "layers": [
+    "T_IceCream",
+    "T_Jasmine",
+    "T_Strawberry",
+    "Deco"
+   ],
+   "plain": {
+    "url": "db://assets/3.Sprites/NewDrink/Cups/cup_plain_75.png",
+    "w": 153.89,
+    "h": 180.92,
+    "ax": 0.5000351,
+    "ay": 0.010743211
+   },
+   "full": "db://assets/3.Sprites/NewDrink/Cups/cup_full_75.png",
+   "chibi": "db://assets/3.Sprites/NewDrink/Cups/cup_chibi_75.png"
+  },
+  {
+   "id": 5,
+   "cup": "drink_76",
+   "prefab": "db://assets/5.Prefabs/NewDrink/Cups/Cup_drink_76.prefab",
+   "recipe": [
+    3,
+    0,
+    7
+   ],
+   "layers": [
+    "T_Lime",
+    "T_IceCream",
+    "T_Pistachio",
+    "Deco"
+   ],
+   "plain": {
+    "url": "db://assets/3.Sprites/NewDrink/Cups/cup_plain_76.png",
+    "w": 179.96,
+    "h": 185.88,
+    "ax": 0.42216244,
+    "ay": 0.01045614
+   },
+   "full": "db://assets/3.Sprites/NewDrink/Cups/cup_full_76.png",
+   "chibi": "db://assets/3.Sprites/NewDrink/Cups/cup_chibi_76.png"
+  },
+  {
+   "id": 6,
+   "cup": "drink_77",
+   "prefab": "db://assets/5.Prefabs/NewDrink/Cups/Cup_drink_77.prefab",
+   "recipe": [
+    0,
+    10
+   ],
+   "layers": [
+    "T_Peach",
+    "T_IceCream"
+   ],
+   "plain": {
+    "url": "db://assets/3.Sprites/NewDrink/Cups/cup_plain_77.png",
+    "w": 167.94,
+    "h": 190.91,
+    "ax": 0.5001089,
+    "ay": 0.010394855
+   },
+   "full": "db://assets/3.Sprites/NewDrink/Cups/cup_full_77.png",
+   "chibi": "db://assets/3.Sprites/NewDrink/Cups/cup_chibi_77.png"
+  },
+  {
+   "id": 7,
+   "cup": "drink_78",
+   "prefab": "db://assets/5.Prefabs/NewDrink/Cups/Cup_drink_78.prefab",
+   "recipe": [
+    3,
+    4,
+    8
+   ],
+   "layers": [
+    "T_CherryBlossom",
+    "T_Lime",
+    "T_Lemon",
+    "Deco"
+   ],
+   "plain": {
+    "url": "db://assets/3.Sprites/NewDrink/Cups/cup_plain_78.png",
+    "w": 167.92,
+    "h": 193.88,
+    "ax": 0.40480295,
+    "ay": 0.010007684
+   },
+   "full": "db://assets/3.Sprites/NewDrink/Cups/cup_full_78.png",
+   "chibi": "db://assets/3.Sprites/NewDrink/Cups/cup_chibi_78.png"
+  },
+  {
+   "id": 8,
+   "cup": "drink_79",
+   "prefab": "db://assets/5.Prefabs/NewDrink/Cups/Cup_drink_79.prefab",
+   "recipe": [
+    5,
+    2
+   ],
+   "layers": [
+    "T_Cherry",
+    "T_Jasmine"
+   ],
+   "plain": {
+    "url": "db://assets/3.Sprites/NewDrink/Cups/cup_plain_79.png",
+    "w": 188.95,
+    "h": 157.87,
+    "ax": 0.4179662,
+    "ay": 0.012268806
+   },
+   "full": "db://assets/3.Sprites/NewDrink/Cups/cup_full_79.png",
+   "chibi": "db://assets/3.Sprites/NewDrink/Cups/cup_chibi_79.png"
+  },
+  {
+   "id": 9,
+   "cup": "drink_80",
+   "prefab": "db://assets/5.Prefabs/NewDrink/Cups/Cup_drink_80.prefab",
+   "recipe": [
+    4,
+    5,
+    0,
+    10
+   ],
+   "layers": [
+    "T_Lemon",
+    "T_IceCream",
+    "T_Jasmine",
+    "Deco",
+    "T_Peach"
+   ],
+   "plain": {
+    "url": "db://assets/3.Sprites/NewDrink/Cups/cup_plain_80.png",
+    "w": 239.88,
+    "h": 167.87,
+    "ax": 0.48742458,
+    "ay": 0.011567555
+   },
+   "full": "db://assets/3.Sprites/NewDrink/Cups/cup_full_80.png",
+   "chibi": "db://assets/3.Sprites/NewDrink/Cups/cup_chibi_80.png"
+  }
+ ],
+ "defaultLevelDir": "F:/AssetGame/AssetDrinkPacking/NewDrink/Ripper/ExportedProject/Assets/Resources/demodata/levels"
+}
