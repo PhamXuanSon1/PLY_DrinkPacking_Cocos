@@ -1,7 +1,7 @@
-import { _decorator, Component, game } from 'cc';
+import { _decorator, Component, game, Node } from 'cc';
 import { ui } from '../Manager/UI';
 import { gc } from '../Tool/GameController';
-import { LEVEL_LOSE_EVENT, LEVEL_START_EVENT, LEVEL_WIN_EVENT, OrderManager } from './OrderManager';
+import { LEVEL_LOSE_EVENT, LEVEL_START_EVENT, LEVEL_WIN_EVENT } from './GameEvents';
 const { ccclass, property } = _decorator;
 
 /**
@@ -16,8 +16,8 @@ const { ccclass, property } = _decorator;
  */
 @ccclass('StoreRedirect')
 export class StoreRedirect extends Component {
-    @property({ type: OrderManager, tooltip: 'Để trống = lấy OrderManager trên cùng node' })
-    orderManager: OrderManager | null = null;
+    @property({ type: Node, tooltip: 'Node phát sự kiện màn chơi (GameEvents). Để trống = chính node này' })
+    eventSource: Node | null = null;
 
     @property({ tooltip: 'Số click trong màn chơi thì ra store (0 = tắt)' })
     clickLimit = 25;
@@ -41,21 +41,22 @@ export class StoreRedirect extends Component {
     // Gắn listener ở onEnable chứ không ở onLoad: onLoad vẫn chạy khi component bị bỏ tick,
     // nên tắt component trong Inspector phải tắt được toàn bộ luật ra store.
     onEnable(): void {
-        if (!this.orderManager) this.orderManager = this.getComponent(OrderManager);
-        const node = this.orderManager?.node;
-        node?.on(LEVEL_START_EVENT, this.onLevelStart, this);
-        node?.on(LEVEL_WIN_EVENT, this.onWin, this);
-        node?.on(LEVEL_LOSE_EVENT, this.onLose, this);
+        const node = this.eventSource ?? this.node;
+        node.on(LEVEL_START_EVENT, this.onLevelStart, this);
+        node.on(LEVEL_WIN_EVENT, this.onWin, this);
+        node.on(LEVEL_LOSE_EVENT, this.onLose, this);
         game.canvas?.addEventListener('pointerup', this.onClick);
     }
 
     onDisable(): void {
         this.playing = false;
         this.unscheduleAllCallbacks();
-        const node = this.orderManager?.node;
-        node?.off(LEVEL_START_EVENT, this.onLevelStart, this);
-        node?.off(LEVEL_WIN_EVENT, this.onWin, this);
-        node?.off(LEVEL_LOSE_EVENT, this.onLose, this);
+        const node = this.eventSource ?? this.node;
+        if (node.isValid) {
+            node.off(LEVEL_START_EVENT, this.onLevelStart, this);
+            node.off(LEVEL_WIN_EVENT, this.onWin, this);
+            node.off(LEVEL_LOSE_EVENT, this.onLose, this);
+        }
         game.canvas?.removeEventListener('pointerup', this.onClick);
     }
 

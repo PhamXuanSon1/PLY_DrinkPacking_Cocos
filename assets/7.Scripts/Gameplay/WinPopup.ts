@@ -1,8 +1,7 @@
 import { _decorator, Animation, BlockInputEvents, Color, Component, director, Enum, Graphics, Node, Sprite, SpriteFrame, Tween, tween, UIOpacity, UITransform, Vec3 } from 'cc';
 import { gc } from '../Tool/GameController';
 import { ui } from '../Manager/UI';
-import { LEVEL_LOSE_EVENT, LEVEL_WIN_EVENT, OrderManager } from './OrderManager';
-import { TutorialManager } from './TutorialManager';
+import { GameSession, LEVEL_LOSE_EVENT, LEVEL_WIN_EVENT } from './GameEvents';
 import { FxType, Ply_SoundManager } from '../MyScript/ScriptTemplate/Ply_SoundManager';
 const { ccclass, property } = _decorator;
 
@@ -59,8 +58,8 @@ export class WinPopup extends Component {
     @property({ tooltip: 'Pháo hoa + tia lửa bay lên (tắt cho endcard thua)' })
     celebrate = true;
 
-    @property({ type: OrderManager, tooltip: 'Nghe sự kiện thắng / thua để hiện endcard', group: GROUP.refs })
-    orderManager: OrderManager | null = null;
+    @property({ type: Node, tooltip: 'Node phát sự kiện thắng / thua (GameEvents) để hiện endcard', group: GROUP.refs })
+    eventSource: Node | null = null;
 
     @property({ type: Node, tooltip: 'Nền tối (Graphics, tự vẽ)', group: GROUP.refs })
     dim: Node | null = null;
@@ -101,13 +100,13 @@ export class WinPopup extends Component {
         // ngoài nút; nút có listener riêng (Dim không phải cha của nút nên không gọi trùng).
         this.dim?.on(Node.EventType.TOUCH_END, this.onDownload, this);
         this.button?.on(Node.EventType.TOUCH_END, this.onButton, this);
-        this.orderManager?.node.on(this.eventName, this.onWin, this);
+        this.eventSource?.on(this.eventName, this.onWin, this);
         this.node.active = false;
     }
 
     onDestroy(): void {
-        // Lúc đổi scene (Replay) OrderManager có thể đã bị hủy trước nên `node` là null.
-        this.orderManager?.node?.off(this.eventName, this.onWin, this);
+        // Lúc đổi scene (Replay) node nguồn có thể đã bị hủy trước.
+        if (this.eventSource?.isValid) this.eventSource.off(this.eventName, this.onWin, this);
     }
 
     private get eventName(): string {
@@ -115,8 +114,8 @@ export class WinPopup extends Component {
     }
 
     private onWin(): void {
-        // Node đang tắt nên lịch hẹn chạy trên OrderManager (luôn bật).
-        this.orderManager?.scheduleOnce(() => this.show(), this.showDelay);
+        // Node đang tắt nên không dùng scheduleOnce của chính nó; tween trên object rỗng vẫn chạy.
+        tween({}).delay(this.showDelay).call(() => this.isValid && this.show()).start();
     }
 
     /** Hiện endcard và chạy toàn bộ animation. */
@@ -180,7 +179,7 @@ export class WinPopup extends Component {
         // Đã ra store thì không cho chơi lại: nút nào cũng mở store.
         if (this.buttonAction !== PopupButton.Replay || gc?.stopped) return this.onDownload();
         // Chơi lại: tải lại scene, lần này vào thẳng màn chơi.
-        TutorialManager.skipNext = true;
+        GameSession.skipIntro = true;
         Ply_SoundManager.Ins?.stopAll();
         const scene = director.getScene();
         if (scene) director.loadScene(scene.name);
