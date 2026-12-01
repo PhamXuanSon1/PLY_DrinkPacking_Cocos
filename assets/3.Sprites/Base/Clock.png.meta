@@ -11,7 +11,7 @@
     "6c48a": {
       "importer": "texture",
       "uuid": "41e468ab-1912-4b5d-832f-f6c279364694@6c48a",
-      "displayName": "clock",
+      "displayName": "Clock",
       "id": "6c48a",
       "name": "texture",
       "userData": {
@@ -35,7 +35,7 @@
     "f9941": {
       "importer": "sprite-frame",
       "uuid": "41e468ab-1912-4b5d-832f-f6c279364694@f9941",
-      "displayName": "clock",
+      "displayName": "Clock",
       "id": "f9941",
       "name": "spriteFrame",
       "userData": {
