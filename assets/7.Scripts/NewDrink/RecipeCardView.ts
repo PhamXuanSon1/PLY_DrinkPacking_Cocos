@@ -1,17 +1,13 @@
 import { _decorator, CCFloat, CCInteger, Component, Node, Sprite, SpriteFrame, UITransform } from 'cc';
 const { ccclass, property, executeInEditMode } = _decorator;
 
-/** Vị trí x của các ô topping trên thẻ công thức theo số topping (lấy từ game gốc, px của prefab). */
-const SLOT_X: Record<number, number[]> = {
-    1: [0],
-    2: [-15.3, 15.3],
-    3: [-30.7, 0, 30.7],
-    4: [-40.3, -13.4, 13.4, 40.3],
-};
-
 /**
  * Thẻ công thức của một trạm pha: 1 → 4 icon topping xếp ngang, icon tự thu vừa ô.
  * Chỉ lo hiển thị; logic gọi `setRecipe` / `setDone`.
+ *
+ * Xếp như game gốc (DemoStationView.Refresh): các ô cách đều `spacing`, căn giữa thẻ. Cần
+ * (n - 1) * spacing + badgeSize; nếu lớn hơn bề rộng thẻ trừ 2 * cardPadding thì co spacing và icon cùng tỉ lệ.
+ * Icon không to hơn khoảng cách giữa 2 ô nên không bao giờ đè nhau.
  *
  * Cấu trúc node (prefab Station):
  * Station (RecipeCardView)
@@ -24,6 +20,18 @@ const SLOT_X: Record<number, number[]> = {
 export class RecipeCardView extends Component {
     @property({ type: Node, tooltip: 'Node chứa Slot_0..Slot_3' })
     recipe: Node | null = null;
+
+    @property({ type: Node, tooltip: 'Nền thẻ (Card/Bg) để đo bề rộng; trống = tự tìm Card/Bg' })
+    cardBg: Node | null = null;
+
+    @property({ type: CCFloat, tooltip: 'Khoảng cách tâm 2 ô topping (px, gốc 0.307 unit)' })
+    spacing = 30.7;
+
+    @property({ type: CCFloat, tooltip: 'Bề rộng một ô khi tính chỗ (px, gốc 0.283 unit)' })
+    badgeSize = 28.3;
+
+    @property({ type: CCFloat, tooltip: 'Lề trái / phải trong thẻ (px, gốc 0.12 unit)' })
+    cardPadding = 12;
 
     @property({ type: CCFloat, tooltip: 'Cạnh lớn nhất của icon khi thẻ có 3-4 topping (px, đo theo game gốc)' })
     iconFit = 30;
@@ -64,15 +72,34 @@ export class RecipeCardView extends Component {
     }
 
     layout(): void {
-        const xs = SLOT_X[this._count];
-        const fit = this._count <= 2 ? this.iconFitLarge : this.iconFit;
+        const n = this._count;
+        let spacing = this.spacing;
+        let fit = n <= 2 ? this.iconFitLarge : this.iconFit;
+        const avail = this.availWidth();
+        const need = (n - 1) * spacing + this.badgeSize;
+        if (avail > 0 && need > avail) {
+            const f = avail / need;
+            spacing *= f;
+            fit *= f;
+        }
+        if (n > 1) fit = Math.min(fit, spacing);
         this.slots().forEach((slot, i) => {
-            slot.active = i < this._count;
-            if (i >= this._count) return;
-            slot.setPosition(xs[i], slot.position.y, 0);
+            slot.active = i < n;
+            if (i >= n) return;
+            slot.setPosition((i - (n - 1) / 2) * spacing, slot.position.y, 0);
             const icon = slot.getChildByName('Icon');
             if (icon) this.fit(icon, fit);
         });
+    }
+
+    /** Bề rộng dùng được trên thẻ, đổi về hệ toạ độ của node Recipe (px). 0 = không đo được. */
+    private availWidth(): number {
+        const bg = this.cardBg ?? this.node.getChildByName('Card')?.getChildByName('Bg') ?? null;
+        const ut = bg?.getComponent(UITransform);
+        if (!bg || !ut || !this.recipe) return 0;
+        const rs = Math.abs(this.recipe.worldScale.x) || 1;
+        const w = ut.width * Math.abs(bg.worldScale.x) / rs;
+        return Math.max(0, w - 2 * this.cardPadding);
     }
 
     private slots(): Node[] {
