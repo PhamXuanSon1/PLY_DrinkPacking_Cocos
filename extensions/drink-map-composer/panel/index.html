@@ -1,0 +1,34 @@
+<div class="root" id="root">
+  <div class="toolbar">
+    <div class="tool-group" title="Map đang sửa: mỗi map là một file JSON trong thư mục Maps">
+      <span class="tool-label">Map</span><ui-select id="mapSelect" style="width:170px"></ui-select>
+    </div>
+    <div class="tool-group">
+      <ui-button id="undo" title="Hoàn tác thay đổi trên map">↶ Undo</ui-button>
+      <ui-button id="redo" title="Làm lại">↷ Redo</ui-button>
+    </div>
+    <span class="saved-hint" id="saved" title="Mỗi thay đổi được ghi ngay vào file map; Undo / Redo quay lui / tới">đã tự lưu</span>
+    <span class="spacer"></span>
+    <span class="menu-wrap"><ui-button id="mapMenuBtn" title="Map mới, lưu thành map khác, xoá map">＋ Map ▾</ui-button>
+      <span class="menu" id="mapMenu">
+        <span class="menu-title">Tên map</span>
+        <ui-input id="mapName" placeholder="vd England"></ui-input>
+        <ui-button id="newFromScene" type="primary" title="Map mới lấy đúng các prefab đang đặt trong scene">Map mới từ scene</ui-button>
+        <ui-button id="saveAs" title="Lưu map đang sửa thành một map khác (bản sao)">Lưu thành map mới</ui-button>
+        <span class="menu-sep"></span>
+        <ui-button id="deleteMap" class="danger" title="Xoá file map đang sửa">Xoá map này</ui-button>
+      </span></span>
+  </div>
+  <div class="toolbar">
+    <ui-button id="readScene" title="Ghi các prefab đang đặt trong scene vào map đang sửa (Undo được)">⇩ Lấy từ scene</ui-button>
+    <ui-button id="rescan" title="Quét lại thư mục prefab (prefab theme mới thêm)">↻ Quét lại prefab</ui-button>
+    <span class="spacer"></span>
+    <span id="diff" class="diff-count"></span>
+    <span id="problemCount" class="problem-count"></span>
+    <ui-checkbox id="saveScene" title="Lưu scene ngay sau khi áp dụng">Lưu scene</ui-checkbox>
+    <ui-button id="apply" type="primary" title="Đặt các prefab của map vào Board trong scene đang mở (Ctrl+Z một lần để hoàn tác)">▶ Áp dụng vào scene</ui-button>
+  </div>
+  <div class="tabs" id="tabs"></div>
+  <div class="content" id="content"></div>
+  <div id="status" class="status"></div>
+</div>

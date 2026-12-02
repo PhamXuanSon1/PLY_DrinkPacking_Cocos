@@ -1,0 +1,48 @@
+{
+  "package_version": 2,
+  "name": "drink-map-composer",
+  "version": "1.0.0",
+  "description": "Ghép các prefab NewDrink thành map hoàn chỉnh trên node Board: chọn prefab thay thế cho từng vị trí (nền, quầy, băng chuyền, trạm, khách...), áp theme, lưu và nạp cấu hình map.",
+  "author": "PLY",
+  "editor": ">=3.7.0",
+  "main": "./main.js",
+  "panels": {
+    "default": {
+      "title": "Drink Map Composer",
+      "type": "dockable",
+      "main": "./panel/index.js",
+      "size": {
+        "min-width": 420,
+        "min-height": 480,
+        "width": 560,
+        "height": 860
+      }
+    }
+  },
+  "contributions": {
+    "scene": {
+      "script": "./scene.js"
+    },
+    "menu": [
+      {
+        "path": "Tools",
+        "label": "Drink Map Composer",
+        "message": "open-panel"
+      }
+    ],
+    "messages": {
+      "open-panel": { "methods": ["openPanel"] },
+      "catalog": { "methods": ["catalog"] },
+      "read-scene": { "methods": ["readScene"] },
+      "select-slot": { "methods": ["selectSlot"] },
+      "scene:ready": { "methods": ["default.onSceneReady"] },
+      "asset-db:asset-add": { "methods": ["default.onAssetsChanged"] },
+      "asset-db:asset-delete": { "methods": ["default.onAssetsChanged"] },
+      "apply": { "methods": ["apply"] },
+      "list-maps": { "methods": ["listMaps"] },
+      "load-map": { "methods": ["loadMap"] },
+      "save-map": { "methods": ["saveMap"] },
+      "delete-map": { "methods": ["deleteMap"] }
+    }
+  }
+}

@@ -1,0 +1,55 @@
+'use strict';
+
+/**
+ * Chạy trong scene process. Gộp lịch sử Undo của một lần áp dụng thành đúng một bước.
+ *
+ * begin-recording / end-recording tạo một command "manual" chứa trạng thái trước / sau của các node được
+ * ghi, nhưng mỗi lệnh editor bên trong (create-node, remove-node, set-parent...) vẫn tự đẩy thêm command
+ * "auto" của nó vào cuối frame. Một lần Ctrl+Z hoàn tác đúng cả lần áp dụng (command manual), nhưng bấm
+ * tiếp sẽ hoàn tác từng lệnh lẻ bên trong và làm hỏng scene (hồi sinh node tạm, cốc hai nơi...).
+ *
+ * Dùng phần trong của undo manager Cocos 3.8 (_commandArray / _index). Nếu không tìm thấy đúng cấu trúc
+ * (phiên bản editor khác, chế độ multi-scene) thì không làm gì.
+ */
+
+function undoMgr() {
+    try {
+        const st = cce.SceneFacadeManager._facadeFSM.currentState;
+        const um = st && st._undoMgr;
+        return um && Array.isArray(um._commandArray) && typeof um._index === 'number' ? um : null;
+    } catch (e) {
+        return null;
+    }
+}
+
+exports.methods = {
+    /** Vị trí hiện tại trong lịch sử Undo, gọi ngay trước begin-recording. */
+    undoMark() {
+        const um = undoMgr();
+        if (!um) return null;
+        // chốt các thao tác của người dùng còn chờ cuối frame TRƯỚC khi đánh dấu, để không bị gộp nhầm
+        // vào bước Undo của lần áp dụng
+        if (typeof um._recordTargetAtFrameEnd === 'function') um._recordTargetAtFrameEnd();
+        return { index: um._index };
+    },
+
+    /** Sau end-recording: bỏ các command auto đẩy vào từ lúc đánh dấu, chỉ giữ command có id này. */
+    undoSquash(mark, id) {
+        const um = undoMgr();
+        if (!um || !mark) return { ok: false, reason: 'no-undo-manager' };
+        // đẩy nốt các command auto còn chờ cuối frame để gộp luôn
+        if (typeof um._recordTargetAtFrameEnd === 'function') um._recordTargetAtFrameEnd();
+        const arr = um._commandArray;
+        const start = mark.index + 1;
+        const mine = arr.findIndex((c, i) => i >= start && c && c.id === id);
+        if (mine < 0) return { ok: false, reason: 'command-not-found' };
+        const keep = arr[mine];
+        const removed = arr.length - start - 1;
+        arr.splice(start, arr.length - start, keep);
+        um._index = arr.length - 1;
+        return { ok: true, removed };
+    },
+};
+
+exports.load = function () {};
+exports.unload = function () {};
