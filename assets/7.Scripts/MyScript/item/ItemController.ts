@@ -158,7 +158,7 @@ export class ItemController extends Component implements IPointerHandler {
             : this.node.worldPosition.clone();
 
         // 1. Phát âm thanh Pick từ Ply_SoundManager
-        Ply_SoundManager.Ins?.playFx(FxType.TapTile);
+        Ply_SoundManager.Ins?.playFx(FxType.TapTopping);
 
         // 2. Nhấc item: có nhíp -> bật nhíp tại con trỏ, item làm con của DragPosition và kéo NHÍP;
         //    không có -> đưa item lên lớp kéo như cũ. Sau đó scale item về ĐÚNG world scale
@@ -455,19 +455,8 @@ export class ItemController extends Component implements IPointerHandler {
             this.getComponent(TurnOnSpine)?.activateSpine();
             this.getComponent(OpenItem)?.onItemPlaced();
 
-            // 3. Phát âm thanh Done / LandRight từ Ply_SoundManager
-            const materialTypes = this.materialTypes.length > 0
-                ? this.materialTypes
-                : [this.materialType];
-            const fxTypes = materialTypes
-                .filter((materialType) => materialType !== MaterialType.None)
-                .map((materialType) => this.materialTypeToFxType(materialType))
-                .filter((fxType): fxType is FxType => fxType !== null);
-            if (fxTypes.length > 0) {
-                Ply_SoundManager.Ins?.playFxSequence(fxTypes);
-            } else {
-                Ply_SoundManager.Ins?.playFx(FxType.CustomerDone);
-            }
+            // 3. Phát âm thanh đặt xong từ Ply_SoundManager
+            Ply_SoundManager.Ins?.playFx(FxType.OrderComplete);
 
 
             // 4. Giải phóng slot nếu nằm trong thanh bar, báo thanh bar refill
@@ -516,13 +505,6 @@ export class ItemController extends Component implements IPointerHandler {
         } else {
             this.itemMovement.moveToTarget(target, this.moveDuration, onArrive);
         }
-    }
-
-    private materialTypeToFxType(materialType: MaterialType): FxType | null {
-        const soundName = MaterialType[materialType];
-        const fxType = FxType[soundName as keyof typeof FxType]
-            ?? FxType[`${soundName.charAt(0).toLowerCase()}${soundName.slice(1)}` as keyof typeof FxType];
-        return typeof fxType === 'number' ? fxType : null;
     }
 
     /** Spawn hiệu ứng khói (SmokeEffect) khi đặt đúng vào target */
