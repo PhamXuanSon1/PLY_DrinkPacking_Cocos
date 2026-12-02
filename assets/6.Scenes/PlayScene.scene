@@ -66,7 +66,7 @@
     },
     "autoReleaseAssets": false,
     "_globals": {
-      "__id__": 589
+      "__id__": 595
     },
     "_id": "37150f18-4c52-4f26-bdc5-00b4308270f1"
   },
@@ -17097,6 +17097,15 @@
       },
       {
         "__id__": 586
+      },
+      {
+        "__id__": 589
+      },
+      {
+        "__id__": 591
+      },
+      {
+        "__id__": 593
       }
     ],
     "nestedPrefabInstanceRoots": [
@@ -17547,30 +17556,96 @@
     ]
   },
   {
+    "__type__": "cc.TargetOverrideInfo",
+    "source": {
+      "__id__": 153
+    },
+    "sourceInfo": null,
+    "propertyPath": [
+      "lanes"
+    ],
+    "target": {
+      "__id__": 38
+    },
+    "targetInfo": {
+      "__id__": 590
+    }
+  },
+  {
+    "__type__": "cc.TargetInfo",
+    "localID": [
+      "2bv/JZkhhL1btZRC0RUNJB"
+    ]
+  },
+  {
+    "__type__": "cc.TargetOverrideInfo",
+    "source": {
+      "__id__": 153
+    },
+    "sourceInfo": null,
+    "propertyPath": [
+      "conveyor"
+    ],
+    "target": {
+      "__id__": 49
+    },
+    "targetInfo": {
+      "__id__": 592
+    }
+  },
+  {
+    "__type__": "cc.TargetInfo",
+    "localID": [
+      "cedgGtbtJFk4tFaknHcWqC"
+    ]
+  },
+  {
+    "__type__": "cc.TargetOverrideInfo",
+    "source": {
+      "__id__": 154
+    },
+    "sourceInfo": null,
+    "propertyPath": [
+      "queue"
+    ],
+    "target": {
+      "__id__": 30
+    },
+    "targetInfo": {
+      "__id__": 594
+    }
+  },
+  {
+    "__type__": "cc.TargetInfo",
+    "localID": [
+      "204MJBhkdOoJ3hL1FHfPbJ"
+    ]
+  },
+  {
     "__type__": "cc.SceneGlobals",
     "ambient": {
-      "__id__": 590
-    },
-    "shadows": {
-      "__id__": 591
-    },
-    "_skybox": {
-      "__id__": 592
-    },
-    "fog": {
-      "__id__": 593
-    },
-    "octree": {
-      "__id__": 594
-    },
-    "skin": {
-      "__id__": 595
-    },
-    "lightProbeInfo": {
       "__id__": 596
     },
-    "postSettings": {
+    "shadows": {
       "__id__": 597
+    },
+    "_skybox": {
+      "__id__": 598
+    },
+    "fog": {
+      "__id__": 599
+    },
+    "octree": {
+      "__id__": 600
+    },
+    "skin": {
+      "__id__": 601
+    },
+    "lightProbeInfo": {
+      "__id__": 602
+    },
+    "postSettings": {
+      "__id__": 603
     },
     "bakedWithStationaryMainLight": false,
     "bakedWithHighpLightmap": false
