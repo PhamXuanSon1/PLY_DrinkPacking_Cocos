@@ -2,7 +2,7 @@
   "package_version": 2,
   "name": "drink-map-composer",
   "version": "1.0.0",
-  "description": "Ghép các prefab NewDrink thành map hoàn chỉnh trên node Board: chọn prefab thay thế cho từng vị trí (nền, quầy, băng chuyền, trạm, khách...), áp theme, lưu và nạp cấu hình map.",
+  "description": "Ghép các prefab NewDrink thành map hoàn chỉnh trên node Board (nền, quầy, băng chuyền, trạm, khách...), áp theme, lưu và nạp cấu hình map; nạp / tự xếp level và bake level vào scene.",
   "author": "PLY",
   "editor": ">=3.7.0",
   "main": "./main.js",
@@ -31,18 +31,86 @@
       }
     ],
     "messages": {
-      "open-panel": { "methods": ["openPanel"] },
-      "catalog": { "methods": ["catalog"] },
-      "read-scene": { "methods": ["readScene"] },
-      "select-slot": { "methods": ["selectSlot"] },
-      "scene:ready": { "methods": ["default.onSceneReady"] },
-      "asset-db:asset-add": { "methods": ["default.onAssetsChanged"] },
-      "asset-db:asset-delete": { "methods": ["default.onAssetsChanged"] },
-      "apply": { "methods": ["apply"] },
-      "list-maps": { "methods": ["listMaps"] },
-      "load-map": { "methods": ["loadMap"] },
-      "save-map": { "methods": ["saveMap"] },
-      "delete-map": { "methods": ["deleteMap"] }
+      "open-panel": {
+        "methods": [
+          "openPanel"
+        ]
+      },
+      "catalog": {
+        "methods": [
+          "catalog"
+        ]
+      },
+      "read-scene": {
+        "methods": [
+          "readScene"
+        ]
+      },
+      "select-slot": {
+        "methods": [
+          "selectSlot"
+        ]
+      },
+      "scene:ready": {
+        "methods": [
+          "default.onSceneReady"
+        ]
+      },
+      "asset-db:asset-add": {
+        "methods": [
+          "default.onAssetsChanged"
+        ]
+      },
+      "asset-db:asset-delete": {
+        "methods": [
+          "default.onAssetsChanged"
+        ]
+      },
+      "apply": {
+        "methods": [
+          "apply"
+        ]
+      },
+      "list-maps": {
+        "methods": [
+          "listMaps"
+        ]
+      },
+      "load-map": {
+        "methods": [
+          "loadMap"
+        ]
+      },
+      "save-map": {
+        "methods": [
+          "saveMap"
+        ]
+      },
+      "delete-map": {
+        "methods": [
+          "deleteMap"
+        ]
+      },
+      "level-catalog": {
+        "methods": [
+          "levelCatalog"
+        ]
+      },
+      "level-read": {
+        "methods": [
+          "levelRead"
+        ]
+      },
+      "level-save": {
+        "methods": [
+          "levelSave"
+        ]
+      },
+      "level-bake": {
+        "methods": [
+          "levelBake"
+        ]
+      }
     }
   }
 }

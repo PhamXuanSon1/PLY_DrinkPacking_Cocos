@@ -11,6 +11,8 @@ const path = require('path');
 const PKG = 'drink-map-composer';
 const LAST_MAP_KEY = PKG + '.currentMap';
 const PROBLEMS_TAB = 'problems';
+const LEVEL_TAB = 'level';
+const createLevelTab = require(path.join(__dirname, 'level-tab.js'));
 
 exports.template = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
 exports.style = fs.readFileSync(path.join(__dirname, 'style.css'), 'utf8');
@@ -36,6 +38,8 @@ let cur = null;
 const hist = { undo: [], redo: [] };
 let tab = '';
 let $ = null;
+/** tab Level (panel/level-tab.js) */
+let levelTab = null;
 
 const byUuid = u => (u && cat.prefabs.find(p => p.uuid === u)) || null;
 const kindLabel = k => (cat.kinds[k] && cat.kinds[k].label) || k;
@@ -175,9 +179,10 @@ function renderToolbar() {
 
 function renderTabs() {
     const tabs = tabList();
-    if (!tab || (tab !== PROBLEMS_TAB && !tabs.some(t => t.id === tab))) tab = tabs.length ? tabs[0].id : PROBLEMS_TAB;
+    if (!tab || (tab !== PROBLEMS_TAB && tab !== LEVEL_TAB && !tabs.some(t => t.id === tab))) tab = tabs.length ? tabs[0].id : PROBLEMS_TAB;
     $.tabs.innerHTML = '';
     for (const t of tabs) $.tabs.append(el('button', { class: 'tab' + (t.id === tab ? ' on' : ''), 'data-tab': t.id, text: t.label }));
+    $.tabs.append(el('button', { class: 'tab' + (tab === LEVEL_TAB ? ' on' : ''), 'data-tab': LEVEL_TAB, text: 'Level', title: 'Nạp / tự xếp level và bake vào scene' }));
     const n = problems().length;
     $.tabs.append(el('button', { class: 'tab' + (tab === PROBLEMS_TAB ? ' on' : ''), 'data-tab': PROBLEMS_TAB }, 'Kiểm tra', el('span', { class: 'badge', text: n ? String(n) : '' })));
 }
@@ -269,6 +274,8 @@ function renderProblems() {
 }
 
 function renderContent() {
+    if (tab === LEVEL_TAB && levelTab) return levelTab.mount($.content);
+    if (levelTab) levelTab.unmount();
     $.content.innerHTML = '';
     if (tab === PROBLEMS_TAB) {
         $.content.append(el('div', { class: 'section' },
@@ -297,6 +304,7 @@ function renderContent() {
 function render() {
     renderTabs();
     renderToolbar();
+    if (tab === LEVEL_TAB) return renderContent();
     const top = $.content.scrollTop;
     renderContent();
     $.content.scrollTop = top;
@@ -402,7 +410,10 @@ async function openMap(file, quiet) {
     cur = { file, name: r.map.name, theme: r.map.theme || '', sel, missing: r.missing || [] };
     remember(file);
     render();
-    if (r.missing.length) status(`Map "${cur.name}" trỏ tới prefab không còn: ${r.missing.join('; ')}`, 'warn');
+    if (r.migrated && r.migrated.length) {
+        saveCurrent();
+        status(`Map "${cur.name}" chưa có vị trí ${r.migrated.join(', ')} (layout mới): đã điền prefab mặc định và lưu lại.`, 'warn');
+    } else if (r.missing.length) status(`Map "${cur.name}" trỏ tới prefab không còn: ${r.missing.join('; ')}`, 'warn');
     else if (!quiet) status(`Đang sửa map "${cur.name}".`, 'ok');
 }
 
@@ -545,6 +556,7 @@ async function rescan() {
 exports.ready = async function () {
     $ = this.$;
     status('Đang quét prefab...');
+    levelTab = createLevelTab({ el, req, status, confirmBox, root: $.root });
     const on = (e, fn) => e.addEventListener('confirm', fn);
     on($.undo, () => undoRedo(hist.undo, hist.redo, 'Hoàn tác'));
     on($.redo, () => undoRedo(hist.redo, hist.undo, 'Làm lại'));
@@ -580,6 +592,7 @@ exports.ready = async function () {
         } catch (e) { /* scene chưa sẵn sàng: onSceneReady đọc lại */ }
         const last = recalled();
         await openMap(maps.some(m => m.file === last) ? last : maps.length ? maps[0].file : '', true);
+        levelTab.init().catch(e => status('Lỗi tab Level: ' + e.message, 'error'));
         if (!cur) status('Chưa có map nào: tạo map đầu tiên từ scene.');
         else if (!canBuild) status(`Scene đang mở không có Board và không có node "${boardParent}" để dựng map. Mở PlayScene.`, 'warn');
         else status(`Đang sửa map "${cur.name}". Mỗi thay đổi tự lưu vào file map; bấm "Áp dụng vào scene" để đưa vào scene.`);

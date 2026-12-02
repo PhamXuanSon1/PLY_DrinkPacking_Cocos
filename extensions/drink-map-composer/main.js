@@ -23,6 +23,8 @@
 const fs = require('fs');
 const path = require('path');
 
+const level = require('./level');
+
 const PKG = 'drink-map-composer';
 const LAYOUT_FILE = path.join(__dirname, 'data', 'layout.json');
 
@@ -76,6 +78,71 @@ async function scanPrefabs(L) {
         out.push({ uuid: a.uuid, url: a.url, rel, name, kind, theme: kind ? themeOf(L, token, rel) : null, look });
     }
     out.sort((x, y) => x.rel.localeCompare(y.rel));
+    return out;
+}
+
+/** Khách cho tab Level: prefab Customer_* + các sprite đang bật (body, faceNormal...) để panel ghép chân dung. */
+async function customerLooks(L) {
+    const prefabs = (await scanPrefabs(L)).filter(p => p.kind === 'Customer');
+    const genders = {};
+    try {
+        const info = await req('asset-db', 'query-asset-info', 'db://assets/9.Levels/NewDrink/Customers/customers.json');
+        const j = info && info.file ? JSON.parse(fs.readFileSync(info.file, 'utf8')) : null;
+        for (const r of (j && j.regions) || []) for (const c of (r.customers || []).concat(r.vip ? [r.vip] : [])) if (c.prefab) genders[c.prefab] = c.gender || 0;
+    } catch (e) { /* không có customers.json: bỏ giới tính */ }
+    const files = new Map();
+    const fileOfFrame = async u => {
+        const base = String(u || '').split('@')[0];
+        if (!base) return '';
+        if (!files.has(base)) {
+            const info = await req('asset-db', 'query-asset-info', base).catch(() => null);
+            files.set(base, info && info.file ? path.resolve(info.file) : '');
+        }
+        return files.get(base);
+    };
+    const out = [];
+    for (const p of prefabs) {
+        let arr;
+        try { arr = JSON.parse(fs.readFileSync(urlToFs(p.url), 'utf8')); } catch (e) { continue; }
+        const rootNode = arr.find(o => o && o.__type__ === 'cc.Prefab');
+        const root = rootNode && rootNode.data ? arr[rootNode.data.__id__] : arr.find(o => o && o.__type__ === 'cc.Node');
+        const parts = [];
+        const walk = async (n, ox, oy, sx, sy, on) => {
+            if (!n) return;
+            const lp = n._lpos || { x: 0, y: 0 }, ls = n._lscale || { x: 1, y: 1 };
+            const x = ox + lp.x * sx, y = oy + lp.y * sy, kx = sx * ls.x, ky = sy * ls.y;
+            const active = on && n._active !== false;
+            const comps = (n._components || []).map(c => arr[c.__id__]).filter(Boolean);
+            const ui = comps.find(c => c.__type__ === 'cc.UITransform');
+            const sp = comps.find(c => c.__type__ === 'cc.Sprite');
+            const name = n._name;
+            if (sp && sp._spriteFrame && ui && (active || /^face(Happy|Angry)$/.test(name))) {
+                const w = ui._contentSize.width * Math.abs(kx), h = ui._contentSize.height * Math.abs(ky);
+                const a = ui._anchorPoint || { x: 0.5, y: 0.5 };
+                parts.push({ name, show: active, file: await fileOfFrame(sp._spriteFrame.__uuid__), frame: sp._spriteFrame.__uuid__, x: x - a.x * w, y: y - a.y * h, w, h });
+            }
+            for (const c of n._children || []) await walk(arr[c.__id__], x, y, kx, ky, active);
+        };
+        await walk(root, 0, 0, 1, 1, true);
+        const face = id => parts.find(q => q.name === id);
+        const short = p.name.replace(/^Customer_/, '');
+        out.push({
+            name: p.name, uuid: p.uuid, theme: p.theme, look: p.look, gender: genders[short] || 0,
+            parts: parts.filter(q => q.show),
+            angry: !!face('faceAngry') && !!face('faceNormal') && face('faceAngry').frame !== face('faceNormal').frame,
+            happy: !!face('faceHappy') && !!face('faceNormal') && face('faceHappy').frame !== face('faceNormal').frame,
+        });
+    }
+    return out;
+}
+
+/** Prefab mặc định của từng slot (default = tên prefab hoặc đường dẫn trong prefabRoot). */
+function slotDefaults(L, prefabs) {
+    const byRel = new Map(prefabs.map(p => [p.rel.replace(/\.prefab$/, ''), p]));
+    const byName = new Map();
+    for (const p of prefabs) if (!byName.has(p.name)) byName.set(p.name, p);
+    const out = {};
+    for (const s of L.slots) out[s.id] = byRel.get(s.default) || byName.get(String(s.default || '').split('/').pop()) || null;
     return out;
 }
 
@@ -278,6 +345,8 @@ function norm(v, refs) {
     return v;
 }
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+/** Node tạm của gizmo trong editor (tên bắt đầu bằng "__", không lưu): không phải đồ gắn thêm, không chuyển khi đổi prefab. */
+const isEditorTemp = e => /^__/.test((e.tree && e.tree.name) || '');
 
 /**
  * Bản sạch của một prefab: dựng tạm, đọc mọi node rồi xoá. Dùng lại trong cùng một lần áp dụng
@@ -306,11 +375,11 @@ async function captureInstance(oldUuid, oldAsset, scratchParent, cache) {
     const rootDump = await dump(oldUuid);
     if (!oldAsset) {
         // không phải prefab instance: chỉ giữ được transform của gốc, mọi node con coi như đồ gắn thêm
-        return { root: rootDump, diffs: [], content: oldList.filter(e => e.path && !e.path.includes('/')).map(e => ({ path: e.path, uuid: e.uuid, name: e.tree.name })) };
+        return { root: rootDump, diffs: [], content: oldList.filter(e => e.path && !e.path.includes('/') && !isEditorTemp(e)).map(e => ({ path: e.path, uuid: e.uuid, name: e.tree.name })) };
     }
     const fr = await freshSnapshot(oldAsset, scratchParent, cache);
     const content = oldList
-        .filter(e => e.path && !fr.by.has(e.path) && fr.by.has(parentPath(e.path)))
+        .filter(e => e.path && !isEditorTemp(e) && !fr.by.has(e.path) && fr.by.has(parentPath(e.path)))
         .map(e => ({ path: e.path, uuid: e.uuid, name: e.tree.name }));
     const shared = oldList.filter(e => fr.by.has(e.path));
     // đọc song song: Background có vài chục node, đọc lần lượt chiếm phần lớn thời gian đổi prefab
@@ -567,11 +636,8 @@ exports.methods = {
             const L = readLayout();
             const prefabs = await scanPrefabs(L);
             // default = tên prefab (hoặc đường dẫn trong prefabRoot): chuyển thư mục vẫn tìm được
-            const byRel = new Map(prefabs.map(p => [p.rel.replace(/\.prefab$/, ''), p]));
-            const byName = new Map();
-            for (const p of prefabs) if (!byName.has(p.name)) byName.set(p.name, p);
-            const def = s => byRel.get(s.default) || byName.get(String(s.default || '').split('/').pop()) || {};
-            const slots = L.slots.map(s => ({ ...s, label: slotLabel(L, s), defaultUuid: def(s).uuid || null }));
+            const defs = slotDefaults(L, prefabs);
+            const slots = L.slots.map(s => ({ ...s, label: slotLabel(L, s), defaultUuid: (defs[s.id] && defs[s.id].uuid) || null }));
             const themes = [...new Set(prefabs.filter(p => p.kind).map(p => p.theme))].sort((a, b) =>
                 a === L.defaultTheme ? -1 : b === L.defaultTheme ? 1 : a.localeCompare(b));
             return { ok: true, catalog: { prefabRoot: L.prefabRoot, mapsDir: L.mapsDir, kinds: L.kinds, groups: L.groups, tabs: L.tabs || null, defaultTheme: L.defaultTheme, slots, prefabs, themes } };
@@ -763,7 +829,18 @@ exports.methods = {
                 if (info) selection[id] = info.uuid;
                 else missing.push(`${id}: ${v.url || v.uuid}`);
             }
-            return { ok: true, map: { name: data.name || file.replace(/\.json$/, ''), theme: data.theme || '', selection }, missing };
+            // slot chưa có trong file (layout mới thêm, vd ServeCounter thay Counter + ServeSlots): lấy prefab mặc định
+            const absent = L.slots.filter(s => !(s.id in (data.slots || {})));
+            const migrated = [];
+            if (absent.length) {
+                const defs = slotDefaults(L, await scanPrefabs(L));
+                for (const s of absent) {
+                    if (!defs[s.id]) continue;
+                    selection[s.id] = defs[s.id].uuid;
+                    migrated.push(s.id);
+                }
+            }
+            return { ok: true, map: { name: data.name || file.replace(/\.json$/, ''), theme: data.theme || '', selection }, missing, migrated };
         } catch (e) {
             return { ok: false, error: e.message };
         }
@@ -791,6 +868,92 @@ exports.methods = {
             return { ok: true, file: file + '.json', url, existed };
         } catch (e) {
             return { ok: false, error: e.message };
+        }
+    },
+
+    // ---------- level ----------
+
+    /** Topping / đồ uống (icon = đường dẫn file để panel hiện ảnh) + thư mục level. */
+    async levelCatalog(refresh) {
+        try {
+            const L = readLayout();
+            if (refresh) level.resetCatalog();
+            const cat = await level.loadCatalog(L);
+            return { ok: true, catalog: { toppings: cat.toppings, drinks: cat.drinks, levelsDir: cat.levelsDir, customers: await customerLooks(L) } };
+        } catch (e) {
+            level.resetCatalog();
+            return { ok: false, error: e.message };
+        }
+    },
+
+    async levelRead(uuidOrUrl) {
+        try {
+            return Object.assign({ ok: true }, await level.readLevel(readLayout(), uuidOrUrl));
+        } catch (e) {
+            return { ok: false, error: e.message };
+        }
+    },
+
+    /** opts = { overwrite }: không có thì chỉ tạo file mới. */
+    async levelSave(name, data, opts) {
+        try {
+            return Object.assign({ ok: true }, await level.saveLevel(readLayout(), name, data, opts));
+        } catch (e) {
+            return { ok: false, error: e.message };
+        }
+    },
+
+    /**
+     * Bake level vào scene đang mở. opts = { dryRun, levelUuid, levelName }.
+     * dryRun: chỉ trả về kế hoạch { ops: [{ what, act }], notes, counts }, không đụng scene.
+     */
+    async levelBake(data, opts) {
+        opts = opts || {};
+        const log = [];
+        let undoId = null, mark = null;
+        try {
+            const L = readLayout();
+            const t0 = Date.now();
+            const cat = await level.loadCatalog(L);
+            const boardUuid = await findBoard(L, false);
+            if (!boardUuid) throw new Error(`Scene đang mở không có node ${L.board.name}. Mở PlayScene.`);
+            const board = await tree(boardUuid);
+            const sceneInfo = await level.sceneScript('levelContext', cat.blocks);
+            if (!sceneInfo) throw new Error('Không đọc được scene (scene script của extension chưa nạp?).');
+            for (const k of ['1', '2', '3']) if (!sceneInfo.blocks[k]) throw new Error('Không đo được prefab khối ' + k + ': ' + (sceneInfo.errors || []).join('; '));
+            const defs = slotDefaults(L, await scanPrefabs(L));
+            const defaults = {};
+            for (const [id, p] of Object.entries(defs)) if (p) defaults[id] = { uuid: p.uuid, name: p.name };
+            const looks = {};
+            for (const p of await scanPrefabs(L)) if (p.kind === 'Customer') looks[p.name] = { uuid: p.uuid, name: p.name };
+            const p = await level.plan({ L, cat, board, sceneInfo, defaults, looks }, data, opts);
+            const runner = level.makeRunner(!!opts.dryRun);
+            const counts = {};
+            const rows = [];
+            if (!opts.dryRun) {
+                mark = await sceneScript('undoMark');
+                undoId = await req('scene', 'begin-recording', p.watch).catch(() => null);
+            }
+            for (const op of p.ops) {
+                const act = await runner.run(op, log);
+                counts[act] = (counts[act] || 0) + 1;
+                if (act !== 'giữ') rows.push({ act, what: op.what || op.op });
+            }
+            if (undoId != null) {
+                const id = undoId;
+                undoId = null;
+                await req('scene', 'end-recording', id).catch(() => {});
+                if (mark) await sceneScript('undoSquash', mark, id);
+            }
+            if (!opts.dryRun && opts.save) await req('scene', 'save-scene');
+            return { ok: true, dryRun: !!opts.dryRun, rows, notes: p.notes, log, counts, seconds: (Date.now() - t0) / 1000, watched: p.watch.length };
+        } catch (e) {
+            if (undoId != null) {
+                await req('scene', 'end-recording', undoId).catch(() => {});
+                if (mark) await sceneScript('undoSquash', mark, undoId);
+                log.push('Bị dừng giữa chừng: Ctrl+Z một lần để quay về trước khi áp dụng.');
+            }
+            return { ok: false, error: e.message, log };
         }
     },
 

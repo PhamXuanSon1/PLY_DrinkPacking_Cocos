@@ -2,50 +2,223 @@
   "prefabRoot": "db://assets/5.Prefabs/NewDrink/MapComposer",
   "mapsDir": "db://assets/9.Levels/NewDrink/Maps",
   "defaultTheme": "Mongolia",
-  "themeAlias": { "mgo": "Mongolia" },
-  "board": { "name": "Board", "parent": "ScaleGameplay/Scene", "scale": 1.92, "position": [0, 0] },
-  "relayout": { "RecipeCardView": "count", "OrderPanelView": "count" },
+  "themeAlias": {
+    "mgo": "Mongolia"
+  },
+  "board": {
+    "name": "Board",
+    "parent": "ScaleGameplay/Scene",
+    "scale": 1.92,
+    "position": [0, 0]
+  },
+  "relayout": {
+    "RecipeCardView": "count",
+    "OrderPanelView": "count"
+  },
   "kinds": {
-    "Background":   { "label": "Nền", "match": "^Background(?:_(?<theme>.+))?$" },
-    "Counter":      { "label": "Quầy gỗ", "match": "^Counter(?:_(?<theme>.+))?$" },
-    "ToppingLanes": { "label": "Làn topping", "match": "^ToppingLanes(?:_(?<theme>.+))?$" },
-    "CupConveyor":  { "label": "Băng chuyền cốc", "match": "^CupConveyor(?:_(?<theme>.+))?$" },
-    "BottomBar":    { "label": "Thanh đáy", "match": "^BottomBar(?:_(?<theme>.+))?$" },
-    "ServeSlots":   { "label": "Ô giao cốc", "match": "^ServeSlots(?:_(?<theme>.+))?$" },
-    "ToppingTray":  { "label": "Khay topping", "match": "^ToppingTray(?:_(?<theme>.+))?$" },
-    "Station":      { "label": "Trạm pha", "match": "^Station(?:_(?<theme>.+))?$" },
-    "CustomerArea": { "label": "Khu khách", "match": "^CustomerArea(?:_(?<theme>.+))?$" },
-    "Customer":     { "label": "Khách", "match": "^Customer_(?<theme>.+)_(?<look>\\d+)$" },
-    "OrderPanel":   { "label": "Bong bóng đơn", "match": "^OrderPanel(?:_(?<theme>.+))?$" }
+    "Background": {
+      "label": "Nền",
+      "match": "^Background(?:_(?<theme>.+))?$"
+    },
+    "ServeCounter": {
+      "label": "Quầy gỗ + ô giao cốc",
+      "match": "^ServeCounter(?:_(?<theme>.+))?$"
+    },
+    "ToppingLanes": {
+      "label": "Làn topping",
+      "match": "^ToppingLanes(?:_(?<theme>.+))?$"
+    },
+    "CupConveyor": {
+      "label": "Băng chuyền cốc",
+      "match": "^CupConveyor(?:_(?<theme>.+))?$"
+    },
+    "BottomBar": {
+      "label": "Thanh đáy",
+      "match": "^BottomBar(?:_(?<theme>.+))?$"
+    },
+    "ToppingTray": {
+      "label": "Khay topping",
+      "match": "^ToppingTray(?:_(?<theme>.+))?$"
+    },
+    "MixStations": {
+      "label": "Trạm pha (4 trạm)",
+      "match": "^MixStations(?:_(?<theme>.+))?$"
+    },
+    "CustomerArea": {
+      "label": "Khu khách",
+      "match": "^CustomerArea(?:_(?<theme>.+))?$"
+    },
+    "Customer": {
+      "label": "Khách",
+      "match": "^Customer_(?<theme>.+)_(?<look>\\d+)$"
+    },
+    "OrderPanel": {
+      "label": "Bong bóng đơn",
+      "match": "^OrderPanel(?:_(?<theme>.+))?$"
+    }
   },
   "groups": {
-    "Board":     "Bàn chơi",
-    "Stations":  "Trạm pha (4 trạm trên quầy)",
+    "Board": "Bàn chơi",
+    "Stations": "Trạm pha",
     "Customers": "Khách",
-    "Orders":    "Bong bóng đơn"
+    "Orders": "Bong bóng đơn"
   },
   "tabs": [
-    { "id": "board",  "label": "Bàn chơi",   "groups": ["Board", "Stations"] },
-    { "id": "guests", "label": "Khách & đơn", "groups": ["Customers", "Orders"] }
+    {
+      "id": "board",
+      "label": "Bàn chơi",
+      "groups": ["Board", "Stations"]
+    },
+    {
+      "id": "guests",
+      "label": "Khách & đơn",
+      "groups": ["Customers", "Orders"]
+    }
   ],
   "slots": [
-    { "id": "Background",   "group": "Board", "kind": "Background",   "node": "Background",   "pos": [0, 0],             "default": "Background" },
-    { "id": "Counter",      "group": "Board", "kind": "Counter",      "node": "Counter",      "pos": [4.07, 140.83],     "default": "Counter" },
-    { "id": "ToppingLanes", "group": "Board", "kind": "ToppingLanes", "node": "ToppingLanes", "pos": [53, -257],         "default": "ToppingLanes" },
-    { "id": "CupConveyor",  "group": "Board", "kind": "CupConveyor",  "node": "CupConveyor",  "pos": [-194.68, -264.3],  "default": "CupConveyor" },
-    { "id": "BottomBar",    "group": "Board", "kind": "BottomBar",    "node": "BottomBar",    "pos": [0, -425],          "default": "BottomBar" },
-    { "id": "ServeSlots",   "group": "Board", "kind": "ServeSlots",   "node": "ServeSlots",   "pos": [0, -16],           "default": "ServeSlots" },
-    { "id": "ToppingTray",  "group": "Board", "kind": "ToppingTray",  "node": "ToppingTray",  "pos": [0, -14],           "default": "ToppingTray" },
-    { "id": "Station_0", "label": "Trạm 1", "group": "Stations", "kind": "Station", "node": "Station_0", "pos": [-206.25, 130], "default": "Station" },
-    { "id": "Station_1", "label": "Trạm 2", "group": "Stations", "kind": "Station", "node": "Station_1", "pos": [-68.75, 130],  "default": "Station" },
-    { "id": "Station_2", "label": "Trạm 3", "group": "Stations", "kind": "Station", "node": "Station_2", "pos": [68.75, 130],   "default": "Station" },
-    { "id": "Station_3", "label": "Trạm 4", "group": "Stations", "kind": "Station", "node": "Station_3", "pos": [206.25, 130],  "default": "Station" },
-    { "id": "CustomerArea", "group": "Board", "kind": "CustomerArea", "node": "CustomerArea", "pos": [0, 181], "default": "CustomerArea" },
-    { "id": "Customer_Right", "label": "Khách phải (đầu hàng)", "group": "Customers", "kind": "Customer", "anchor": "CustomerArea/Spot_Right",      "default": "Customer_mgo_3" },
-    { "id": "Customer_Left",  "label": "Khách trái",            "group": "Customers", "kind": "Customer", "anchor": "CustomerArea/Queue/Spot_Left", "default": "Customer_mgo_4" },
-    { "id": "Customer_Wait1", "label": "Khách chờ 1",           "group": "Customers", "kind": "Customer", "anchor": "CustomerArea/Queue/Wait_1",    "default": "Customer_mgo_1", "tint": [217, 217, 217], "tintPath": "body" },
-    { "id": "Customer_Wait2", "label": "Khách chờ 2",           "group": "Customers", "kind": "Customer", "anchor": "CustomerArea/Queue/Wait_2",    "default": "Customer_mgo_2", "tint": [217, 217, 217], "tintPath": "body" },
-    { "id": "OrderPanel_Right", "label": "Đơn khách phải", "group": "Orders", "kind": "OrderPanel", "anchor": "CustomerArea/PanelRight", "name": "OrderPanel", "pos": [-1.5, 0],    "default": "OrderPanel" },
-    { "id": "OrderPanel_Left",  "label": "Đơn khách trái", "group": "Orders", "kind": "OrderPanel", "anchor": "CustomerArea/PanelLeft",  "name": "OrderPanel", "pos": [-25.3, -8.1], "default": "OrderPanel" }
-  ]
+    {
+      "id": "Background",
+      "group": "Board",
+      "kind": "Background",
+      "node": "Background",
+      "pos": [0, 0],
+      "default": "Background"
+    },
+    {
+      "id": "ServeCounter",
+      "group": "Board",
+      "kind": "ServeCounter",
+      "node": "ServeCounter",
+      "pos": [0, 166],
+      "default": "ServeCounter"
+    },
+    {
+      "id": "ToppingLanes",
+      "group": "Board",
+      "kind": "ToppingLanes",
+      "node": "ToppingLanes",
+      "pos": [53, -257],
+      "default": "ToppingLanes"
+    },
+    {
+      "id": "CupConveyor",
+      "group": "Board",
+      "kind": "CupConveyor",
+      "node": "CupConveyor",
+      "pos": [-194.68, -264.3],
+      "default": "CupConveyor"
+    },
+    {
+      "id": "BottomBar",
+      "group": "Board",
+      "kind": "BottomBar",
+      "node": "BottomBar",
+      "pos": [0, -425],
+      "default": "BottomBar"
+    },
+    {
+      "id": "ToppingTray",
+      "group": "Board",
+      "kind": "ToppingTray",
+      "node": "ToppingTray",
+      "pos": [0, -14],
+      "default": "ToppingTray"
+    },
+    {
+      "id": "MixStations",
+      "label": "4 trạm pha",
+      "group": "Stations",
+      "kind": "MixStations",
+      "node": "MixStations",
+      "pos": [0, 103],
+      "default": "MixStations"
+    },
+    {
+      "id": "CustomerArea",
+      "group": "Board",
+      "kind": "CustomerArea",
+      "node": "CustomerArea",
+      "pos": [0, 181],
+      "default": "CustomerArea"
+    },
+    {
+      "id": "Customer_Right",
+      "label": "Khách phải (đầu hàng)",
+      "group": "Customers",
+      "kind": "Customer",
+      "anchor": "CustomerArea/Spot_Right",
+      "default": "Customer_mgo_3"
+    },
+    {
+      "id": "Customer_Left",
+      "label": "Khách trái",
+      "group": "Customers",
+      "kind": "Customer",
+      "anchor": "CustomerArea/Queue/Spot_Left",
+      "default": "Customer_mgo_4"
+    },
+    {
+      "id": "Customer_Wait1",
+      "label": "Khách chờ 1",
+      "group": "Customers",
+      "kind": "Customer",
+      "anchor": "CustomerArea/Queue/Wait_1",
+      "default": "Customer_mgo_1",
+      "tint": [178, 178, 178],
+      "tintPath": "body"
+    },
+    {
+      "id": "Customer_Wait2",
+      "label": "Khách chờ 2",
+      "group": "Customers",
+      "kind": "Customer",
+      "anchor": "CustomerArea/Queue/Wait_2",
+      "default": "Customer_mgo_2",
+      "tint": [152, 152, 152],
+      "tintPath": "body"
+    },
+    {
+      "id": "OrderPanel_Right",
+      "label": "Đơn khách phải",
+      "group": "Orders",
+      "kind": "OrderPanel",
+      "anchor": "CustomerArea/PanelRight",
+      "name": "OrderPanel",
+      "pos": [-1.5, 0],
+      "default": "OrderPanel"
+    },
+    {
+      "id": "OrderPanel_Left",
+      "label": "Đơn khách trái",
+      "group": "Orders",
+      "kind": "OrderPanel",
+      "anchor": "CustomerArea/PanelLeft",
+      "name": "OrderPanel",
+      "pos": [-25.3, -8.1],
+      "default": "OrderPanel"
+    }
+  ],
+  "migrate": {
+    "ServeCounter": ["Counter", "ServeSlots"],
+    "MixStations": ["Station_0", "Station_1", "Station_2", "Station_3"]
+  },
+  "level": {
+    "levelsDir": "db://assets/9.Levels/NewDrink/Levels",
+    "drinks": "db://assets/9.Levels/NewDrink/Levels/drinks.json",
+    "catalog": "../drink-item-setup/data/catalog.json",
+    "blocks": {
+      "1": "db://assets/5.Prefabs/NewDrink/ItemSetup/Toppings/ToppingCell.prefab",
+      "2": "db://assets/5.Prefabs/NewDrink/ItemSetup/Toppings/ToppingPack2.prefab",
+      "3": "db://assets/5.Prefabs/NewDrink/ItemSetup/Toppings/ToppingPack3.prefab"
+    },
+    "lanes": "ToppingLanes/BeltMask",
+    "conveyor": "CupConveyor",
+    "stations": "MixStations",
+    "customerArea": "CustomerArea",
+    "spots": ["Customer_Right", "Customer_Left", "Customer_Wait1", "Customer_Wait2"],
+    "panels": {
+      "right": "CustomerArea/PanelRight/OrderPanel",
+      "left": "CustomerArea/PanelLeft/OrderPanel"
+    }
+  }
 }
