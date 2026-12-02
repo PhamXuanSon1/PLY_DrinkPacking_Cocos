@@ -61,7 +61,7 @@
     "_lpos": {
       "__type__": "cc.Vec3",
       "x": -4.195,
-      "y": 186.956,
+      "y": 169.47,
       "z": 0
     },
     "_lrot": {
@@ -4177,6 +4177,12 @@
       },
       {
         "__id__": 273
+      },
+      {
+        "__id__": 275
+      },
+      {
+        "__id__": 277
       }
     ],
     "nestedPrefabInstanceRoots": [
@@ -4322,6 +4328,46 @@
   },
   {
     "__type__": "cc.TargetOverrideInfo",
+    "source": null,
+    "sourceInfo": null,
+    "propertyPath": [
+      "panelLeft"
+    ],
+    "target": {
+      "__id__": 156
+    },
+    "targetInfo": {
+      "__id__": 272
+    }
+  },
+  {
+    "__type__": "cc.TargetInfo",
+    "localID": [
+      "ddBHw/jA1PS46ZauAxbKIn"
+    ]
+  },
+  {
+    "__type__": "cc.TargetOverrideInfo",
+    "source": null,
+    "sourceInfo": null,
+    "propertyPath": [
+      "panelRight"
+    ],
+    "target": {
+      "__id__": 96
+    },
+    "targetInfo": {
+      "__id__": 274
+    }
+  },
+  {
+    "__type__": "cc.TargetInfo",
+    "localID": [
+      "ddBHw/jA1PS46ZauAxbKIn"
+    ]
+  },
+  {
+    "__type__": "cc.TargetOverrideInfo",
     "source": {
       "__id__": 254
     },
@@ -4333,7 +4379,7 @@
       "__id__": 156
     },
     "targetInfo": {
-      "__id__": 272
+      "__id__": 276
     }
   },
   {
@@ -4355,7 +4401,7 @@
       "__id__": 96
     },
     "targetInfo": {
-      "__id__": 274
+      "__id__": 278
     }
   },
   {
