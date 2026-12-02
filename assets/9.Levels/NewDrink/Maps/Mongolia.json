@@ -1,0 +1,78 @@
+{
+  "name": "Mongolia",
+  "theme": "Mongolia",
+  "slots": {
+    "Background": {
+      "url": "db://assets/5.Prefabs/NewDrink/MapComposer/Board/Background/Background.prefab",
+      "uuid": "6ab502fa-71bf-4d93-8b9c-ad193a17f2e8"
+    },
+    "Counter": {
+      "url": "db://assets/5.Prefabs/NewDrink/MapComposer/Board/Counter/Counter.prefab",
+      "uuid": "347b087c-508f-448d-a7cc-f34e943c9700"
+    },
+    "ToppingLanes": {
+      "url": "db://assets/5.Prefabs/NewDrink/MapComposer/Board/ToppingLanes/ToppingLanes.prefab",
+      "uuid": "361704d2-31da-4dd9-892b-e9c6a65046e0"
+    },
+    "CupConveyor": {
+      "url": "db://assets/5.Prefabs/NewDrink/MapComposer/Board/CupConveyor/CupConveyor.prefab",
+      "uuid": "659fa81f-5da7-4919-b367-a57665e2a3b9"
+    },
+    "BottomBar": {
+      "url": "db://assets/5.Prefabs/NewDrink/MapComposer/Board/BottomBar/BottomBar.prefab",
+      "uuid": "b2fc21b2-d01f-4421-8f12-9c2cc06f05be"
+    },
+    "ServeSlots": {
+      "url": "db://assets/5.Prefabs/NewDrink/MapComposer/Board/ServeSlots/ServeSlots.prefab",
+      "uuid": "23ccef52-0528-43c5-8ac6-26e4cf15729a"
+    },
+    "ToppingTray": {
+      "url": "db://assets/5.Prefabs/NewDrink/MapComposer/Board/ToppingTray/ToppingTray.prefab",
+      "uuid": "0df76bc2-5a31-4b1e-b018-4fc500fe4599"
+    },
+    "Station_0": {
+      "url": "db://assets/5.Prefabs/NewDrink/MapComposer/Stations/Station.prefab",
+      "uuid": "2a45c01e-b251-4033-a651-f2405b679d2d"
+    },
+    "Station_1": {
+      "url": "db://assets/5.Prefabs/NewDrink/MapComposer/Stations/Station.prefab",
+      "uuid": "2a45c01e-b251-4033-a651-f2405b679d2d"
+    },
+    "Station_2": {
+      "url": "db://assets/5.Prefabs/NewDrink/MapComposer/Stations/Station.prefab",
+      "uuid": "2a45c01e-b251-4033-a651-f2405b679d2d"
+    },
+    "Station_3": {
+      "url": "db://assets/5.Prefabs/NewDrink/MapComposer/Stations/Station.prefab",
+      "uuid": "2a45c01e-b251-4033-a651-f2405b679d2d"
+    },
+    "CustomerArea": {
+      "url": "db://assets/5.Prefabs/NewDrink/MapComposer/Board/CustomerArea/CustomerArea.prefab",
+      "uuid": "ce28f3ae-1ffb-4c8f-8c27-a3f79f8141fa"
+    },
+    "Customer_Right": {
+      "url": "db://assets/5.Prefabs/NewDrink/MapComposer/Customers/Customer_mgo_3.prefab",
+      "uuid": "f4928800-666d-412c-881e-cbf01f9b423c"
+    },
+    "Customer_Left": {
+      "url": "db://assets/5.Prefabs/NewDrink/MapComposer/Customers/Customer_mgo_4.prefab",
+      "uuid": "b8e90af1-1f98-4a39-a5f6-0339134c7299"
+    },
+    "Customer_Wait1": {
+      "url": "db://assets/5.Prefabs/NewDrink/MapComposer/Customers/Customer_mgo_1.prefab",
+      "uuid": "1684babb-b230-4712-bf63-e8a4e3526b81"
+    },
+    "Customer_Wait2": {
+      "url": "db://assets/5.Prefabs/NewDrink/MapComposer/Customers/Customer_mgo_2.prefab",
+      "uuid": "5e4966e2-e06b-433c-a10c-a533908e662b"
+    },
+    "OrderPanel_Right": {
+      "url": "db://assets/5.Prefabs/NewDrink/MapComposer/Orders/OrderPanel.prefab",
+      "uuid": "0ff4dbe6-379c-449f-b8eb-b138ead56145"
+    },
+    "OrderPanel_Left": {
+      "url": "db://assets/5.Prefabs/NewDrink/MapComposer/Orders/OrderPanel.prefab",
+      "uuid": "0ff4dbe6-379c-449f-b8eb-b138ead56145"
+    }
+  }
+}
