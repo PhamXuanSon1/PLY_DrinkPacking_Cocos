@@ -1,0 +1,5186 @@
+{
+  "source": "Unity _DDev/DataSO/CustomerSO + _DDev/Prefabs/Customer (variants of CustomerBase)",
+  "units": "Unity units (1 unit = 100 px in Board space); size = SpriteRenderer m_Size; pos = local position of part inside the customer root (feet at 0,0)",
+  "gender": "1 = male, 2 = female, 0 = vip/none (used for voice)",
+  "faceDefaults": {
+    "CustomerBase": {
+      "active": true,
+      "pos": [
+        0.0,
+        0.0
+      ]
+    },
+    "faceNormal": {
+      "active": false,
+      "pos": [
+        0.0,
+        1.231
+      ]
+    },
+    "faceAngry": {
+      "active": false,
+      "pos": [
+        0.0,
+        1.084
+      ]
+    },
+    "body": {
+      "active": true,
+      "pos": [
+        0.0,
+        0.0
+      ]
+    },
+    "faceHappy": {
+      "active": false,
+      "pos": [
+        0.0,
+        1.176
+      ]
+    }
+  },
+  "regions": [
+    {
+      "id": "0_France",
+      "name": "France",
+      "vip": {
+        "prefab": "france_5",
+        "path": "_DDev/Prefabs/Customer/france_5.prefab",
+        "gender": 0,
+        "parts": {
+          "faceNormal": {
+            "active": true,
+            "pos": [
+              0.01,
+              1.28
+            ],
+            "size": [
+              1.02,
+              0.69
+            ],
+            "sprite": {
+              "file": "France_Vip_FaceNor.png",
+              "px": [
+                102,
+                69
+              ]
+            },
+            "scale": [
+              0.8854677,
+              0.8854677
+            ]
+          },
+          "faceAngry": {
+            "active": false,
+            "pos": [
+              -0.0,
+              1.124
+            ],
+            "size": [
+              1.1,
+              0.93
+            ],
+            "sprite": {
+              "file": "France_Vip_FaceAngry.png",
+              "px": [
+                110,
+                93
+              ]
+            },
+            "scale": [
+              1.0354,
+              1.0991566
+            ]
+          },
+          "body": {
+            "active": true,
+            "pos": [
+              0.0,
+              0.0
+            ],
+            "size": [
+              2.84,
+              3.64
+            ],
+            "sprite": {
+              "file": "France_Vip.png",
+              "px": [
+                284,
+                364
+              ]
+            }
+          },
+          "faceHappy": {
+            "active": true,
+            "pos": [
+              0.01,
+              1.28
+            ],
+            "scale": [
+              0.8854677,
+              0.8854677
+            ],
+            "size": [
+              1.02,
+              0.69
+            ],
+            "sprite": {
+              "file": "France_Vip_FaceNor.png",
+              "px": [
+                102,
+                69
+              ]
+            }
+          }
+        }
+      },
+      "customers": [
+        {
+          "prefab": "france_3",
+          "path": "_DDev/Prefabs/Customer/france_3.prefab",
+          "gender": 2,
+          "parts": {
+            "faceNormal": {
+              "active": true,
+              "pos": [
+                -0.005,
+                1.381
+              ],
+              "size": [
+                0.94545454,
+                0.6272727
+              ],
+              "sprite": {
+                "file": "France_Fashionista_FaceNor.png",
+                "px": [
+                  104,
+                  69
+                ]
+              }
+            },
+            "faceAngry": {
+              "active": false,
+              "pos": [
+                0.0032,
+                1.21
+              ],
+              "size": [
+                1.12,
+                0.94
+              ],
+              "sprite": {
+                "file": "France_Fashionista_FaceAngry.png",
+                "px": [
+                  112,
+                  94
+                ]
+              },
+              "scale": [
+                1.1254182,
+                1.1179904
+              ]
+            },
+            "body": {
+              "active": true,
+              "pos": [
+                0.0,
+                0.0
+              ],
+              "size": [
+                2.66,
+                3.22
+              ],
+              "sprite": {
+                "file": "France_Fashionista.png",
+                "px": [
+                  266,
+                  322
+                ]
+              }
+            },
+            "faceHappy": {
+              "active": false,
+              "pos": [
+                0.0,
+                1.267
+              ],
+              "size": [
+                0.92727274,
+                0.7
+              ],
+              "sprite": {
+                "file": "France_Fashionista_FaceHappy.png",
+                "px": [
+                  102,
+                  77
+                ]
+              }
+            }
+          }
+        },
+        {
+          "prefab": "france_0",
+          "path": "_DDev/Prefabs/Customer/france_0.prefab",
+          "gender": 1,
+          "parts": {
+            "faceNormal": {
+              "active": true,
+              "pos": [
+                0.0,
+                1.193
+              ],
+              "size": [
+                0.8,
+                0.62
+              ],
+              "sprite": {
+                "file": "France_Sword_FaceNor.png",
+                "px": [
+                  80,
+                  62
+                ]
+              }
+            },
+            "faceAngry": {
+              "active": false,
+              "pos": [
+                -0.016,
+                1.141
+              ],
+              "size": [
+                1.07,
+                0.81
+              ],
+              "sprite": {
+                "file": "France_Sword_FaceAngry.png",
+                "px": [
+                  107,
+                  81
+                ]
+              }
+            },
+            "body": {
+              "active": true,
+              "pos": [
+                0.0,
+                0.0
+              ],
+              "size": [
+                3.1015384,
+                3.2742014
+              ],
+              "sprite": {
+                "file": "France_Sword.png",
+                "px": [
+                  286,
+                  302
+                ]
+              }
+            },
+            "faceHappy": {
+              "active": false,
+              "pos": [
+                0.0,
+                1.167
+              ],
+              "size": [
+                1.02,
+                0.71
+              ],
+              "sprite": {
+                "file": "France_Sword_FaceHappy.png",
+                "px": [
+                  102,
+                  71
+                ]
+              }
+            }
+          }
+        },
+        {
+          "prefab": "france_2",
+          "path": "_DDev/Prefabs/Customer/france_2.prefab",
+          "gender": 2,
+          "parts": {
+            "faceNormal": {
+              "active": false,
+              "pos": [
+                0.0,
+                1.231
+              ],
+              "size": [
+                0.86,
+                0.63
+              ],
+              "sprite": {
+                "file": "France_Woman_FaceNor.png",
+                "px": [
+                  86,
+                  63
+                ]
+              }
+            },
+            "faceAngry": {
+              "active": true,
+              "pos": [
+                0.0,
+                1.084
+              ],
+              "size": [
+                1.12,
+                1.15
+              ],
+              "sprite": {
+                "file": "France_Woman_FaceAngry.png",
+                "px": [
+                  112,
+                  115
+                ]
+              }
+            },
+            "body": {
+              "active": true,
+              "pos": [
+                0.0,
+                0.0
+              ],
+              "size": [
+                2.4552817,
+                3.4253523
+              ],
+              "sprite": {
+                "file": "France_Woman.png",
+                "px": [
+                  230,
+                  320
+                ]
+              }
+            },
+            "faceHappy": {
+              "active": false,
+              "pos": [
+                0.0,
+                1.176
+              ],
+              "size": [
+                1.06,
+                0.72
+              ],
+              "sprite": {
+                "file": "France_Woman_FaceHappy.png",
+                "px": [
+                  106,
+                  72
+                ]
+              }
+            }
+          }
+        },
+        {
+          "prefab": "france_1",
+          "path": "_DDev/Prefabs/Customer/france_1.prefab",
+          "gender": 1,
+          "parts": {
+            "faceNormal": {
+              "active": true,
+              "pos": [
+                0.0,
+                1.199
+              ],
+              "size": [
+                0.84,
+                0.76
+              ],
+              "sprite": {
+                "file": "France_Man_FaceNor.png",
+                "px": [
+                  84,
+                  76
+                ]
+              }
+            },
+            "faceAngry": {
+              "active": true,
+              "pos": [
+                0.0,
+                1.221
+              ],
+              "size": [
+                1.1,
+                0.85
+              ],
+              "sprite": {
+                "file": "France_Man_FaceAngry.png",
+                "px": [
+                  110,
+                  85
+                ]
+              }
+            },
+            "body": {
+              "active": true,
+              "pos": [
+                0.0,
+                0.0
+              ],
+              "size": [
+                2.790279,
+                3.0657141
+              ],
+              "sprite": {
+                "file": "France_Man.png",
+                "px": [
+                  262,
+                  288
+                ]
+              }
+            },
+            "faceHappy": {
+              "active": true,
+              "pos": [
+                0.0,
+                1.132
+              ],
+              "size": [
+                0.96,
+                0.86
+              ],
+              "sprite": {
+                "file": "France_Man_FaceHappy.png",
+                "px": [
+                  96,
+                  86
+                ]
+              }
+            }
+          }
+        },
+        {
+          "prefab": "France_Vip_FaceHappydemo",
+          "path": "_DDev/Prefabs/Customer/France_Vip_FaceHappydemo.prefab",
+          "gender": 2,
+          "parts": {
+            "faceNormal": {
+              "active": true,
+              "pos": [
+                0.0,
+                1.148
+              ],
+              "size": [
+                0.84,
+                0.6
+              ],
+              "sprite": {
+                "file": "France_Vip_FaceNor.png",
+                "px": [
+                  84,
+                  60
+                ]
+              }
+            },
+            "faceAngry": {
+              "active": true,
+              "pos": [
+                0.0,
+                1.061
+              ],
+              "size": [
+                1.04,
+                0.83
+              ],
+              "sprite": {
+                "file": "France_Vip_FaceAngry.png",
+                "px": [
+                  104,
+                  83
+                ]
+              }
+            },
+            "body": {
+              "active": true,
+              "pos": [
+                0.0,
+                0.0
+              ],
+              "size": [
+                2.8,
+                3.38
+              ],
+              "sprite": {
+                "file": "France_Vip.png",
+                "px": [
+                  280,
+                  338
+                ]
+              }
+            },
+            "faceHappy": {
+              "active": true,
+              "pos": [
+                0.0,
+                1.141
+              ],
+              "size": [
+                0.96,
+                0.63
+              ],
+              "sprite": {
+                "file": "France_Vip_FaceHappy.png",
+                "px": [
+                  96,
+                  63
+                ]
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "1_Thailand",
+      "name": "Thailand",
+      "vip": {
+        "prefab": "Thailand_Vip",
+        "path": "_DDev/Prefabs/Customer/Thailand_Vip.prefab",
+        "gender": 0,
+        "parts": {
+          "faceNormal": {
+            "active": false,
+            "pos": [
+              0.0,
+              1.099
+            ],
+            "size": [
+              1.02,
+              0.69
+            ],
+            "sprite": {
+              "file": "Thailand_Vip_FaceNor.png",
+              "px": [
+                102,
+                69
+              ]
+            }
+          },
+          "faceAngry": {
+            "active": false,
+            "pos": [
+              0.0,
+              1.084
+            ],
+            "size": [
+              1.04,
+              1.14
+            ],
+            "sprite": {
+              "file": "Thailand_Vip_FaceAngry.png",
+              "px": [
+                104,
+                114
+              ]
+            }
+          },
+          "body": {
+            "active": true,
+            "pos": [
+              0.0,
+              0.0
+            ],
+            "size": [
+              3.22,
+              3.5
+            ],
+            "sprite": {
+              "file": "Thailand_Vip.png",
+              "px": [
+                322,
+                350
+              ]
+            }
+          },
+          "faceHappy": {
+            "active": true,
+            "pos": [
+              0.0,
+              1.158
+            ],
+            "size": [
+              0.94,
+              0.68
+            ],
+            "sprite": {
+              "file": "Thailand_Vip_FaceHappy.png",
+              "px": [
+                94,
+                68
+              ]
+            }
+          }
+        }
+      },
+      "customers": [
+        {
+          "prefab": "thai_0",
+          "path": "_DDev/Prefabs/Customer/thai_0.prefab",
+          "gender": 2,
+          "parts": {
+            "faceNormal": {
+              "active": false,
+              "pos": [
+                0.0,
+                1.184
+              ],
+              "size": [
+                1,
+                0.69
+              ],
+              "sprite": {
+                "file": "Thailand_Girl_FaceNor.png",
+                "px": [
+                  100,
+                  69
+                ]
+              }
+            },
+            "faceAngry": {
+              "active": true,
+              "pos": [
+                0.0,
+                1.126
+              ],
+              "size": [
+                1.2,
+                1.17
+              ],
+              "sprite": {
+                "file": "Thailand_Girl_FaceAngry.png",
+                "px": [
+                  120,
+                  117
+                ]
+              }
+            },
+            "body": {
+              "active": true,
+              "pos": [
+                0.0,
+                0.0
+              ],
+              "size": [
+                2.452699,
+                2.8935065
+              ],
+              "sprite": {
+                "file": "Thailand_Girl.png",
+                "px": [
+                  244,
+                  288
+                ]
+              }
+            },
+            "faceHappy": {
+              "active": false,
+              "pos": [
+                0.0,
+                1.158
+              ],
+              "size": [
+                1,
+                0.74
+              ],
+              "sprite": {
+                "file": "Thailand_Girl_FaceHappy.png",
+                "px": [
+                  100,
+                  74
+                ]
+              }
+            }
+          }
+        },
+        {
+          "prefab": "thai_1",
+          "path": "_DDev/Prefabs/Customer/thai_1.prefab",
+          "gender": 1,
+          "parts": {
+            "faceNormal": {
+              "active": false,
+              "pos": [
+                0.0,
+                1.18
+              ],
+              "size": [
+                1.04,
+                0.62
+              ],
+              "sprite": {
+                "file": "Thailand_Boy_FaceNor.png",
+                "px": [
+                  104,
+                  62
+                ]
+              }
+            },
+            "faceAngry": {
+              "active": true,
+              "pos": [
+                0.0,
+                1.132
+              ],
+              "size": [
+                1.16,
+                0.85
+              ],
+              "sprite": {
+                "file": "Thailand_Boy_FaceAngry.png",
+                "px": [
+                  116,
+                  85
+                ]
+              }
+            },
+            "body": {
+              "active": true,
+              "pos": [
+                0.0,
+                0.0
+              ],
+              "size": [
+                2.85,
+                3.6571429
+              ],
+              "sprite": {
+                "file": "Thailand_Boy.png",
+                "px": [
+                  286,
+                  367
+                ]
+              }
+            },
+            "faceHappy": {
+              "active": false,
+              "pos": [
+                0.0,
+                1.088
+              ],
+              "size": [
+                1.04,
+                0.73
+              ],
+              "sprite": {
+                "file": "Thailand_Boy_FaceHappy.png",
+                "px": [
+                  104,
+                  73
+                ]
+              }
+            }
+          }
+        },
+        {
+          "prefab": "thai_2",
+          "path": "_DDev/Prefabs/Customer/thai_2.prefab",
+          "gender": 2,
+          "parts": {
+            "faceNormal": {
+              "active": false,
+              "pos": [
+                0.0,
+                1.186
+              ],
+              "size": [
+                0.9,
+                0.66
+              ],
+              "sprite": {
+                "file": "Thailand_GirlVip_FaceNor.png",
+                "px": [
+                  90,
+                  66
+                ]
+              }
+            },
+            "faceAngry": {
+              "active": true,
+              "pos": [
+                0.0,
+                1.11
+              ],
+              "size": [
+                1.16,
+                1.2
+              ],
+              "sprite": {
+                "file": "Thailand_GirlVip_FaceAngry.png",
+                "px": [
+                  116,
+                  120
+                ]
+              }
+            },
+            "body": {
+              "active": true,
+              "pos": [
+                0.0,
+                0.0
+              ],
+              "size": [
+                2.668229,
+                3.6333332
+              ],
+              "sprite": {
+                "file": "Thailand_GirlVip.png",
+                "px": [
+                  270,
+                  368
+                ]
+              }
+            },
+            "faceHappy": {
+              "active": false,
+              "pos": [
+                0.0,
+                1.109
+              ],
+              "size": [
+                1.06,
+                0.85
+              ],
+              "sprite": {
+                "file": "Thailand_GirlVip_FaceHappy.png",
+                "px": [
+                  106,
+                  85
+                ]
+              }
+            }
+          }
+        },
+        {
+          "prefab": "thai_3",
+          "path": "_DDev/Prefabs/Customer/thai_3.prefab",
+          "gender": 2,
+          "parts": {
+            "faceNormal": {
+              "active": false,
+              "pos": [
+                0.0,
+                1.283
+              ],
+              "size": [
+                1.1111112,
+                0.76666665
+              ],
+              "sprite": {
+                "file": "Thailand_Women_FaceNor.png",
+                "px": [
+                  100,
+                  69
+                ]
+              }
+            },
+            "faceAngry": {
+              "active": true,
+              "pos": [
+                0.059,
+                1.097
+              ],
+              "size": [
+                1.4777777,
+                1.3222222
+              ],
+              "sprite": {
+                "file": "Thailand_Women_FaceAngry.png",
+                "px": [
+                  133,
+                  119
+                ]
+              }
+            },
+            "body": {
+              "active": true,
+              "pos": [
+                0.0,
+                0.0
+              ],
+              "size": [
+                2.635294,
+                3.5228996
+              ],
+              "sprite": {
+                "file": "Thailand_Women.png",
+                "px": [
+                  238,
+                  284
+                ]
+              }
+            },
+            "faceHappy": {
+              "active": false,
+              "pos": [
+                0.0,
+                1.271
+              ],
+              "size": [
+                1.0666667,
+                0.87777776
+              ],
+              "sprite": {
+                "file": "Thailand_Women_FaceHappy.png",
+                "px": [
+                  96,
+                  79
+                ]
+              }
+            }
+          }
+        },
+        {
+          "prefab": "thai_4",
+          "path": "_DDev/Prefabs/Customer/thai_4.prefab",
+          "gender": 2,
+          "parts": {
+            "faceNormal": {
+              "active": true,
+              "pos": [
+                -0.044,
+                1.225
+              ],
+              "size": [
+                1.1111112,
+                0.76666665
+              ],
+              "sprite": {
+                "file": "Thailand_Lady_FaceNor.png",
+                "px": [
+                  90,
+                  60
+                ]
+              }
+            },
+            "faceAngry": {
+              "active": false,
+              "pos": [
+                -0.037,
+                1.188
+              ],
+              "size": [
+                1.4777777,
+                1.3222222
+              ],
+              "sprite": {
+                "file": "Thailand_Lady_FaceAngry.png",
+                "px": [
+                  92,
+                  61
+                ]
+              }
+            },
+            "body": {
+              "active": true,
+              "pos": [
+                0.0,
+                0.0
+              ],
+              "size": [
+                2.635294,
+                3.5228996
+              ],
+              "sprite": {
+                "file": "Thailand_Lady.png",
+                "px": [
+                  201,
+                  328
+                ]
+              }
+            },
+            "faceHappy": {
+              "active": false,
+              "pos": [
+                -0.036,
+                1.21
+              ],
+              "size": [
+                1.0666667,
+                0.87777776
+              ],
+              "sprite": {
+                "file": "Thailand_Lady_FaceHappy.png",
+                "px": [
+                  92,
+                  60
+                ]
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "2_China",
+      "name": "China",
+      "vip": {
+        "prefab": "China_Vip_Fr1",
+        "path": "_DDev/Prefabs/Customer/China_Vip_Fr1.prefab",
+        "gender": 0,
+        "parts": {
+          "faceNormal": {
+            "active": false,
+            "pos": [
+              0.0,
+              1.172
+            ],
+            "size": [
+              0.92,
+              0.67
+            ],
+            "sprite": {
+              "file": "China_Vip_FaceNor.png",
+              "px": [
+                92,
+                67
+              ]
+            }
+          },
+          "faceAngry": {
+            "active": true,
+            "pos": [
+              0.0,
+              1.183
+            ],
+            "size": [
+              1.14,
+              0.86
+            ],
+            "sprite": {
+              "file": "China_Vip_FaceAngry.png",
+              "px": [
+                114,
+                86
+              ]
+            }
+          },
+          "body": {
+            "active": true,
+            "pos": [
+              0.0,
+              0.0
+            ],
+            "size": [
+              2.5,
+              3.34
+            ],
+            "sprite": {
+              "file": "China_Vip.png",
+              "px": [
+                250,
+                334
+              ]
+            }
+          },
+          "faceHappy": {
+            "active": false,
+            "pos": [
+              0.0,
+              1.087
+            ],
+            "size": [
+              1.05,
+              0.77
+            ],
+            "sprite": {
+              "file": "China_Vip_FaceHappy.png",
+              "px": [
+                105,
+                77
+              ]
+            }
+          }
+        }
+      },
+      "customers": [
+        {
+          "prefab": "ChinaC_2-removebg-preview",
+          "path": "_DDev/Prefabs/Customer/ChinaC_2-removebg-preview.prefab",
+          "gender": 2,
+          "parts": {
+            "faceNormal": {
+              "active": false,
+              "pos": [
+                0.0,
+                1.154
+              ],
+              "size": [
+                0.6421053,
+                0.6526316
+              ],
+              "sprite": {
+                "file": "Emotion_Normal.png",
+                "px": [
+                  61,
+                  62
+                ]
+              }
+            },
+            "faceAngry": {
+              "active": true,
+              "pos": [
+                0.0,
+                1.107
+              ],
+              "size": [
+                0.9263158,
+                0.97894734
+              ],
+              "sprite": {
+                "file": "Emotion_Angry.png",
+                "px": [
+                  88,
+                  93
+                ]
+              }
+            },
+            "body": {
+              "active": true,
+              "pos": [
+                0.0,
+                0.0
+              ],
+              "size": [
+                2.6171427,
+                3.1162257
+              ],
+              "sprite": {
+                "file": "Maiden.png",
+                "px": [
+                  255,
+                  304
+                ]
+              }
+            },
+            "faceHappy": {
+              "active": false,
+              "pos": [
+                0.0,
+                1.176
+              ],
+              "size": [
+                0.7894737,
+                0.68421054
+              ],
+              "sprite": {
+                "file": "Emotion_Smile.png",
+                "px": [
+                  75,
+                  65
+                ]
+              }
+            }
+          }
+        },
+        {
+          "prefab": "ChinaC_1-removebg-preview",
+          "path": "_DDev/Prefabs/Customer/ChinaC_1-removebg-preview.prefab",
+          "gender": 2,
+          "parts": {
+            "faceNormal": {
+              "active": false,
+              "pos": [
+                0.0,
+                1.123
+              ],
+              "size": [
+                0.77,
+                0.55
+              ],
+              "sprite": {
+                "file": "Emotion_Normal.png",
+                "px": [
+                  77,
+                  55
+                ]
+              }
+            },
+            "faceAngry": {
+              "active": true,
+              "pos": [
+                0.0,
+                1.084
+              ],
+              "size": [
+                1.23,
+                0.84
+              ],
+              "sprite": {
+                "file": "Emotion_Angry.png",
+                "px": [
+                  123,
+                  84
+                ]
+              }
+            },
+            "body": {
+              "active": true,
+              "pos": [
+                0.0,
+                0.0
+              ],
+              "size": [
+                2.5733507,
+                2.9944444
+              ],
+              "sprite": {
+                "file": "Girl.png",
+                "px": [
+                  253,
+                  294
+                ]
+              }
+            },
+            "faceHappy": {
+              "active": false,
+              "pos": [
+                0.0,
+                1.176
+              ],
+              "size": [
+                0.93,
+                0.43
+              ],
+              "sprite": {
+                "file": "Emotion_Smile.png",
+                "px": [
+                  93,
+                  43
+                ]
+              }
+            }
+          }
+        },
+        {
+          "prefab": "chinaC_0-removebg-preview",
+          "path": "_DDev/Prefabs/Customer/chinaC_0-removebg-preview.prefab",
+          "gender": 1,
+          "parts": {
+            "faceNormal": {
+              "active": false,
+              "pos": [
+                0.0,
+                1.231
+              ],
+              "size": [
+                0.87,
+                0.63
+              ],
+              "sprite": {
+                "file": "Mouth_Normal.png",
+                "px": [
+                  87,
+                  63
+                ]
+              }
+            },
+            "faceAngry": {
+              "active": true,
+              "pos": [
+                0.0,
+                1.175
+              ],
+              "size": [
+                1.83,
+                0.97
+              ],
+              "sprite": {
+                "file": "Mouth_Angry.png",
+                "px": [
+                  183,
+                  97
+                ]
+              }
+            },
+            "body": {
+              "active": true,
+              "pos": [
+                0.0,
+                0.0
+              ],
+              "size": [
+                2.131579,
+                3.2481205
+              ],
+              "sprite": {
+                "file": "Boy.png",
+                "px": [
+                  199,
+                  303
+                ]
+              }
+            },
+            "faceHappy": {
+              "active": false,
+              "pos": [
+                0.0,
+                1.176
+              ],
+              "size": [
+                0.95,
+                0.7
+              ],
+              "sprite": {
+                "file": "Mouth_Smile.png",
+                "px": [
+                  95,
+                  70
+                ]
+              }
+            }
+          }
+        },
+        {
+          "prefab": "ChinaC_3-removebg-preview",
+          "path": "_DDev/Prefabs/Customer/ChinaC_3-removebg-preview.prefab",
+          "gender": 1,
+          "parts": {
+            "faceNormal": {
+              "active": false,
+              "pos": [
+                0.0,
+                1.281
+              ],
+              "size": [
+                0.99,
+                0.6
+              ],
+              "sprite": {
+                "file": "Emotion_Normal.png",
+                "px": [
+                  99,
+                  60
+                ]
+              }
+            },
+            "faceAngry": {
+              "active": true,
+              "pos": [
+                0.0,
+                1.162
+              ],
+              "size": [
+                1.1,
+                0.94
+              ],
+              "sprite": {
+                "file": "Emotion_Angry.png",
+                "px": [
+                  110,
+                  94
+                ]
+              }
+            },
+            "body": {
+              "active": true,
+              "pos": [
+                0.0,
+                0.0
+              ],
+              "size": [
+                3.3333333,
+                3.1960785
+              ],
+              "sprite": {
+                "file": "China_Mandarin.png",
+                "px": [
+                  335,
+                  321
+                ]
+              }
+            },
+            "faceHappy": {
+              "active": false,
+              "pos": [
+                0.0,
+                1.288
+              ],
+              "size": [
+                0.99,
+                0.67
+              ],
+              "sprite": {
+                "file": "Emotion_Smile.png",
+                "px": [
+                  99,
+                  67
+                ]
+              }
+            }
+          }
+        },
+        {
+          "prefab": "ChinaC_4-removebg-preview",
+          "path": "_DDev/Prefabs/Customer/ChinaC_4-removebg-preview.prefab",
+          "gender": 2,
+          "parts": {
+            "faceNormal": {
+              "active": false,
+              "pos": [
+                0.0,
+                1.141
+              ],
+              "size": [
+                0.8095238,
+                0.7809524
+              ],
+              "sprite": {
+                "file": "Mouth_Normal.png",
+                "px": [
+                  85,
+                  82
+                ]
+              }
+            },
+            "faceAngry": {
+              "active": true,
+              "pos": [
+                0.0,
+                1.084
+              ],
+              "size": [
+                1.0571429,
+                1.0285715
+              ],
+              "sprite": {
+                "file": "Mouth_Angry.png",
+                "px": [
+                  111,
+                  108
+                ]
+              }
+            },
+            "body": {
+              "active": true,
+              "pos": [
+                0.0,
+                0.0
+              ],
+              "size": [
+                2.2944443,
+                3.3564444
+              ],
+              "sprite": {
+                "file": "TangWoman.png",
+                "px": [
+                  250,
+                  366
+                ]
+              }
+            },
+            "faceHappy": {
+              "active": true,
+              "pos": [
+                0.0,
+                1.14
+              ],
+              "size": [
+                0.93333334,
+                0.7809524
+              ],
+              "sprite": {
+                "file": "Mouth_Smile.png",
+                "px": [
+                  98,
+                  82
+                ]
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "3_Mexico",
+      "name": "Mexico",
+      "vip": {
+        "prefab": "Mexico_Vip_Fr1",
+        "path": "_DDev/Prefabs/Customer/Mexico_Vip_Fr1.prefab",
+        "gender": 0,
+        "parts": {
+          "faceNormal": {
+            "active": false,
+            "pos": [
+              0.0,
+              1.182
+            ],
+            "size": [
+              0.84,
+              0.66
+            ],
+            "sprite": {
+              "file": "Mexico_Vip_FaceNor.png",
+              "px": [
+                84,
+                66
+              ]
+            }
+          },
+          "faceAngry": {
+            "active": true,
+            "pos": [
+              0.0,
+              1.012
+            ],
+            "size": [
+              1.06,
+              1.06
+            ],
+            "sprite": {
+              "file": "Mexico_Vip_FaceAngry.png",
+              "px": [
+                106,
+                106
+              ]
+            }
+          },
+          "body": {
+            "active": true,
+            "pos": [
+              0.0,
+              0.0
+            ],
+            "size": [
+              2.84,
+              3.08
+            ],
+            "sprite": {
+              "file": "Mexico_Vip.png",
+              "px": [
+                284,
+                308
+              ]
+            }
+          },
+          "faceHappy": {
+            "active": false,
+            "pos": [
+              0.0,
+              1.13
+            ],
+            "size": [
+              0.84,
+              0.77
+            ],
+            "sprite": {
+              "file": "Mexico_Vip_FaceHappy.png",
+              "px": [
+                84,
+                77
+              ]
+            }
+          }
+        }
+      },
+      "customers": [
+        {
+          "prefab": "MexicoC_0-removebg-preview",
+          "path": "_DDev/Prefabs/Customer/MexicoC_0-removebg-preview.prefab",
+          "gender": 2,
+          "parts": {
+            "faceNormal": {
+              "active": true,
+              "pos": [
+                -0.005,
+                0.973
+              ],
+              "size": [
+                0.93,
+                0.95
+              ],
+              "sprite": {
+                "file": "Emotion_Normal.png",
+                "px": [
+                  93,
+                  95
+                ]
+              }
+            },
+            "faceAngry": {
+              "active": true,
+              "pos": [
+                -0.005,
+                0.973
+              ],
+              "size": [
+                0.93,
+                0.95
+              ],
+              "sprite": {
+                "file": "Emotion_Angry.png",
+                "px": [
+                  93,
+                  95
+                ]
+              }
+            },
+            "body": {
+              "active": true,
+              "pos": [
+                0.0,
+                0.0
+              ],
+              "size": [
+                2.7,
+                3.2
+              ],
+              "sprite": {
+                "file": "Mexico_Mascot.png",
+                "px": [
+                  268,
+                  318
+                ]
+              }
+            },
+            "faceHappy": {
+              "active": true,
+              "pos": [
+                -0.005,
+                0.973
+              ],
+              "size": [
+                1.02,
+                0.95
+              ],
+              "sprite": {
+                "file": "Emotion_Smile.png",
+                "px": [
+                  102,
+                  95
+                ]
+              }
+            }
+          }
+        },
+        {
+          "prefab": "MexicoC_1-removebg-preview",
+          "path": "_DDev/Prefabs/Customer/MexicoC_1-removebg-preview.prefab",
+          "gender": 2,
+          "parts": {
+            "faceNormal": {
+              "active": false,
+              "pos": [
+                0.0,
+                1.266
+              ],
+              "size": [
+                0.8666667,
+                0.75555557
+              ],
+              "sprite": {
+                "file": "Emotion_Normal.png",
+                "px": [
+                  78,
+                  68
+                ]
+              }
+            },
+            "faceAngry": {
+              "active": true,
+              "pos": [
+                0.0,
+                1.308
+              ],
+              "size": [
+                2.5333333,
+                3.211111
+              ],
+              "sprite": {
+                "file": "Emotion_Angry.png",
+                "px": [
+                  66,
+                  64
+                ]
+              }
+            },
+            "body": {
+              "active": true,
+              "pos": [
+                0.0,
+                0.0
+              ],
+              "size": [
+                2.611765,
+                3.3099594
+              ],
+              "sprite": {
+                "file": "FlowerGirl.png",
+                "px": [
+                  228,
+                  289
+                ]
+              }
+            },
+            "faceHappy": {
+              "active": false,
+              "pos": [
+                0.0,
+                1.207
+              ],
+              "size": [
+                0.8666667,
+                0.8333333
+              ],
+              "sprite": {
+                "file": "Emotion_Smile.png",
+                "px": [
+                  78,
+                  75
+                ]
+              }
+            }
+          }
+        },
+        {
+          "prefab": "MexicoC_2-removebg-preview",
+          "path": "_DDev/Prefabs/Customer/MexicoC_2-removebg-preview.prefab",
+          "gender": 1,
+          "parts": {
+            "faceNormal": {
+              "active": false,
+              "pos": [
+                0.0,
+                1.563
+              ],
+              "size": [
+                0.825,
+                0.4875
+              ],
+              "sprite": {
+                "file": "Emotion_Normal.png",
+                "px": [
+                  66,
+                  39
+                ]
+              }
+            },
+            "faceAngry": {
+              "active": true,
+              "pos": [
+                0.0,
+                1.408
+              ],
+              "size": [
+                1.25,
+                1.0625
+              ],
+              "sprite": {
+                "file": "Emotion_Angry.png",
+                "px": [
+                  100,
+                  85
+                ]
+              }
+            },
+            "body": {
+              "active": true,
+              "pos": [
+                0.0,
+                0.0
+              ],
+              "size": [
+                3.10625,
+                3.1375
+              ],
+              "sprite": {
+                "file": "Boy.png",
+                "px": [
+                  254,
+                  257
+                ]
+              }
+            },
+            "faceHappy": {
+              "active": false,
+              "pos": [
+                0.0,
+                1.523
+              ],
+              "size": [
+                1.0125,
+                0.55
+              ],
+              "sprite": {
+                "file": "Emotion_Smile.png",
+                "px": [
+                  81,
+                  44
+                ]
+              }
+            }
+          }
+        },
+        {
+          "prefab": "MexicoC_3-removebg-preview",
+          "path": "_DDev/Prefabs/Customer/MexicoC_3-removebg-preview.prefab",
+          "gender": 1,
+          "parts": {
+            "faceNormal": {
+              "active": false,
+              "pos": [
+                0.0,
+                1.47
+              ],
+              "size": [
+                0.78,
+                0.3
+              ],
+              "sprite": {
+                "file": "Emotion_Normal.png",
+                "px": [
+                  78,
+                  30
+                ]
+              }
+            },
+            "faceAngry": {
+              "active": true,
+              "pos": [
+                0.0,
+                1.299
+              ],
+              "size": [
+                1.03,
+                0.68
+              ],
+              "sprite": {
+                "file": "Emotion_Angry.png",
+                "px": [
+                  103,
+                  68
+                ]
+              }
+            },
+            "body": {
+              "active": true,
+              "pos": [
+                0.0,
+                0.0
+              ],
+              "size": [
+                2.6000001,
+                3.3197007
+              ],
+              "sprite": {
+                "file": "BeardMan.png",
+                "px": [
+                  253,
+                  323
+                ]
+              }
+            },
+            "faceHappy": {
+              "active": false,
+              "pos": [
+                0.0,
+                1.319
+              ],
+              "size": [
+                0.92,
+                0.44
+              ],
+              "sprite": {
+                "file": "Emotion_Smile.png",
+                "px": [
+                  92,
+                  44
+                ]
+              }
+            }
+          }
+        },
+        {
+          "prefab": "MexicoC_4-removebg-preview",
+          "path": "_DDev/Prefabs/Customer/MexicoC_4-removebg-preview.prefab",
+          "gender": 2,
+          "parts": {
+            "faceNormal": {
+              "active": false,
+              "pos": [
+                0.0,
+                1.358
+              ],
+              "size": [
+                0.8,
+                0.64705884
+              ],
+              "sprite": {
+                "file": "Emotion_Normal.png",
+                "px": [
+                  68,
+                  55
+                ]
+              }
+            },
+            "faceAngry": {
+              "active": true,
+              "pos": [
+                0.0,
+                1.246
+              ],
+              "size": [
+                1.2117647,
+                1.1764706
+              ],
+              "sprite": {
+                "file": "Emotion_Angry.png",
+                "px": [
+                  103,
+                  100
+                ]
+              }
+            },
+            "body": {
+              "active": true,
+              "pos": [
+                0.0,
+                0.0
+              ],
+              "size": [
+                2.2796054,
+                3.031579
+              ],
+              "sprite": {
+                "file": "CultureGirl.png",
+                "px": [
+                  194,
+                  258
+                ]
+              }
+            },
+            "faceHappy": {
+              "active": false,
+              "pos": [
+                0.0,
+                1.291
+              ],
+              "size": [
+                0.91764706,
+                0.7764706
+              ],
+              "sprite": {
+                "file": "Emotion_Smile.png",
+                "px": [
+                  78,
+                  66
+                ]
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "4_USA",
+      "name": "USA",
+      "vip": {
+        "prefab": "us_4",
+        "path": "_DDev/Prefabs/Customer/us_4.prefab",
+        "gender": 0,
+        "parts": {
+          "faceNormal": {
+            "active": true,
+            "pos": [
+              0.14,
+              1.256
+            ],
+            "size": [
+              0.75555557,
+              0.6111111
+            ],
+            "sprite": {
+              "file": "USA_Rapper_FaceNor.png",
+              "px": [
+                126,
+                57
+              ]
+            }
+          },
+          "faceAngry": {
+            "active": false,
+            "pos": [
+              0.125,
+              1.1
+            ],
+            "size": [
+              1.2666667,
+              1.1222222
+            ],
+            "sprite": {
+              "file": "USA_Rapper_FaceAngry.png",
+              "px": [
+                126,
+                102
+              ]
+            }
+          },
+          "body": {
+            "active": true,
+            "pos": [
+              0.0,
+              0.0
+            ],
+            "size": [
+              3.0735295,
+              2.9654758
+            ],
+            "sprite": {
+              "file": "USA_Rapper.png",
+              "px": [
+                277,
+                322
+              ]
+            }
+          },
+          "faceHappy": {
+            "active": false,
+            "pos": [
+              0.154,
+              1.172
+            ],
+            "size": [
+              0.75555557,
+              0.64444447
+            ],
+            "sprite": {
+              "file": "USA_Rapper_FaceHappy.png",
+              "px": [
+                126,
+                64
+              ]
+            }
+          }
+        }
+      },
+      "customers": [
+        {
+          "prefab": "us_0",
+          "path": "_DDev/Prefabs/Customer/us_0.prefab",
+          "gender": 2,
+          "parts": {
+            "faceNormal": {
+              "active": true,
+              "pos": [
+                0.0,
+                1.266
+              ],
+              "size": [
+                1.1777778,
+                0.73333335
+              ],
+              "sprite": {
+                "file": "USA_Cowboy_FaceHappy.png",
+                "px": [
+                  90,
+                  68
+                ]
+              }
+            },
+            "faceAngry": {
+              "active": false,
+              "pos": [
+                0.0,
+                1.339
+              ],
+              "size": [
+                1.1777778,
+                0.73333335
+              ],
+              "sprite": {
+                "file": "USA_Cowboy_FaceAngry.png",
+                "px": [
+                  106,
+                  66
+                ]
+              }
+            },
+            "body": {
+              "active": true,
+              "pos": [
+                0.0,
+                0.0
+              ],
+              "size": [
+                2.2050123,
+                3.244156
+              ],
+              "sprite": {
+                "file": "USA_Cowboy.png",
+                "px": [
+                  264,
+                  280
+                ]
+              }
+            },
+            "faceHappy": {
+              "active": true,
+              "pos": [
+                0.0,
+                1.261
+              ],
+              "size": [
+                1.1777778,
+                0.73333335
+              ],
+              "sprite": {
+                "file": "USA_Cowboy_FaceHappy.png",
+                "px": [
+                  90,
+                  68
+                ]
+              }
+            }
+          }
+        },
+        {
+          "prefab": "us_1",
+          "path": "_DDev/Prefabs/Customer/us_1.prefab",
+          "gender": 1,
+          "parts": {
+            "faceNormal": {
+              "active": false,
+              "pos": [
+                0.0,
+                1.109
+              ],
+              "size": [
+                0.73,
+                0.77
+              ],
+              "sprite": {
+                "file": "Emotion_Normal.png",
+                "px": [
+                  73,
+                  77
+                ]
+              }
+            },
+            "faceAngry": {
+              "active": true,
+              "pos": [
+                0.0,
+                1.047
+              ],
+              "size": [
+                1.79,
+                0.93
+              ],
+              "sprite": {
+                "file": "Emotion_Angry.png",
+                "px": [
+                  179,
+                  93
+                ]
+              }
+            },
+            "body": {
+              "active": true,
+              "pos": [
+                0.0,
+                0.0
+              ],
+              "size": [
+                2.74375,
+                3.2
+              ],
+              "sprite": {
+                "file": "HipHopBoy.png",
+                "px": [
+                  209,
+                  301
+                ]
+              }
+            },
+            "faceHappy": {
+              "active": false,
+              "pos": [
+                0.0,
+                1.084
+              ],
+              "size": [
+                0.93,
+                0.77
+              ],
+              "sprite": {
+                "file": "Emotion_Smile.png",
+                "px": [
+                  93,
+                  77
+                ]
+              }
+            }
+          }
+        },
+        {
+          "prefab": "us_5",
+          "path": "_DDev/Prefabs/Customer/us_5.prefab",
+          "gender": 2,
+          "parts": {
+            "faceNormal": {
+              "active": false,
+              "pos": [
+                0.0,
+                1.256
+              ],
+              "size": [
+                0.75555557,
+                0.6111111
+              ],
+              "sprite": {
+                "file": "Emotion_Normal.png",
+                "px": [
+                  68,
+                  55
+                ]
+              }
+            },
+            "faceAngry": {
+              "active": true,
+              "pos": [
+                0.029,
+                1.262
+              ],
+              "size": [
+                1.2666667,
+                1.1222222
+              ],
+              "sprite": {
+                "file": "Emotion_Angry.png",
+                "px": [
+                  114,
+                  101
+                ]
+              }
+            },
+            "body": {
+              "active": true,
+              "pos": [
+                0.0,
+                0.0
+              ],
+              "size": [
+                3.0735295,
+                2.9654758
+              ],
+              "sprite": {
+                "file": "Cheerleader.png",
+                "px": [
+                  286,
+                  276
+                ]
+              }
+            },
+            "faceHappy": {
+              "active": false,
+              "pos": [
+                0.03,
+                1.246
+              ],
+              "size": [
+                0.75555557,
+                0.64444447
+              ],
+              "sprite": {
+                "file": "Emotion_Smile.png",
+                "px": [
+                  68,
+                  58
+                ]
+              }
+            }
+          }
+        },
+        {
+          "prefab": "us_2",
+          "path": "_DDev/Prefabs/Customer/us_2.prefab",
+          "gender": 1,
+          "parts": {
+            "faceNormal": {
+              "active": false,
+              "pos": [
+                0.0,
+                1.178
+              ],
+              "size": [
+                0.86,
+                0.64
+              ],
+              "sprite": {
+                "file": "Emotion_Smile.png",
+                "px": [
+                  86,
+                  64
+                ]
+              }
+            },
+            "faceAngry": {
+              "active": true,
+              "pos": [
+                0.0,
+                1.078
+              ],
+              "size": [
+                1.08,
+                1.09
+              ],
+              "sprite": {
+                "file": "Emotion_Angry.png",
+                "px": [
+                  108,
+                  109
+                ]
+              }
+            },
+            "body": {
+              "active": true,
+              "pos": [
+                0.0,
+                0.0
+              ],
+              "size": [
+                2.881289,
+                3.0542858
+              ],
+              "sprite": {
+                "file": "Explorer.png",
+                "px": [
+                  252,
+                  294
+                ]
+              }
+            },
+            "faceHappy": {
+              "active": false,
+              "pos": [
+                0.0,
+                1.176
+              ],
+              "size": [
+                0.86,
+                0.64
+              ],
+              "sprite": {
+                "file": "Emotion_Smile.png",
+                "px": [
+                  86,
+                  64
+                ]
+              }
+            }
+          }
+        },
+        {
+          "prefab": "us_3",
+          "path": "_DDev/Prefabs/Customer/us_3.prefab",
+          "gender": 2,
+          "parts": {
+            "faceNormal": {
+              "active": false,
+              "pos": [
+                0.046,
+                1.16
+              ],
+              "size": [
+                0.88,
+                0.68
+              ],
+              "sprite": {
+                "file": "Emotion_Normal.png",
+                "px": [
+                  88,
+                  68
+                ]
+              }
+            },
+            "faceAngry": {
+              "active": false,
+              "pos": [
+                0.042,
+                1.092
+              ],
+              "size": [
+                1.08,
+                0.92
+              ],
+              "sprite": {
+                "file": "Emotion_Angry.png",
+                "px": [
+                  108,
+                  92
+                ]
+              }
+            },
+            "body": {
+              "active": true,
+              "pos": [
+                0.0,
+                0.0
+              ],
+              "size": [
+                2.3113065,
+                3.4805555
+              ],
+              "sprite": {
+                "file": "USACircusGirl.png",
+                "px": [
+                  233,
+                  351
+                ]
+              }
+            },
+            "faceHappy": {
+              "active": true,
+              "pos": [
+                0.038,
+                1.155
+              ],
+              "size": [
+                0.98,
+                0.68
+              ],
+              "sprite": {
+                "file": "Emotion_Smile.png",
+                "px": [
+                  98,
+                  68
+                ]
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "5_Japan",
+      "name": "Japan",
+      "vip": {
+        "prefab": "Japan_Vip",
+        "path": "_DDev/Prefabs/Customer/Japan_Vip.prefab",
+        "gender": 0,
+        "parts": {
+          "faceNormal": {
+            "active": false,
+            "pos": [
+              0.0,
+              1.432
+            ],
+            "size": [
+              0.88,
+              0.44
+            ],
+            "sprite": {
+              "file": "Japan_Vip_FaceNor.png",
+              "px": [
+                88,
+                44
+              ]
+            }
+          },
+          "faceAngry": {
+            "active": true,
+            "pos": [
+              0.0,
+              1.099
+            ],
+            "size": [
+              1.1,
+              0.81
+            ],
+            "sprite": {
+              "file": "Japan_Vip_FaceAngry.png",
+              "px": [
+                110,
+                81
+              ]
+            }
+          },
+          "body": {
+            "active": true,
+            "pos": [
+              0.0,
+              0.0
+            ],
+            "size": [
+              2.88,
+              3.31
+            ],
+            "sprite": {
+              "file": "Japan_Vip.png",
+              "px": [
+                288,
+                331
+              ]
+            }
+          },
+          "faceHappy": {
+            "active": false,
+            "pos": [
+              0.0,
+              1.368
+            ],
+            "size": [
+              1.04,
+              0.52
+            ],
+            "sprite": {
+              "file": "Japan_Vip_FaceHappy.png",
+              "px": [
+                104,
+                52
+              ]
+            }
+          }
+        }
+      },
+      "customers": [
+        {
+          "prefab": "jp_0",
+          "path": "_DDev/Prefabs/Customer/jp_0.prefab",
+          "gender": 2,
+          "parts": {
+            "faceNormal": {
+              "active": false,
+              "pos": [
+                0.0,
+                1.266
+              ],
+              "size": [
+                0.88,
+                0.58
+              ],
+              "sprite": {
+                "file": "Japan_Princess_FaceNor.png",
+                "px": [
+                  88,
+                  58
+                ]
+              }
+            },
+            "faceAngry": {
+              "active": false,
+              "pos": [
+                0.0,
+                1.084
+              ],
+              "size": [
+                0.9,
+                1.19
+              ],
+              "sprite": {
+                "file": "Japan_Princess_FaceAngry.png",
+                "px": [
+                  90,
+                  119
+                ]
+              }
+            },
+            "body": {
+              "active": true,
+              "pos": [
+                0.0,
+                0.0
+              ],
+              "size": [
+                3.05,
+                3.409607
+              ],
+              "sprite": {
+                "file": "Japan_Princess.png",
+                "px": [
+                  290,
+                  324
+                ]
+              }
+            },
+            "faceHappy": {
+              "active": false,
+              "pos": [
+                0.0,
+                1.249
+              ],
+              "size": [
+                1.08,
+                0.6
+              ],
+              "sprite": {
+                "file": "Japan_Princess_FaceHappy.png",
+                "px": [
+                  108,
+                  60
+                ]
+              }
+            }
+          }
+        },
+        {
+          "prefab": "jp_1",
+          "path": "_DDev/Prefabs/Customer/jp_1.prefab",
+          "gender": 1,
+          "parts": {
+            "faceNormal": {
+              "active": false,
+              "pos": [
+                0.0,
+                1.231
+              ],
+              "size": [
+                0.84,
+                0.53
+              ],
+              "sprite": {
+                "file": "Japan_Boy_FaceNor.png",
+                "px": [
+                  84,
+                  53
+                ]
+              }
+            },
+            "faceAngry": {
+              "active": false,
+              "pos": [
+                0.0,
+                1.092
+              ],
+              "size": [
+                1.08,
+                1.05
+              ],
+              "sprite": {
+                "file": "Japan_Boy_FaceAngry.png",
+                "px": [
+                  108,
+                  105
+                ]
+              }
+            },
+            "body": {
+              "active": true,
+              "pos": [
+                0.0,
+                0.0
+              ],
+              "size": [
+                2.6131945,
+                3.1555555
+              ],
+              "sprite": {
+                "file": "Japan_Boy.png",
+                "px": [
+                  226,
+                  273
+                ]
+              }
+            },
+            "faceHappy": {
+              "active": false,
+              "pos": [
+                0.0,
+                1.176
+              ],
+              "size": [
+                1,
+                0.63
+              ],
+              "sprite": {
+                "file": "Japan_Boy_FaceHappy.png",
+                "px": [
+                  100,
+                  63
+                ]
+              }
+            }
+          }
+        },
+        {
+          "prefab": "jp_2",
+          "path": "_DDev/Prefabs/Customer/jp_2.prefab",
+          "gender": 2,
+          "parts": {
+            "faceNormal": {
+              "active": false,
+              "pos": [
+                0.0,
+                1.22
+              ],
+              "size": [
+                0.88,
+                0.65
+              ],
+              "sprite": {
+                "file": "Japan_Geisha_FaceNor.png",
+                "px": [
+                  88,
+                  65
+                ]
+              }
+            },
+            "faceAngry": {
+              "active": true,
+              "pos": [
+                0.0,
+                1.159
+              ],
+              "size": [
+                1.08,
+                1.01
+              ],
+              "sprite": {
+                "file": "Japan_Geisha_FaceAngry.png",
+                "px": [
+                  108,
+                  101
+                ]
+              }
+            },
+            "body": {
+              "active": true,
+              "pos": [
+                0.0,
+                0.0
+              ],
+              "size": [
+                2.9575758,
+                3.2847698
+              ],
+              "sprite": {
+                "file": "Japan_Geisha.png",
+                "px": [
+                  228,
+                  323
+                ]
+              }
+            },
+            "faceHappy": {
+              "active": false,
+              "pos": [
+                0.0,
+                1.22
+              ],
+              "size": [
+                1,
+                0.64
+              ],
+              "sprite": {
+                "file": "Japan_Geisha_FaceHappy.png",
+                "px": [
+                  100,
+                  64
+                ]
+              }
+            }
+          }
+        },
+        {
+          "prefab": "CircleBase_0",
+          "path": "_DDev/Prefabs/Customer/CircleBase_0.prefab",
+          "gender": 2,
+          "parts": {
+            "faceNormal": {
+              "active": false,
+              "pos": [
+                0.0,
+                1.132
+              ],
+              "size": [
+                0.87,
+                0.51
+              ],
+              "sprite": {
+                "file": "Japan_Maid_FaceNor.png",
+                "px": [
+                  87,
+                  51
+                ]
+              }
+            },
+            "faceAngry": {
+              "active": true,
+              "pos": [
+                0.0,
+                1.064
+              ],
+              "size": [
+                1.02,
+                0.87
+              ],
+              "sprite": {
+                "file": "Japan_Maid_FaceAngry.png",
+                "px": [
+                  102,
+                  87
+                ]
+              }
+            },
+            "body": {
+              "active": true,
+              "pos": [
+                0.0,
+                0.0
+              ],
+              "size": [
+                2.5430338,
+                3.3928573
+              ],
+              "sprite": {
+                "file": "Japan_Maid.png",
+                "px": [
+                  316,
+                  302
+                ]
+              }
+            },
+            "faceHappy": {
+              "active": true,
+              "pos": [
+                0.0,
+                1.118
+              ],
+              "size": [
+                0.96,
+                0.61
+              ],
+              "sprite": {
+                "file": "Japan_Maid_FaceHappy.png",
+                "px": [
+                  96,
+                  61
+                ]
+              }
+            }
+          }
+        },
+        {
+          "prefab": "CircleBase_0_3",
+          "path": "_DDev/Prefabs/Customer/CircleBase_0_3.prefab",
+          "gender": 2,
+          "parts": {
+            "faceNormal": {
+              "active": false,
+              "pos": [
+                0.0,
+                1.15
+              ],
+              "size": [
+                1.1,
+                0.67
+              ],
+              "sprite": {
+                "file": "Japan_Gyaru_FaceNor.png",
+                "px": [
+                  110,
+                  67
+                ]
+              }
+            },
+            "faceAngry": {
+              "active": true,
+              "pos": [
+                -0.023,
+                1.084
+              ],
+              "size": [
+                1.1,
+                1.07
+              ],
+              "sprite": {
+                "file": "Japan_Gyaru_FaceAngry.png",
+                "px": [
+                  110,
+                  107
+                ]
+              }
+            },
+            "body": {
+              "active": true,
+              "pos": [
+                0.0,
+                0.0
+              ],
+              "size": [
+                3.3,
+                3.2868419
+              ],
+              "sprite": {
+                "file": "Japan_Gyaru.png",
+                "px": [
+                  316,
+                  319
+                ]
+              }
+            },
+            "faceHappy": {
+              "active": true,
+              "pos": [
+                0.0,
+                1.034
+              ],
+              "size": [
+                1.1,
+                0.69
+              ],
+              "sprite": {
+                "file": "Japan_Gyaru_FaceHappy.png",
+                "px": [
+                  110,
+                  69
+                ]
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "6_Anh",
+      "name": "Anh",
+      "vip": {
+        "prefab": "UK_Vip_Fr1",
+        "path": "_DDev/Prefabs/Customer/UK_Vip_Fr1.prefab",
+        "gender": 0,
+        "parts": {
+          "faceNormal": {
+            "active": false,
+            "pos": [
+              0.0,
+              1.102
+            ],
+            "size": [
+              1.12,
+              0.67
+            ],
+            "sprite": {
+              "file": "UK_Vip_FaceNor.png",
+              "px": [
+                112,
+                67
+              ]
+            }
+          },
+          "faceAngry": {
+            "active": true,
+            "pos": [
+              -0.006,
+              1.11
+            ],
+            "size": [
+              1.16,
+              0.86
+            ],
+            "sprite": {
+              "file": "UK_Vip_FaceAngry.png",
+              "px": [
+                116,
+                86
+              ]
+            }
+          },
+          "body": {
+            "active": true,
+            "pos": [
+              0.0,
+              0.0
+            ],
+            "size": [
+              2.5142858,
+              3.4761906
+            ],
+            "sprite": {
+              "file": "UK_Vip.png",
+              "px": [
+                263,
+                365
+              ]
+            }
+          },
+          "faceHappy": {
+            "active": false,
+            "pos": [
+              0.0,
+              1.035
+            ],
+            "size": [
+              1.21,
+              0.81
+            ],
+            "sprite": {
+              "file": "UK_Vip_FaceHappy.png",
+              "px": [
+                121,
+                81
+              ]
+            }
+          }
+        }
+      },
+      "customers": [
+        {
+          "prefab": "AnhC_0-removebg-preview",
+          "path": "_DDev/Prefabs/Customer/AnhC_0-removebg-preview.prefab",
+          "gender": 1,
+          "parts": {
+            "faceNormal": {
+              "active": false,
+              "pos": [
+                -0.268,
+                0.884
+              ],
+              "size": [
+                1.04,
+                0.94
+              ],
+              "sprite": {
+                "file": "Emotion_Normal.png",
+                "px": [
+                  104,
+                  94
+                ]
+              }
+            },
+            "faceAngry": {
+              "active": true,
+              "pos": [
+                -0.212,
+                0.8
+              ],
+              "size": [
+                1.27,
+                1.06
+              ],
+              "sprite": {
+                "file": "Emotion_Smile_Angry.png",
+                "px": [
+                  127,
+                  106
+                ]
+              }
+            },
+            "body": {
+              "active": true,
+              "pos": [
+                0.0,
+                0.0
+              ],
+              "size": [
+                2.2864866,
+                3.1898668
+              ],
+              "sprite": {
+                "file": "Body.png",
+                "px": [
+                  224,
+                  312
+                ]
+              }
+            },
+            "faceHappy": {
+              "active": false,
+              "pos": [
+                -0.153,
+                0.9
+              ],
+              "size": [
+                1.29,
+                0.89
+              ],
+              "sprite": {
+                "file": "Emotion_Smile.png",
+                "px": [
+                  129,
+                  89
+                ]
+              }
+            }
+          }
+        },
+        {
+          "prefab": "AnhC_1-removebg-preview",
+          "path": "_DDev/Prefabs/Customer/AnhC_1-removebg-preview.prefab",
+          "gender": 2,
+          "parts": {
+            "faceNormal": {
+              "active": false,
+              "pos": [
+                0.058,
+                1.047
+              ],
+              "size": [
+                0.99,
+                0.67
+              ],
+              "sprite": {
+                "file": "Emotion_Normal.png",
+                "px": [
+                  99,
+                  67
+                ]
+              }
+            },
+            "faceAngry": {
+              "active": true,
+              "pos": [
+                0.044,
+                1.075
+              ],
+              "size": [
+                1.02,
+                0.68
+              ],
+              "sprite": {
+                "file": "Emotion_Angry.png",
+                "px": [
+                  102,
+                  68
+                ]
+              }
+            },
+            "body": {
+              "active": true,
+              "pos": [
+                0.0,
+                0.0
+              ],
+              "size": [
+                3.5533333,
+                3.129987
+              ],
+              "sprite": {
+                "file": "Body.png",
+                "px": [
+                  342,
+                  301
+                ]
+              }
+            },
+            "faceHappy": {
+              "active": false,
+              "pos": [
+                0.07,
+                1.026
+              ],
+              "size": [
+                1.3,
+                0.73
+              ],
+              "sprite": {
+                "file": "Emotion_Smile.png",
+                "px": [
+                  130,
+                  73
+                ]
+              }
+            }
+          }
+        },
+        {
+          "prefab": "AnhC_2-removebg-preview",
+          "path": "_DDev/Prefabs/Customer/AnhC_2-removebg-preview.prefab",
+          "gender": 1,
+          "parts": {
+            "faceNormal": {
+              "active": false,
+              "pos": [
+                0.0,
+                1.34
+              ],
+              "size": [
+                0.94,
+                0.83
+              ],
+              "sprite": {
+                "file": "Emotion_Normal.png",
+                "px": [
+                  94,
+                  83
+                ]
+              }
+            },
+            "faceAngry": {
+              "active": true,
+              "pos": [
+                0.006,
+                1.282
+              ],
+              "size": [
+                1.45,
+                1.4
+              ],
+              "sprite": {
+                "file": "Emotion_Angry.png",
+                "px": [
+                  116,
+                  112
+                ]
+              }
+            },
+            "body": {
+              "active": true,
+              "pos": [
+                0.0,
+                0.0
+              ],
+              "size": [
+                2.338889,
+                3.2898657
+              ],
+              "sprite": {
+                "file": "Prince.png",
+                "px": [
+                  192,
+                  270
+                ]
+              }
+            },
+            "faceHappy": {
+              "active": false,
+              "pos": [
+                0.007,
+                1.403
+              ],
+              "size": [
+                1.175,
+                1.0375
+              ],
+              "sprite": {
+                "file": "Emotion_Smile.png",
+                "px": [
+                  94,
+                  83
+                ]
+              }
+            }
+          }
+        },
+        {
+          "prefab": "AnhC_3-removebg-preview",
+          "path": "_DDev/Prefabs/Customer/AnhC_3-removebg-preview.prefab",
+          "gender": 1,
+          "parts": {
+            "faceNormal": {
+              "active": false,
+              "pos": [
+                0.006,
+                1.093
+              ],
+              "size": [
+                0.77,
+                0.58
+              ],
+              "sprite": {
+                "file": "Emotion_Normal.png",
+                "px": [
+                  77,
+                  58
+                ]
+              }
+            },
+            "faceAngry": {
+              "active": false,
+              "pos": [
+                0.0,
+                1.084
+              ],
+              "size": [
+                0.74,
+                0.59
+              ],
+              "sprite": {
+                "file": "Emotion_Angry.png",
+                "px": [
+                  74,
+                  59
+                ]
+              }
+            },
+            "body": {
+              "active": true,
+              "pos": [
+                0.0,
+                0.0
+              ],
+              "size": [
+                1.8768065,
+                3.3249998
+              ],
+              "sprite": {
+                "file": "Wariror.png",
+                "px": [
+                  196,
+                  347
+                ]
+              }
+            },
+            "faceHappy": {
+              "active": true,
+              "pos": [
+                0.0,
+                1.116
+              ],
+              "size": [
+                1,
+                0.59
+              ],
+              "sprite": {
+                "file": "Emotion_Smile.png",
+                "px": [
+                  100,
+                  59
+                ]
+              }
+            }
+          }
+        },
+        {
+          "prefab": "AnhC_4-removebg-preview",
+          "path": "_DDev/Prefabs/Customer/AnhC_4-removebg-preview.prefab",
+          "gender": 1,
+          "parts": {
+            "faceNormal": {
+              "active": false,
+              "pos": [
+                0.005,
+                1.478
+              ],
+              "size": [
+                0.87,
+                0.46
+              ],
+              "sprite": {
+                "file": "Emotion_Normal.png",
+                "px": [
+                  87,
+                  46
+                ]
+              }
+            },
+            "faceAngry": {
+              "active": true,
+              "pos": [
+                0.0,
+                1.396
+              ],
+              "size": [
+                1.1777778,
+                0.6888889
+              ],
+              "sprite": {
+                "file": "Emotion_Angry.png",
+                "px": [
+                  106,
+                  62
+                ]
+              }
+            },
+            "body": {
+              "active": true,
+              "pos": [
+                0.0,
+                0.0
+              ],
+              "size": [
+                2.1526318,
+                3.2132578
+              ],
+              "sprite": {
+                "file": "Pilot.png",
+                "px": [
+                  186,
+                  274
+                ]
+              }
+            },
+            "faceHappy": {
+              "active": false,
+              "pos": [
+                0.0,
+                1.442
+              ],
+              "size": [
+                0.96666664,
+                0.5555556
+              ],
+              "sprite": {
+                "file": "Emotion_Smile.png",
+                "px": [
+                  87,
+                  50
+                ]
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "7_IceLand",
+      "name": "IceLand",
+      "vip": {
+        "prefab": "iceland_5",
+        "path": "_DDev/Prefabs/Customer/iceland_5.prefab",
+        "gender": 0,
+        "parts": {
+          "faceNormal": {
+            "active": true,
+            "pos": [
+              -0.023,
+              1.174
+            ],
+            "size": [
+              0.93,
+              0.69
+            ],
+            "sprite": {
+              "file": "Iceland_Vip_FaceHappy.png",
+              "px": [
+                93,
+                69
+              ]
+            }
+          },
+          "faceAngry": {
+            "active": true,
+            "pos": [
+              0.0,
+              1.084
+            ],
+            "size": [
+              1,
+              0.93
+            ],
+            "sprite": {
+              "file": "Iceland_Vip_FaceAngry.png",
+              "px": [
+                100,
+                93
+              ]
+            }
+          },
+          "body": {
+            "active": true,
+            "pos": [
+              0.0,
+              0.0
+            ],
+            "size": [
+              2.610919,
+              3.260465
+            ],
+            "sprite": {
+              "file": "Iceland_Vip.png",
+              "px": [
+                263,
+                300
+              ]
+            }
+          },
+          "faceHappy": {
+            "active": false,
+            "pos": [
+              -0.025,
+              1.184
+            ],
+            "size": [
+              0.93,
+              0.69
+            ],
+            "sprite": {
+              "file": "Iceland_Vip_FaceHappy.png",
+              "px": [
+                93,
+                69
+              ]
+            }
+          }
+        }
+      },
+      "customers": [
+        {
+          "prefab": "iceland_0",
+          "path": "_DDev/Prefabs/Customer/iceland_0.prefab",
+          "gender": 1,
+          "parts": {
+            "faceNormal": {
+              "active": true,
+              "pos": [
+                0.0,
+                0.648
+              ],
+              "size": [
+                0.84,
+                1.12
+              ],
+              "sprite": {
+                "file": "Iceland_OldMan17thCen_FaceNor.png",
+                "px": [
+                  84,
+                  112
+                ]
+              }
+            },
+            "faceAngry": {
+              "active": true,
+              "pos": [
+                0.0,
+                0.648
+              ],
+              "size": [
+                1,
+                1.45
+              ],
+              "sprite": {
+                "file": "Iceland_OldMan17thCen_FaceAngry.png",
+                "px": [
+                  100,
+                  145
+                ]
+              }
+            },
+            "body": {
+              "active": true,
+              "pos": [
+                0.0,
+                0.0
+              ],
+              "size": [
+                2.5859153,
+                3.2450702
+              ],
+              "sprite": {
+                "file": "Iceland_OldMan17thCen.png",
+                "px": [
+                  212,
+                  266
+                ]
+              }
+            },
+            "faceHappy": {
+              "active": true,
+              "pos": [
+                0.0,
+                0.648
+              ],
+              "size": [
+                0.9,
+                1.12
+              ],
+              "sprite": {
+                "file": "Iceland_OldMan17thCen_FaceHappy.png",
+                "px": [
+                  90,
+                  112
+                ]
+              }
+            }
+          }
+        },
+        {
+          "prefab": "iceland_1",
+          "path": "_DDev/Prefabs/Customer/iceland_1.prefab",
+          "gender": 1,
+          "parts": {
+            "faceNormal": {
+              "active": true,
+              "pos": [
+                0.0,
+                1.223
+              ],
+              "size": [
+                0.78,
+                0.76
+              ],
+              "sprite": {
+                "file": "Iceland_Chef_FaceNor.png",
+                "px": [
+                  78,
+                  76
+                ]
+              }
+            },
+            "faceAngry": {
+              "active": false,
+              "pos": [
+                0.0,
+                1.124
+              ],
+              "size": [
+                1,
+                1.13
+              ],
+              "sprite": {
+                "file": "Iceland_Chef_FaceAngry.png",
+                "px": [
+                  100,
+                  113
+                ]
+              }
+            },
+            "body": {
+              "active": true,
+              "pos": [
+                0.0,
+                0.0
+              ],
+              "size": [
+                2.410959,
+                3.2656374
+              ],
+              "sprite": {
+                "file": "Iceland_Chef.png",
+                "px": [
+                  198,
+                  268
+                ]
+              }
+            },
+            "faceHappy": {
+              "active": false,
+              "pos": [
+                0.0,
+                1.223
+              ],
+              "size": [
+                0.92,
+                0.77
+              ],
+              "sprite": {
+                "file": "Iceland_Chef_FaceHappy.png",
+                "px": [
+                  92,
+                  77
+                ]
+              }
+            }
+          }
+        },
+        {
+          "prefab": "iceland_2",
+          "path": "_DDev/Prefabs/Customer/iceland_2.prefab",
+          "gender": 2,
+          "parts": {
+            "faceNormal": {
+              "active": true,
+              "pos": [
+                0.0,
+                1.171
+              ],
+              "size": [
+                0.82,
+                0.56
+              ],
+              "sprite": {
+                "file": "Iceland_Girl_FaceNor.png",
+                "px": [
+                  82,
+                  56
+                ]
+              }
+            },
+            "faceAngry": {
+              "active": true,
+              "pos": [
+                0.0,
+                1.123
+              ],
+              "size": [
+                0.97,
+                0.91
+              ],
+              "sprite": {
+                "file": "Iceland_Girl_FaceAngry.png",
+                "px": [
+                  97,
+                  91
+                ]
+              }
+            },
+            "body": {
+              "active": true,
+              "pos": [
+                0.0,
+                0.0
+              ],
+              "size": [
+                2.4444444,
+                3.3022573
+              ],
+              "sprite": {
+                "file": "Iceland_Girl.png",
+                "px": [
+                  206,
+                  278
+                ]
+              }
+            },
+            "faceHappy": {
+              "active": true,
+              "pos": [
+                0.0,
+                1.146
+              ],
+              "size": [
+                0.9,
+                0.63
+              ],
+              "sprite": {
+                "file": "Iceland_Girl_FaceHappy.png",
+                "px": [
+                  90,
+                  63
+                ]
+              }
+            }
+          }
+        },
+        {
+          "prefab": "CircleBase_0_2",
+          "path": "_DDev/Prefabs/Customer/CircleBase_0_2.prefab",
+          "gender": 2,
+          "parts": {
+            "faceNormal": {
+              "active": false,
+              "pos": [
+                -0.021,
+                1.269
+              ],
+              "size": [
+                0.95555556,
+                0.67777777
+              ],
+              "sprite": {
+                "file": "Iceland_WomenChef_FaceNor.png",
+                "px": [
+                  86,
+                  61
+                ]
+              }
+            },
+            "faceAngry": {
+              "active": true,
+              "pos": [
+                -0.047,
+                1.269
+              ],
+              "size": [
+                1.4777777,
+                1.0666667
+              ],
+              "sprite": {
+                "file": "Iceland_WomenChef_FaceAngry.png",
+                "px": [
+                  133,
+                  96
+                ]
+              },
+              "scale": [
+                0.9266934,
+                0.9266934
+              ]
+            },
+            "body": {
+              "active": true,
+              "pos": [
+                0.0,
+                0.0
+              ],
+              "size": [
+                2.9950001,
+                3.2535875
+              ],
+              "sprite": {
+                "file": "Iceland_WomenChef.png",
+                "px": [
+                  234,
+                  265
+                ]
+              }
+            },
+            "faceHappy": {
+              "active": false,
+              "pos": [
+                -0.035,
+                1.252
+              ],
+              "size": [
+                0.95555556,
+                0.7111111
+              ],
+              "sprite": {
+                "file": "Iceland_WomenChef_FaceHappy.png",
+                "px": [
+                  86,
+                  64
+                ]
+              }
+            }
+          }
+        },
+        {
+          "prefab": "Iceland_Vip",
+          "path": "_DDev/Prefabs/Customer/Iceland_Vip.prefab",
+          "gender": 1,
+          "parts": {
+            "faceNormal": {
+              "active": false,
+              "pos": [
+                0.0,
+                1.231
+              ],
+              "size": [
+                0.84,
+                0.37
+              ],
+              "sprite": {
+                "file": "Iceland_Vip_FaceNor.png",
+                "px": [
+                  84,
+                  37
+                ]
+              }
+            },
+            "faceAngry": {
+              "active": true,
+              "pos": [
+                0.0,
+                1.164
+              ],
+              "size": [
+                0.98,
+                0.48
+              ],
+              "sprite": {
+                "file": "Iceland_Vip_FaceAngry.png",
+                "px": [
+                  98,
+                  48
+                ]
+              }
+            },
+            "body": {
+              "active": true,
+              "pos": [
+                0.0,
+                0.0
+              ],
+              "size": [
+                3.0,
+                3.2444444
+              ],
+              "sprite": {
+                "file": "Iceland_Vip.png",
+                "px": [
+                  244,
+                  265
+                ]
+              }
+            },
+            "faceHappy": {
+              "active": false,
+              "pos": [
+                0.0,
+                1.275
+              ],
+              "size": [
+                0.92,
+                0.36
+              ],
+              "sprite": {
+                "file": "Iceland_Vip_FaceHappy.png",
+                "px": [
+                  92,
+                  36
+                ]
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "8_Korea",
+      "name": "Korea",
+      "vip": {
+        "prefab": "kr_3",
+        "path": "_DDev/Prefabs/Customer/kr_3.prefab",
+        "gender": 0,
+        "parts": {
+          "faceNormal": {
+            "active": false,
+            "pos": [
+              0.0,
+              1.183
+            ],
+            "size": [
+              0.92,
+              0.74
+            ],
+            "sprite": {
+              "file": "Korea_Vip_FaceNor.png",
+              "px": [
+                92,
+                74
+              ]
+            }
+          },
+          "faceAngry": {
+            "active": true,
+            "pos": [
+              0.0,
+              1.028
+            ],
+            "size": [
+              1.22,
+              1.01
+            ],
+            "sprite": {
+              "file": "Korea_Vip_FaceAngry.png",
+              "px": [
+                122,
+                101
+              ]
+            }
+          },
+          "body": {
+            "active": true,
+            "pos": [
+              0.0,
+              0.0
+            ],
+            "size": [
+              3.1368423,
+              3.476327
+            ],
+            "sprite": {
+              "file": "Korea_Vip.png",
+              "px": [
+                288,
+                350
+              ]
+            }
+          },
+          "faceHappy": {
+            "active": false,
+            "pos": [
+              0.0,
+              1.168
+            ],
+            "size": [
+              1.1,
+              0.77
+            ],
+            "sprite": {
+              "file": "Korea_Vip_FaceHappy.png",
+              "px": [
+                110,
+                77
+              ]
+            }
+          }
+        }
+      },
+      "customers": [
+        {
+          "prefab": "kr_0",
+          "path": "_DDev/Prefabs/Customer/kr_0.prefab",
+          "gender": 2,
+          "parts": {
+            "faceNormal": {
+              "active": false,
+              "pos": [
+                0.0,
+                1.179
+              ],
+              "size": [
+                0.94,
+                0.72
+              ],
+              "sprite": {
+                "file": "Korean_Girl_FaceNor.png",
+                "px": [
+                  94,
+                  72
+                ]
+              }
+            },
+            "faceAngry": {
+              "active": false,
+              "pos": [
+                0.0,
+                1.084
+              ],
+              "size": [
+                1.02,
+                0.93
+              ],
+              "sprite": {
+                "file": "Korean_Girl_FaceAngry.png",
+                "px": [
+                  102,
+                  93
+                ]
+              }
+            },
+            "body": {
+              "active": true,
+              "pos": [
+                0.0,
+                0.0
+              ],
+              "size": [
+                3.3049178,
+                3.41842
+              ],
+              "sprite": {
+                "file": "Korean_Girl.png",
+                "px": [
+                  322,
+                  333
+                ]
+              }
+            },
+            "faceHappy": {
+              "active": false,
+              "pos": [
+                0.0,
+                1.14
+              ],
+              "size": [
+                0.94,
+                0.78
+              ],
+              "sprite": {
+                "file": "Korean_Girl_FaceHappy.png",
+                "px": [
+                  94,
+                  78
+                ]
+              }
+            }
+          }
+        },
+        {
+          "prefab": "kr_1",
+          "path": "_DDev/Prefabs/Customer/kr_1.prefab",
+          "gender": 2,
+          "parts": {
+            "faceNormal": {
+              "active": false,
+              "pos": [
+                0.047,
+                1.141
+              ],
+              "size": [
+                0.92,
+                0.71
+              ],
+              "sprite": {
+                "file": "Korean_Woman_FaceNor.png",
+                "px": [
+                  92,
+                  71
+                ]
+              }
+            },
+            "faceAngry": {
+              "active": true,
+              "pos": [
+                0.047,
+                1.071
+              ],
+              "size": [
+                1.1,
+                1.01
+              ],
+              "sprite": {
+                "file": "Korean_Woman_FaceAngry.png",
+                "px": [
+                  110,
+                  101
+                ]
+              }
+            },
+            "body": {
+              "active": true,
+              "pos": [
+                0.0,
+                0.0
+              ],
+              "size": [
+                2.6058316,
+                3.2942858
+              ],
+              "sprite": {
+                "file": "Korean_Woman.png",
+                "px": [
+                  257,
+                  325
+                ]
+              }
+            },
+            "faceHappy": {
+              "active": false,
+              "pos": [
+                0.047,
+                1.141
+              ],
+              "size": [
+                1.04,
+                0.71
+              ],
+              "sprite": {
+                "file": "Korean_Woman_FaceHappy.png",
+                "px": [
+                  104,
+                  71
+                ]
+              }
+            }
+          }
+        },
+        {
+          "prefab": "kr_2",
+          "path": "_DDev/Prefabs/Customer/kr_2.prefab",
+          "gender": 1,
+          "parts": {
+            "faceNormal": {
+              "active": false,
+              "pos": [
+                0.0,
+                1.25
+              ],
+              "size": [
+                0.86,
+                0.61
+              ],
+              "sprite": {
+                "file": "Korean_Boy_FaceNor.png",
+                "px": [
+                  86,
+                  61
+                ]
+              }
+            },
+            "faceAngry": {
+              "active": true,
+              "pos": [
+                0.0,
+                1.1359999
+              ],
+              "size": [
+                1.08,
+                0.78
+              ],
+              "sprite": {
+                "file": "Korean_Boy_FaceAngry.png",
+                "px": [
+                  108,
+                  78
+                ]
+              }
+            },
+            "body": {
+              "active": true,
+              "pos": [
+                0.0,
+                0.0
+              ],
+              "size": [
+                3.0523076,
+                3.325067
+              ],
+              "sprite": {
+                "file": "Korean_Boy.png",
+                "px": [
+                  270,
+                  294
+                ]
+              }
+            },
+            "faceHappy": {
+              "active": false,
+              "pos": [
+                0.0,
+                1.208
+              ],
+              "size": [
+                0.92,
+                0.7
+              ],
+              "sprite": {
+                "file": "Korean_Boy_FaceHappy.png",
+                "px": [
+                  92,
+                  70
+                ]
+              }
+            }
+          }
+        },
+        {
+          "prefab": "kr_4",
+          "path": "_DDev/Prefabs/Customer/kr_4.prefab",
+          "gender": 1,
+          "parts": {
+            "faceNormal": {
+              "active": false,
+              "pos": [
+                -0.131,
+                1.223
+              ],
+              "size": [
+                0.92,
+                0.74
+              ],
+              "sprite": {
+                "file": "Korea_Vip_FaceNor.png",
+                "px": [
+                  92,
+                  74
+                ]
+              }
+            },
+            "faceAngry": {
+              "active": false,
+              "pos": [
+                -0.138,
+                1.193
+              ],
+              "size": [
+                1.22,
+                1.01
+              ],
+              "sprite": {
+                "file": "Korean_SungkyungwanStudent_FaceAngry.png",
+                "px": [
+                  114,
+                  93
+                ]
+              }
+            },
+            "body": {
+              "active": true,
+              "pos": [
+                0.0,
+                0.0
+              ],
+              "size": [
+                3.1368423,
+                3.476327
+              ],
+              "sprite": {
+                "file": "Korean_SungkyungwanStudent.png",
+                "px": [
+                  246,
+                  325
+                ]
+              }
+            },
+            "faceHappy": {
+              "active": true,
+              "pos": [
+                -0.131,
+                1.223
+              ],
+              "size": [
+                1.1,
+                0.77
+              ],
+              "sprite": {
+                "file": "Korean_SungkyungwanStudent_FaceNor.png",
+                "px": [
+                  92,
+                  66
+                ]
+              }
+            }
+          }
+        },
+        {
+          "prefab": "kr_5",
+          "path": "_DDev/Prefabs/Customer/kr_5.prefab",
+          "gender": 2,
+          "parts": {
+            "faceNormal": {
+              "active": false,
+              "pos": [
+                -0.115,
+                1.161
+              ],
+              "size": [
+                0.92,
+                0.6
+              ],
+              "sprite": {
+                "file": "Korean_Younglady_FaceNor.png",
+                "px": [
+                  92,
+                  60
+                ]
+              }
+            },
+            "faceAngry": {
+              "active": true,
+              "pos": [
+                -0.11,
+                1.155
+              ],
+              "size": [
+                1.58,
+                0.7
+              ],
+              "sprite": {
+                "file": "Korean_Younglady_FaceAngry.png",
+                "px": [
+                  158,
+                  70
+                ]
+              }
+            },
+            "body": {
+              "active": true,
+              "pos": [
+                0.0,
+                0.0
+              ],
+              "size": [
+                3.4833333,
+                3.4833333
+              ],
+              "sprite": {
+                "file": "Korean_Younglady.png",
+                "px": [
+                  246,
+                  305
+                ]
+              }
+            },
+            "faceHappy": {
+              "active": false,
+              "pos": [
+                -0.126,
+                1.14
+              ],
+              "size": [
+                1,
+                0.68
+              ],
+              "sprite": {
+                "file": "Korean_Younglady_FaceHappy.png",
+                "px": [
+                  100,
+                  68
+                ]
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "9_Mongolia",
+      "name": "Mongolia",
+      "vip": {
+        "prefab": "Mongolia_Vip",
+        "path": "_DDev/Prefabs/Customer/Mongolia_Vip.prefab",
+        "gender": 0,
+        "parts": {
+          "faceNormal": {
+            "active": false,
+            "pos": [
+              0.0,
+              1.231
+            ],
+            "size": [
+              0.84,
+              0.61
+            ],
+            "sprite": {
+              "file": "Mongolia_Vip_FaceNor.png",
+              "px": [
+                84,
+                61
+              ]
+            }
+          },
+          "faceAngry": {
+            "active": true,
+            "pos": [
+              0.0,
+              1.084
+            ],
+            "size": [
+              1.04,
+              0.84
+            ],
+            "sprite": {
+              "file": "Mongolia_Vip_FaceAngry.png",
+              "px": [
+                104,
+                84
+              ]
+            }
+          },
+          "body": {
+            "active": true,
+            "pos": [
+              0.0,
+              0.0
+            ],
+            "size": [
+              2.8761904,
+              3.3142858
+            ],
+            "sprite": {
+              "file": "Mongolia_Vip.png",
+              "px": [
+                302,
+                348
+              ]
+            }
+          },
+          "faceHappy": {
+            "active": false,
+            "pos": [
+              0.0,
+              1.176
+            ],
+            "size": [
+              1,
+              0.73
+            ],
+            "sprite": {
+              "file": "Mongolia_Vip_FaceHappy.png",
+              "px": [
+                100,
+                73
+              ]
+            }
+          }
+        }
+      },
+      "customers": [
+        {
+          "prefab": "mgo_0",
+          "path": "_DDev/Prefabs/Customer/mgo_0.prefab",
+          "gender": 2,
+          "parts": {
+            "faceNormal": {
+              "active": false,
+              "pos": [
+                0.0,
+                1.3
+              ],
+              "size": [
+                0.96,
+                0.65
+              ],
+              "sprite": {
+                "file": "Mongolian_Girl_FaceNor.png",
+                "px": [
+                  96,
+                  65
+                ]
+              }
+            },
+            "faceAngry": {
+              "active": true,
+              "pos": [
+                0.0,
+                1.183
+              ],
+              "size": [
+                1.12,
+                1.19
+              ],
+              "sprite": {
+                "file": "Mongolian_Girl_FaceAngry.png",
+                "px": [
+                  112,
+                  119
+                ]
+              }
+            },
+            "body": {
+              "active": true,
+              "pos": [
+                0.0,
+                0.0
+              ],
+              "size": [
+                2.3671234,
+                3.3479755
+              ],
+              "sprite": {
+                "file": "Mongolian_Girl.png",
+                "px": [
+                  222,
+                  314
+                ]
+              }
+            },
+            "faceHappy": {
+              "active": false,
+              "pos": [
+                0.0,
+                1.176
+              ],
+              "size": [
+                1.04,
+                0.81
+              ],
+              "sprite": {
+                "file": "Mongolian_Girl_FaceHappy.png",
+                "px": [
+                  104,
+                  81
+                ]
+              }
+            }
+          },
+          "cocosPrefab": "db://assets/5.Prefabs/NewDrink/MapComposer/Customers/Customer_mgo_0.prefab"
+        },
+        {
+          "prefab": "mgo_1",
+          "path": "_DDev/Prefabs/Customer/mgo_1.prefab",
+          "gender": 1,
+          "parts": {
+            "faceNormal": {
+              "active": false,
+              "pos": [
+                0.0,
+                1.231
+              ],
+              "size": [
+                0.9,
+                0.39
+              ],
+              "sprite": {
+                "file": "Mongolian_Boy_FaceNor.png",
+                "px": [
+                  90,
+                  39
+                ]
+              }
+            },
+            "faceAngry": {
+              "active": true,
+              "pos": [
+                0.0,
+                1.155
+              ],
+              "size": [
+                1.08,
+                0.6
+              ],
+              "sprite": {
+                "file": "Mongolian_Boy_FaceAngry.png",
+                "px": [
+                  108,
+                  60
+                ]
+              }
+            },
+            "body": {
+              "active": true,
+              "pos": [
+                0.0,
+                0.0
+              ],
+              "size": [
+                2.659155,
+                3.1662498
+              ],
+              "sprite": {
+                "file": "Mongolian_Boy.png",
+                "px": [
+                  236,
+                  281
+                ]
+              }
+            },
+            "faceHappy": {
+              "active": false,
+              "pos": [
+                0.0,
+                1.176
+              ],
+              "size": [
+                1,
+                0.5
+              ],
+              "sprite": {
+                "file": "Mongolian_Boy_FaceHappy.png",
+                "px": [
+                  100,
+                  50
+                ]
+              }
+            }
+          },
+          "cocosPrefab": "db://assets/5.Prefabs/NewDrink/MapComposer/Customers/Customer_mgo_1.prefab"
+        },
+        {
+          "prefab": "mgo_2",
+          "path": "_DDev/Prefabs/Customer/mgo_2.prefab",
+          "gender": 2,
+          "parts": {
+            "faceNormal": {
+              "active": false,
+              "pos": [
+                0.0,
+                1.149
+              ],
+              "size": [
+                0.88,
+                0.33
+              ],
+              "sprite": {
+                "file": "Mongolian_Customer_FaceNor.png",
+                "px": [
+                  88,
+                  33
+                ]
+              }
+            },
+            "faceAngry": {
+              "active": true,
+              "pos": [
+                0.0,
+                1.107
+              ],
+              "size": [
+                1,
+                0.61
+              ],
+              "sprite": {
+                "file": "Mongolian_Customer_FaceAngry.png",
+                "px": [
+                  100,
+                  61
+                ]
+              }
+            },
+            "body": {
+              "active": true,
+              "pos": [
+                0.0,
+                0.0
+              ],
+              "size": [
+                2.1633801,
+                3.8327012
+              ],
+              "sprite": {
+                "file": "Mongolian_Customer.png",
+                "px": [
+                  208,
+                  368
+                ]
+              }
+            },
+            "faceHappy": {
+              "active": false,
+              "pos": [
+                0.0,
+                1.106
+              ],
+              "size": [
+                0.92,
+                0.45
+              ],
+              "sprite": {
+                "file": "Mongolian_Customer_FaceHappy.png",
+                "px": [
+                  92,
+                  45
+                ]
+              }
+            }
+          },
+          "cocosPrefab": "db://assets/5.Prefabs/NewDrink/MapComposer/Customers/Customer_mgo_2.prefab"
+        },
+        {
+          "prefab": "mgo_4",
+          "path": "_DDev/Prefabs/Customer/mgo_4.prefab",
+          "gender": 1,
+          "parts": {
+            "faceNormal": {
+              "active": false,
+              "pos": [
+                0.0,
+                1.393
+              ],
+              "size": [
+                0.88,
+                0.33
+              ],
+              "sprite": {
+                "file": "Mongolian_Gentlemen_FaceNor.png",
+                "px": [
+                  108,
+                  70
+                ]
+              }
+            },
+            "faceAngry": {
+              "active": true,
+              "pos": [
+                0.0,
+                1.351
+              ],
+              "size": [
+                1,
+                0.61
+              ],
+              "sprite": {
+                "file": "Mongolian_Gentlemen_FaceNor.png",
+                "px": [
+                  108,
+                  70
+                ]
+              }
+            },
+            "body": {
+              "active": true,
+              "pos": [
+                0.0,
+                0.0
+              ],
+              "size": [
+                2.1633801,
+                3.8327012
+              ],
+              "sprite": {
+                "file": "Mongolian_Gentlemen.png",
+                "px": [
+                  240,
+                  280
+                ]
+              }
+            },
+            "faceHappy": {
+              "active": false,
+              "pos": [
+                0.0,
+                1.3499999
+              ],
+              "size": [
+                0.92,
+                0.45
+              ],
+              "sprite": {
+                "file": "Mongolian_Gentlemen_FaceNor.png",
+                "px": [
+                  108,
+                  70
+                ]
+              }
+            }
+          },
+          "cocosPrefab": "db://assets/5.Prefabs/NewDrink/MapComposer/Customers/Customer_mgo_4.prefab"
+        },
+        {
+          "prefab": "mgo_3",
+          "path": "_DDev/Prefabs/Customer/mgo_3.prefab",
+          "gender": 2,
+          "parts": {
+            "faceNormal": {
+              "active": false,
+              "pos": [
+                0.0,
+                1.044
+              ],
+              "size": [
+                0.88,
+                0.33
+              ],
+              "sprite": {
+                "file": "Mongolian_Lady_FaceNor.png",
+                "px": [
+                  86,
+                  56
+                ]
+              }
+            },
+            "faceAngry": {
+              "active": true,
+              "pos": [
+                0.0,
+                1.002
+              ],
+              "size": [
+                1,
+                0.61
+              ],
+              "sprite": {
+                "file": "Mongolian_Lady_FaceNor.png",
+                "px": [
+                  86,
+                  56
+                ]
+              }
+            },
+            "body": {
+              "active": true,
+              "pos": [
+                0.0,
+                0.0
+              ],
+              "size": [
+                2.1633801,
+                3.8327012
+              ],
+              "sprite": {
+                "file": "Mongolian_Lady.png",
+                "px": [
+                  200,
+                  298
+                ]
+              }
+            },
+            "faceHappy": {
+              "active": false,
+              "pos": [
+                0.0,
+                1.0009999
+              ],
+              "size": [
+                0.92,
+                0.45
+              ],
+              "sprite": {
+                "file": "Mongolian_Lady_FaceNor.png",
+                "px": [
+                  86,
+                  56
+                ]
+              }
+            }
+          },
+          "cocosPrefab": "db://assets/5.Prefabs/NewDrink/MapComposer/Customers/Customer_mgo_3.prefab"
+        }
+      ]
+    },
+    {
+      "id": "Shipper",
+      "name": "Shipper",
+      "vip": {
+        "prefab": "Shipper_Mix",
+        "path": "_DDev/Prefabs/Customer/Shipper_Mix.prefab",
+        "gender": 1,
+        "parts": {
+          "faceNormal": {
+            "active": false,
+            "pos": [
+              0.0,
+              1.231
+            ]
+          },
+          "faceAngry": {
+            "active": false,
+            "pos": [
+              0.0,
+              1.084
+            ]
+          },
+          "body": {
+            "active": true,
+            "pos": [
+              0.0,
+              0.0
+            ]
+          },
+          "faceHappy": {
+            "active": false,
+            "pos": [
+              0.0,
+              1.176
+            ]
+          }
+        }
+      },
+      "customers": [
+        {
+          "prefab": "Shipper",
+          "path": "_DDev/Prefabs/Customer/Shipper.prefab",
+          "gender": 1,
+          "parts": {
+            "faceNormal": {
+              "active": false,
+              "pos": [
+                0.0,
+                1.231
+              ]
+            },
+            "faceAngry": {
+              "active": false,
+              "pos": [
+                0.0,
+                1.084
+              ]
+            },
+            "body": {
+              "active": true,
+              "pos": [
+                0.0,
+                0.0
+              ]
+            },
+            "faceHappy": {
+              "active": false,
+              "pos": [
+                0.0,
+                1.176
+              ]
+            }
+          }
+        },
+        {
+          "prefab": "Shipper_Green",
+          "path": "_DDev/Prefabs/Customer/Shipper_Green.prefab",
+          "gender": 1,
+          "parts": {
+            "faceNormal": {
+              "active": false,
+              "pos": [
+                0.0,
+                1.231
+              ]
+            },
+            "faceAngry": {
+              "active": false,
+              "pos": [
+                0.0,
+                1.084
+              ]
+            },
+            "body": {
+              "active": true,
+              "pos": [
+                0.0,
+                0.0
+              ]
+            },
+            "faceHappy": {
+              "active": false,
+              "pos": [
+                0.0,
+                1.176
+              ]
+            }
+          }
+        },
+        {
+          "prefab": "Shipper_Orange",
+          "path": "_DDev/Prefabs/Customer/Shipper_Orange.prefab",
+          "gender": 1,
+          "parts": {
+            "faceNormal": {
+              "active": false,
+              "pos": [
+                0.0,
+                1.231
+              ]
+            },
+            "faceAngry": {
+              "active": false,
+              "pos": [
+                0.0,
+                1.084
+              ]
+            },
+            "body": {
+              "active": true,
+              "pos": [
+                0.0,
+                0.0
+              ]
+            },
+            "faceHappy": {
+              "active": false,
+              "pos": [
+                0.0,
+                1.176
+              ]
+            }
+          }
+        },
+        {
+          "prefab": "Shipper_Yellow",
+          "path": "_DDev/Prefabs/Customer/Shipper_Yellow.prefab",
+          "gender": 1,
+          "parts": {
+            "faceNormal": {
+              "active": false,
+              "pos": [
+                0.0,
+                1.231
+              ]
+            },
+            "faceAngry": {
+              "active": false,
+              "pos": [
+                0.0,
+                1.084
+              ]
+            },
+            "body": {
+              "active": true,
+              "pos": [
+                0.0,
+                0.0
+              ]
+            },
+            "faceHappy": {
+              "active": false,
+              "pos": [
+                0.0,
+                1.176
+              ]
+            }
+          }
+        },
+        {
+          "prefab": "Shipper_Mix",
+          "path": "_DDev/Prefabs/Customer/Shipper_Mix.prefab",
+          "gender": 1,
+          "parts": {
+            "faceNormal": {
+              "active": false,
+              "pos": [
+                0.0,
+                1.231
+              ]
+            },
+            "faceAngry": {
+              "active": false,
+              "pos": [
+                0.0,
+                1.084
+              ]
+            },
+            "body": {
+              "active": true,
+              "pos": [
+                0.0,
+                0.0
+              ]
+            },
+            "faceHappy": {
+              "active": false,
+              "pos": [
+                0.0,
+                1.176
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "note": "Sprite drawMode = Simple in Unity: body/faces are drawn at native size (px/100 unit); \"size\" is the leftover m_Size field. Customer is chosen at random per spawn from the region list (not stored in level JSON); level_*.json \"customers\" only lists the drinks each customer orders.",
+  "queue": {
+    "area": {
+      "x": 0,
+      "y": 224.6,
+      "scale": 0.8149,
+      "followCounter": true,
+      "counterOffset": 40.17
+    },
+    "queueX": -24.2,
+    "spots": [
+      {
+        "id": "Right",
+        "path": "Spot_Right",
+        "x": 120,
+        "y": 55.22,
+        "scale": 0.73,
+        "tint": 1
+      },
+      {
+        "id": "Left",
+        "path": "Queue/Spot_Left",
+        "x": -141.12,
+        "y": 55.22,
+        "scale": 0.73,
+        "tint": 1
+      },
+      {
+        "id": "Wait_1",
+        "path": "Queue/Wait_1",
+        "x": -233.15,
+        "y": 55.22,
+        "scale": 0.65,
+        "tint": 0.82
+      },
+      {
+        "id": "Wait_2",
+        "path": "Queue/Wait_2",
+        "x": -288.37,
+        "y": 55.22,
+        "scale": 0.6,
+        "tint": 0.7
+      }
+    ],
+    "queueScale": 0.92,
+    "queueDarken": 0.85,
+    "spotScale": [
+      0.73,
+      0.73,
+      0.598,
+      0.552
+    ],
+    "spotTint": [
+      255,
+      255,
+      178,
+      152
+    ]
+  },
+  "queueOriginal": {
+    "areaScale": 0.8149,
+    "anchorScales": [
+      0.73,
+      0.73,
+      0.6,
+      0.52
+    ],
+    "anchorTints": [
+      1,
+      1,
+      0.82,
+      0.7
+    ],
+    "queueScale": 0.92,
+    "queueDarken": 0.85,
+    "spots": {
+      "Spot_Right": [
+        120,
+        55.22
+      ],
+      "Spot_Left": [
+        -141.12,
+        55.22
+      ],
+      "Wait_1": [
+        -233.15,
+        55.22
+      ],
+      "Wait_2": [
+        -288.37,
+        55.22
+      ]
+    },
+    "queueX": -24.2,
+    "spotOrder": [
+      "Right",
+      "Left",
+      "Wait_1",
+      "Wait_2"
+    ]
+  }
+}

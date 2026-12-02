@@ -1,0 +1,10 @@
+{
+  "level": 0,
+  "hard": "normal",
+  "stock": [0, 0, 1, 0, 2, 0, 0, 0, 0, 1],
+  "customers": [[0], [0]],
+  "cups": [
+    {"drink": 0, "pour": [4, 9, 2]},
+    {"drink": 0, "pour": [9, 4, 2]}
+  ]
+}

@@ -1,0 +1,22 @@
+{
+  "drinks": [
+    {"name": "Blueberry Soda", "cup": 10, "toppings": ["Blueberry", "Ice", "Mint"]},
+    {"name": "Banana Lemonade", "cup": 11, "toppings": ["Lemon", "Banana", "IceCream", "Jasmine"]},
+    {"name": "Citrus Mojito", "cup": 12, "toppings": ["Lime", "Ice", "Lemon", "Mint"]},
+    {"name": "Green Grape Fizz", "cup": 13, "toppings": ["Ice", "Mint", "Grape", "Lemon"]},
+    {"name": "Berry Float", "cup": 14, "toppings": ["Ice", "Lemon", "Berry", "IceCream"]},
+    {"name": "Cookie Boba", "cup": 15, "toppings": ["Boba", "IceCream", "Cookie", "Cherry"]},
+    {"name": "Jasmine Cream", "cup": 16, "toppings": ["Mint", "IceCream", "Jasmine"]},
+    {"name": "Fruit Punch", "cup": 17, "toppings": ["Kiwi", "IceCream", "Berry"]},
+    {"name": "Grape Slush", "cup": 18, "toppings": ["Ice", "Mint", "Grape"]},
+    {"name": "Sakura Berry", "cup": 19, "toppings": ["Ice", "IceCream", "Berry", "CherryBlossom"]},
+    {"name": "Jasmine Mint Tea", "cup": 20, "toppings": ["Jasmine", "Mint"]},
+    {"name": "Jasmine Berry", "cup": 21, "toppings": ["Jasmine", "Berry", "Ice"]},
+    {"name": "Boba Float", "cup": 22, "toppings": ["IceCream", "Boba", "Ice"]},
+    {"name": "Citrus Ice", "cup": 23, "toppings": ["Lemon", "Lime", "Ice"]},
+    {"name": "Lime Sundae", "cup": 24, "toppings": ["IceCream", "Lime", "Mint", "Ice"]},
+    {"name": "Kiwi Lime Float", "cup": 25, "toppings": ["IceCream", "Lime", "Ice"]},
+    {"name": "Strawberry Banana Shake", "cup": 26, "toppings": ["IceCream", "Strawberry", "Banana", "Ice"]},
+    {"name": "Peach Cooler", "cup": 27, "toppings": ["IceCream", "Lemon", "Peach", "Ice"]}
+  ]
+}

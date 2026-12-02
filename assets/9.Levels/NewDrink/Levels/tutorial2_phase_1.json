@@ -1,0 +1,16 @@
+{
+  "level": 0,
+  "hard": "normal",
+  "stock": [4, 2, 2, 2, 2, 2, 1, 0, 0, 1],
+  "customers": [[3], [0], [7], [6], [1], [2]],
+  "cups": [
+    {"drink": 3},
+    {"drink": 0},
+    {"drink": 7},
+    {"drink": 6}
+  ],
+  "queue": [
+    {"drink": 1},
+    {"drink": 2}
+  ]
+}

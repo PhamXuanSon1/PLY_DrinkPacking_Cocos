@@ -6,9 +6,9 @@
       "url": "db://assets/5.Prefabs/NewDrink/MapComposer/Board/Background/Background.prefab",
       "uuid": "6ab502fa-71bf-4d93-8b9c-ad193a17f2e8"
     },
-    "Counter": {
-      "url": "db://assets/5.Prefabs/NewDrink/MapComposer/Board/Counter/Counter.prefab",
-      "uuid": "347b087c-508f-448d-a7cc-f34e943c9700"
+    "ServeCounter": {
+      "url": "db://assets/5.Prefabs/NewDrink/MapComposer/Board/ServeCounter/ServeCounter.prefab",
+      "uuid": "3c13e1f6-46ae-4a89-a491-c82b69f91461"
     },
     "ToppingLanes": {
       "url": "db://assets/5.Prefabs/NewDrink/MapComposer/Board/ToppingLanes/ToppingLanes.prefab",
@@ -22,29 +22,13 @@
       "url": "db://assets/5.Prefabs/NewDrink/MapComposer/Board/BottomBar/BottomBar.prefab",
       "uuid": "b2fc21b2-d01f-4421-8f12-9c2cc06f05be"
     },
-    "ServeSlots": {
-      "url": "db://assets/5.Prefabs/NewDrink/MapComposer/Board/ServeSlots/ServeSlots.prefab",
-      "uuid": "23ccef52-0528-43c5-8ac6-26e4cf15729a"
-    },
     "ToppingTray": {
       "url": "db://assets/5.Prefabs/NewDrink/MapComposer/Board/ToppingTray/ToppingTray.prefab",
       "uuid": "0df76bc2-5a31-4b1e-b018-4fc500fe4599"
     },
-    "Station_0": {
-      "url": "db://assets/5.Prefabs/NewDrink/MapComposer/Stations/Station.prefab",
-      "uuid": "2a45c01e-b251-4033-a651-f2405b679d2d"
-    },
-    "Station_1": {
-      "url": "db://assets/5.Prefabs/NewDrink/MapComposer/Stations/Station.prefab",
-      "uuid": "2a45c01e-b251-4033-a651-f2405b679d2d"
-    },
-    "Station_2": {
-      "url": "db://assets/5.Prefabs/NewDrink/MapComposer/Stations/Station.prefab",
-      "uuid": "2a45c01e-b251-4033-a651-f2405b679d2d"
-    },
-    "Station_3": {
-      "url": "db://assets/5.Prefabs/NewDrink/MapComposer/Stations/Station.prefab",
-      "uuid": "2a45c01e-b251-4033-a651-f2405b679d2d"
+    "MixStations": {
+      "url": "db://assets/5.Prefabs/NewDrink/MapComposer/Stations/MixStations.prefab",
+      "uuid": "696e7731-f535-45f2-849a-ccf78b69c2bf"
     },
     "CustomerArea": {
       "url": "db://assets/5.Prefabs/NewDrink/MapComposer/Board/CustomerArea/CustomerArea.prefab",

@@ -1,0 +1,15 @@
+{
+  "toppings": ["IceCream", "Strawberry", "Cherry", "Lime", "Lemon", "Jasmine", "Coconut", "Pistachio", "CherryBlossom", "GummyBears", "Peach"],
+  "drinks": [
+    {"cup": 0, "toppings": [4, 3, 0, 9]},
+    {"cup": 1, "toppings": [3, 1, 0]},
+    {"cup": 2, "toppings": [0, 5, 6]},
+    {"cup": 3, "toppings": [9, 3, 4, 0]},
+    {"cup": 4, "toppings": [1, 5, 0]},
+    {"cup": 5, "toppings": [3, 0, 7]},
+    {"cup": 6, "toppings": [0, 10]},
+    {"cup": 7, "toppings": [3, 4, 8]},
+    {"cup": 8, "toppings": [5, 2]},
+    {"cup": 9, "toppings": [4, 5, 0, 10]}
+  ]
+}
