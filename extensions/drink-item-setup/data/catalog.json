@@ -106,7 +106,7 @@
   {
    "id": 0,
    "cup": "drink_71",
-   "prefab": "db://assets/5.Prefabs/NewDrink/Cups/Cup_drink_71.prefab",
+   "prefab": "db://assets/5.Prefabs/NewDrink/ItemSetup/Cups/Cup_drink_71.prefab",
    "recipe": [
     4,
     3,
@@ -132,7 +132,7 @@
   {
    "id": 1,
    "cup": "drink_72",
-   "prefab": "db://assets/5.Prefabs/NewDrink/Cups/Cup_drink_72.prefab",
+   "prefab": "db://assets/5.Prefabs/NewDrink/ItemSetup/Cups/Cup_drink_72.prefab",
    "recipe": [
     3,
     1,
@@ -156,7 +156,7 @@
   {
    "id": 2,
    "cup": "drink_73",
-   "prefab": "db://assets/5.Prefabs/NewDrink/Cups/Cup_drink_73.prefab",
+   "prefab": "db://assets/5.Prefabs/NewDrink/ItemSetup/Cups/Cup_drink_73.prefab",
    "recipe": [
     0,
     5,
@@ -181,7 +181,7 @@
   {
    "id": 3,
    "cup": "drink_74",
-   "prefab": "db://assets/5.Prefabs/NewDrink/Cups/Cup_drink_74.prefab",
+   "prefab": "db://assets/5.Prefabs/NewDrink/ItemSetup/Cups/Cup_drink_74.prefab",
    "recipe": [
     9,
     3,
@@ -207,7 +207,7 @@
   {
    "id": 4,
    "cup": "drink_75",
-   "prefab": "db://assets/5.Prefabs/NewDrink/Cups/Cup_drink_75.prefab",
+   "prefab": "db://assets/5.Prefabs/NewDrink/ItemSetup/Cups/Cup_drink_75.prefab",
    "recipe": [
     1,
     5,
@@ -232,7 +232,7 @@
   {
    "id": 5,
    "cup": "drink_76",
-   "prefab": "db://assets/5.Prefabs/NewDrink/Cups/Cup_drink_76.prefab",
+   "prefab": "db://assets/5.Prefabs/NewDrink/ItemSetup/Cups/Cup_drink_76.prefab",
    "recipe": [
     3,
     0,
@@ -257,7 +257,7 @@
   {
    "id": 6,
    "cup": "drink_77",
-   "prefab": "db://assets/5.Prefabs/NewDrink/Cups/Cup_drink_77.prefab",
+   "prefab": "db://assets/5.Prefabs/NewDrink/ItemSetup/Cups/Cup_drink_77.prefab",
    "recipe": [
     0,
     10
@@ -279,7 +279,7 @@
   {
    "id": 7,
    "cup": "drink_78",
-   "prefab": "db://assets/5.Prefabs/NewDrink/Cups/Cup_drink_78.prefab",
+   "prefab": "db://assets/5.Prefabs/NewDrink/ItemSetup/Cups/Cup_drink_78.prefab",
    "recipe": [
     3,
     4,
@@ -304,7 +304,7 @@
   {
    "id": 8,
    "cup": "drink_79",
-   "prefab": "db://assets/5.Prefabs/NewDrink/Cups/Cup_drink_79.prefab",
+   "prefab": "db://assets/5.Prefabs/NewDrink/ItemSetup/Cups/Cup_drink_79.prefab",
    "recipe": [
     5,
     2
@@ -326,7 +326,7 @@
   {
    "id": 9,
    "cup": "drink_80",
-   "prefab": "db://assets/5.Prefabs/NewDrink/Cups/Cup_drink_80.prefab",
+   "prefab": "db://assets/5.Prefabs/NewDrink/ItemSetup/Cups/Cup_drink_80.prefab",
    "recipe": [
     4,
     5,
