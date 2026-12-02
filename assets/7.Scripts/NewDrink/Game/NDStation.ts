@@ -1,0 +1,201 @@
+import { _decorator, Color, Component, instantiate, Node, Prefab, Sprite, SpriteFrame, Tween, tween, Vec3 } from 'cc';
+import { NDCup } from './NDCup';
+import { RecipeCardView } from '../RecipeCardView';
+import { backIn, backOut, kill, punchScale, quadIn, quadOut, tw } from './NDTw';
+import { opacityOf, spriteAt, spriteCenterWorld } from './NDKit';
+const { ccclass, property } = _decorator;
+
+const TAG_SLOT = 7401;
+
+/** Số liệu RecipeSlotView gốc (giống nhau ở trạm và RecipeBubble). */
+const C = {
+    markPunch: 0.3, markDuration: 0.28,
+    doneSquash: 0.22, doneSquashDuration: 0.07, doneReleaseDuration: 0.25, doneOvershoot: 3,
+    doneIconColor: new Color(128, 128, 128, 255),
+    checkFrom: 2.4, checkDuration: 0.16,
+};
+
+/**
+ * DrinkStationView (port DrinkStation) trên prefab Station của project: Base (đĩa), CupAnchor (ly), Card (thẻ),
+ * Recipe/Slot_0..3 (Icon + Check). Bố cục thẻ do RecipeCardView lo; script này lo logic + hiệu ứng.
+ */
+@ccclass('NDStation')
+export class NDStation extends Component {
+    @property cardShowDuration = 0.25;
+    @property cardHideDuration = 0.15;
+
+    cupView: NDCup | null = null;
+    private view: RecipeCardView | null = null;
+    private holder: Node | null = null;
+    private card: Node | null = null;
+    private plate: Sprite | null = null;
+    private slots: Node[] = [];
+    private checkScale: number[] = [];
+    private count = 0;
+    private cardScale = new Vec3(1, 1, 1);
+    private slotScale = new Vec3(1, 1, 1);
+
+    onLoad() {
+        this.view = this.getComponent(RecipeCardView);
+        this.holder = this.node.getChildByName('CupAnchor');
+        this.card = this.node.getChildByName('Card');
+        this.plate = spriteAt(this.node, 'Base');
+        const recipe = this.node.getChildByName('Recipe');
+        this.slots = recipe ? recipe.children.filter(c => c.name.startsWith('Slot_')) : [];
+        this.checkScale = this.slots.map(s => s.getChildByName('Check')?.scale.x ?? 1);
+        if (this.card) this.cardScale = this.card.scale.clone();
+        // Ly do Map Composer bake sẵn trong CupAnchor: cất vào kho theo tên prefab (ẩn), show() dùng lại thay vì instantiate.
+        if (this.holder) for (const c of this.holder.children.slice()) { c.active = false; this.cache.set(c.name, c); }
+    }
+
+    private cache = new Map<string, Node>();
+
+    get cupHolder() { return this.holder; }
+
+    show(prefab: Prefab | null, icons: (SpriteFrame | null)[]) {
+        this.clearCup();
+        if (prefab && this.holder) {
+            const name = prefab.data ? prefab.data.name : '';
+            let n = this.cache.get(name) ?? null;
+            if (n && n.isValid) this.cache.delete(name); else n = instantiate(prefab);
+            if (n.parent !== this.holder) this.holder.addChild(n);
+            n.active = true;
+            n.setScale(1, 1, 1);
+            n.angle = 0;
+            n.setPosition(0, 0, 0);
+            this.cupView = n.getComponent(NDCup) ?? n.addComponent(NDCup);
+            this.cupView.resetToppings();
+        }
+        this.setRecipe(icons);
+    }
+
+    private clearCup() {
+        const v = this.cupView;
+        if (v && v.node.isValid && v.node.parent === this.holder) {
+            Tween.stopAllByTarget(v.node);
+            v.node.active = false;
+            if (this.cache.has(v.node.name)) v.node.destroy(); else this.cache.set(v.node.name, v.node);
+        }
+        this.cupView = null;
+    }
+
+    private setRecipe(icons: (SpriteFrame | null)[]) {
+        this.count = Math.min(icons.length, this.slots.length);
+        this.view?.setRecipe(icons.slice(0, this.count) as SpriteFrame[]);
+        for (let i = 0; i < this.slots.length; i++) this.setDone(i, false);
+    }
+
+    private icon(i: number) { return spriteAt(this.slots[i], 'Icon'); }
+    private check(i: number) { return this.slots[i]?.getChildByName('Check') ?? null; }
+
+    private setDone(i: number, on: boolean) {
+        const ic = this.icon(i);
+        if (ic) ic.color = on ? C.doneIconColor : Color.WHITE;
+        const ck = this.check(i);
+        if (!ck) return;
+        kill(ck);
+        ck.active = on;
+        ck.setScale(this.checkScale[i], this.checkScale[i], 1);
+        opacityOf(ck).opacity = 255;
+    }
+
+    showCard() {
+        if (this.card) { kill(this.card); this.card.active = true; this.card.setScale(this.cardScale); }
+        for (let i = 0; i < this.count; i++) { kill(this.slots[i]); this.slots[i].setScale(this.slotScale); }
+    }
+
+    hideCard() {
+        if (this.card) { kill(this.card); this.card.active = false; }
+        for (const s of this.slots) { kill(s); s.setScale(0, 0, 1); }
+    }
+
+    /** Thẻ bật lên (0.25 OutBack), từng ô 0→1 bắt đầu từ 0.6·0.25, cách nhau `stagger`. */
+    playCardIn(stagger: number, duration: number) {
+        const c = this.card!;
+        kill(c);
+        c.active = true;
+        c.setScale(this.cardScale.x, 0, 1);
+        tween(c).to(this.cardShowDuration, { scale: this.cardScale.clone() }, { easing: backOut() }).start();
+        for (let k = 0; k < this.count; k++) {
+            const s = this.slots[k];
+            kill(s);
+            s.setScale(0, 0, 1);
+            tween(s).delay(this.cardShowDuration * 0.6 + k * stagger).to(duration, { scale: this.slotScale.clone() }, { easing: backOut() }).start();
+        }
+    }
+
+    /** Ly xong: từng ô phình 1.25 rồi thu về 0, thẻ gập (InBack). */
+    playCardOut(stagger: number, duration: number) {
+        for (let k = 0; k < this.count; k++) {
+            const s = this.slots[k];
+            kill(s);
+            tween(s).delay(k * stagger)
+                .to(duration * 0.4, { scale: new Vec3(1.25, 1.25, 1) }, { easing: quadOut })
+                .to(duration * 0.6, { scale: new Vec3(0, 0, 1) }, { easing: backIn() }).start();
+        }
+        const c = this.card!;
+        kill(c);
+        tween(c).delay(Math.max(0, this.count - 1) * stagger + duration * 0.4)
+            .to(this.cardHideDuration, { scale: new Vec3(this.cardScale.x, 0, 1) }, { easing: backIn() })
+            .call(() => { c.active = false; }).start();
+    }
+
+    /** Topping được giữ chỗ: punch 0.3 trong 0.28 s (bỏ qua khi thẻ đang bật vào). */
+    markTopping(j: number) {
+        const s = this.slots[j];
+        if (!s) return;
+        Tween.stopAllByTag(TAG_SLOT, s);
+        if (s.scale.x < 0.999) return;
+        s.setScale(1, 1, 1);
+        punchScale(s, new Vec3(C.markPunch, C.markPunch, 0), C.markDuration, new Vec3(1, 1, 1)).tag(TAG_SLOT).start();
+    }
+
+    /** Topping tới ly: icon xám + check pop, ô squash rồi bật lại. */
+    playToppingDone(j: number) {
+        const s = this.slots[j];
+        if (!s) return;
+        this.setDone(j, true);
+        Tween.stopAllByTag(TAG_SLOT, s);
+        if (s.scale.x >= 0.999) {
+            tween(s)
+                .to(C.doneSquashDuration, { scale: new Vec3(1 + C.doneSquash, 1 - C.doneSquash, 1) }, { easing: quadOut })
+                .to(C.doneReleaseDuration, { scale: new Vec3(1, 1, 1) }, { easing: backOut(C.doneOvershoot) })
+                .tag(TAG_SLOT).start();
+        }
+        const ck = this.check(j);
+        if (!ck) return;
+        const k = this.checkScale[j];
+        ck.setScale(k * C.checkFrom, k * C.checkFrom, 1);
+        tween(ck).to(C.checkDuration, { scale: new Vec3(k, k, 1) }, { easing: quadIn }).start();
+        const op = opacityOf(ck);
+        op.opacity = 0;
+        tw(ck, C.checkDuration * 0.6, e => { op.opacity = Math.round(255 * e); }, quadOut).start();
+    }
+
+    showTopping(id: string, strength: number) { this.cupView?.showTopping(id, strength); }
+
+    get cupMouth(): Vec3 { return this.cupView ? this.cupView.mouthWorld() : this.node.getWorldPosition(); }
+
+    /** CupCenter = tâm hình ly trơn, không có ly thì sprite Done / đĩa. */
+    get cupCenter(): Vec3 {
+        const v = this.cupView;
+        if (v && v.base && v.base.node.activeInHierarchy) return spriteCenterWorld(v.base);
+        if (v && v.done) return spriteCenterWorld(v.done);
+        return this.plate ? spriteCenterWorld(this.plate) : this.node.getWorldPosition();
+    }
+    get cupRoot(): Node | null { return this.cupView ? this.cupView.node : null; }
+
+    /** Tách ly khỏi trạm (giữ transform world), trả về cho hiệu ứng pop. */
+    detachCup(): NDCup | null {
+        const v = this.cupView;
+        this.cupView = null;
+        if (v) { Tween.stopAllByTarget(v.node); v.node.setScale(1, 1, 1); v.node.angle = 0; }
+        return v;
+    }
+
+    hide() {
+        this.clearCup();
+        this.hideCard();
+        this.count = 0;
+    }
+}

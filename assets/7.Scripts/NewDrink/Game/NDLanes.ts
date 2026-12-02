@@ -1,0 +1,485 @@
+import { _decorator, Color, Component, instantiate, Label, Node, Prefab, Sprite, SpriteFrame, Tween, tween, UIOpacity, UITransform, Vec3 } from 'cc';
+import { Tile } from './NDData';
+import { backOut, kill, punchPosition, quadIn, quadOut, sineInOut, sineOut, tw } from './NDTw';
+import { child, lerpColor, opacityOf, setFrame, spriteAt, spriteCenterWorld, tintSprite, U } from './NDKit';
+const { ccclass, property } = _decorator;
+
+const TAG_MOVE = 7301, TAG_TINT = 7302, TAG_PRESS = 7311;
+
+/** Một khối trên lane: 1 ô đơn hoặc 1 pack (2–3 ô liền nhau cùng pack id, lấy trong 1 lần chạm). */
+export class Unit {
+    constructor(public tiles: Tile[]) { }
+    get isPack() { return this.tiles.length > 1; }
+}
+
+/** Số liệu ToppingCell gốc. */
+const CELL = {
+    pressScale: 0.9, pressInDuration: 0.06, pressOutDuration: 0.18, pressOvershoot: 2,
+    failShakeAngle: 10, failShakeDuration: 0.32, launchHop: 0.15 * U, launchHopDuration: 0.22,
+};
+
+/**
+ * View một khối (instance prefab ToppingCell / ToppingPack2 / ToppingPack3 của ItemSetup), nối theo tên node.
+ * Ô đơn: Glow, Visual, Inner, Topping, Front, Count/Text. Pack: Body/{Glow, Tray, Slot_i/Topping, Front}.
+ */
+export class NDBlock {
+    node: Node;
+    glow: Node | null;
+    icons: Sprite[] = [];
+    sprites: Sprite[] = [];
+    badge: Node | null;
+    label: Label | null;
+    tray: Sprite | null;
+    targetY = 0;
+    moving = false;
+    isFront = false;
+    top = 50;
+    bottom = -50;
+    private iconFit: { w: number; h: number; s: number }[] = [];
+    private opacity: UIOpacity;
+    private tmp = new Vec3();
+
+    constructor(node: Node, public size: number) {
+        this.node = node;
+        const body = node.getChildByName('Body') ?? node;
+        this.glow = body.getChildByName('Glow');
+        this.tray = spriteAt(body, 'Tray') ?? spriteAt(body, 'Visual');
+        if (size > 1) {
+            for (const s of body.children) if (s.name.startsWith('Slot_')) { const sp = spriteAt(s, 'Topping'); if (sp) this.icons.push(sp); }
+        } else {
+            const sp = spriteAt(body, 'Topping');
+            if (sp) this.icons.push(sp);
+        }
+        this.badge = child(node, 'Count');
+        this.label = child(node, 'Count/Text')?.getComponent(Label) ?? null;
+        // ô vừa với icon gốc trong prefab (box 110×104 px của lane): giữ cạnh hiển thị như prefab dựng sẵn
+        this.iconFit = this.icons.map(ic => {
+            const ui = ic.node.getComponent(UITransform)!;
+            return { w: ui.width, h: ui.height, s: ic.node.scale.x };
+        });
+        this.sprites = node.getComponentsInChildren(Sprite).filter(sp => !this.badge || !sp.node.isChildOf(this.badge) || sp.node === this.badge);
+        if (this.tray) {
+            const ui = this.tray.node.getComponent(UITransform)!;
+            const h = ui.height * Math.abs(this.tray.node.scale.y);
+            const cy = (this.tray.node.parent === node ? 0 : body.position.y) + this.tray.node.position.y + (0.5 - ui.anchorY) * h;
+            this.top = cy + h / 2;
+            this.bottom = cy - h / 2;
+        }
+        this.opacity = opacityOf(node);
+    }
+
+    reset() {
+        kill(this.node);
+        this.moving = false;
+        this.targetY = 0;
+        for (const ic of this.icons) kill(ic.node);
+        this.node.setScale(1, 1, 1);
+        this.node.angle = 0;
+        this.setAlpha(1);
+        this.node.active = true;
+    }
+
+    /** Icon thu vừa ô như prefab (cạnh lớn bằng cạnh lớn của icon mẫu). */
+    setIcons(frames: (SpriteFrame | null)[]) {
+        this.icons.forEach((ic, i) => {
+            const f = frames[i] ?? null;
+            setFrame(ic, f);
+            if (!f) return;
+            const ref = this.iconFit[i];
+            const ui = ic.node.getComponent(UITransform)!;
+            const k = (Math.max(ref.w, ref.h) * ref.s) / Math.max(ui.width, ui.height);
+            ic.node.setScale(k, k, 1);
+        });
+    }
+
+    setCount(n: number, show: boolean) {
+        if (this.badge) this.badge.active = show;
+        if (show && this.label) this.label.string = String(n);
+    }
+
+    /** ToppingBlock.SetLook: ô trước có viền trắng (Glow). */
+    setLook(front: boolean) {
+        this.isFront = front;
+        if (this.glow) this.glow.active = front;
+    }
+
+    setTint(c: Color) { for (const sp of this.sprites) tintSprite(sp, c); }
+    setAlpha(a: number) { this.opacity.opacity = Math.round(255 * a); }
+
+    contains(world: Vec3): boolean {
+        if (!this.node.activeInHierarchy) return false;
+        this.node.inverseTransformPoint(this.tmp, world);
+        const hw = 58;
+        return Math.abs(this.tmp.x) <= hw && this.tmp.y <= this.top && this.tmp.y >= this.bottom;
+    }
+
+    iconCenter(k: number, out = new Vec3()): Vec3 {
+        const ic = this.icons[k] ?? this.icons[0];
+        return ic ? spriteCenterWorld(ic, out) : this.node.getWorldPosition(out);
+    }
+    iconWorldScale(k: number) { const ic = this.icons[k] ?? this.icons[0]; return ic ? Math.abs(ic.node.worldScale.x) : 1; }
+
+    press() {
+        Tween.stopAllByTag(TAG_PRESS, this.node);
+        this.node.angle = 0;
+        this.node.setScale(1, 1, 1);
+        const s = CELL.pressScale;
+        tween(this.node).to(CELL.pressInDuration, { scale: new Vec3(s, s, 1) }, { easing: quadOut }).tag(TAG_PRESS).start();
+    }
+
+    release() {
+        Tween.stopAllByTag(TAG_PRESS, this.node);
+        this.node.angle = 0;
+        tween(this.node).to(CELL.pressOutDuration, { scale: new Vec3(1, 1, 1) }, { easing: backOut(CELL.pressOvershoot) }).tag(TAG_PRESS).start();
+    }
+
+    fail() {
+        Tween.stopAllByTag(TAG_PRESS, this.node);
+        this.node.angle = 0;
+        this.node.setScale(1, 1, 1);
+        const s = CELL.pressScale;
+        tween(this.node)
+            .to(CELL.pressInDuration, { scale: new Vec3(s, s, 1) }, { easing: quadOut })
+            .to(CELL.pressOutDuration, { scale: new Vec3(1, 1, 1) }, { easing: backOut(CELL.pressOvershoot) })
+            .tag(TAG_PRESS).start();
+        const step = CELL.failShakeDuration / 5, a = CELL.failShakeAngle;
+        tween(this.node)
+            .to(step, { angle: a }, { easing: sineInOut })
+            .to(step, { angle: -a * 0.75 }, { easing: sineInOut })
+            .to(step, { angle: a * 0.5 }, { easing: sineInOut })
+            .to(step, { angle: -a * 0.25 }, { easing: sineInOut })
+            .to(step, { angle: 0 }, { easing: sineOut })
+            .tag(TAG_PRESS).start();
+    }
+
+    /** Lấy một phần: icon nảy lên launchHop (world gốc ×U) rồi về. */
+    launch() {
+        const ic = this.icons[0]?.node;
+        if (!ic) return;
+        kill(ic);
+        const home = new Vec3(ic.position.x, ic.position.y, 0);
+        // launchHop tính theo px Board; icon nằm trong lane (scale 0.7184) nên đổi sang px lane
+        const hop = CELL.launchHop / Math.max(1e-4, this.node.parent ? Math.abs(this.node.parent.scale.y) : 1);
+        punchPosition(ic, new Vec3(0, hop, 0), CELL.launchHopDuration, home).start();
+    }
+
+    /** ToppingColumns.Ghost: bản sao khay (không icon) bay lên, mờ dần khi lấy hết ô. */
+    makeGhost(scaleUp: number, lift: number, dur: number) {
+        const g = instantiate(this.node);
+        g.setParent(this.node.parent);
+        g.setPosition(this.node.position);
+        for (const sp of g.getComponentsInChildren(Sprite)) if (sp.node.name === 'Topping' || sp.node.name === 'Glow') sp.node.active = false;
+        const cnt = g.getChildByName('Count');
+        if (cnt) cnt.active = false;
+        const op = opacityOf(g);
+        op.opacity = 255;
+        const s0 = this.node.scale.clone();
+        g.setScale(s0);
+        tween(g).to(dur, { scale: new Vec3(s0.x * scaleUp, s0.y * scaleUp, 1), position: new Vec3(g.position.x, g.position.y + lift, 0) }, { easing: quadOut }).start();
+        tween(op).to(dur, { opacity: 0 }, { easing: quadIn }).call(() => g.destroy()).start();
+    }
+}
+
+/**
+ * ToppingColumns (ToppingGrid gốc) cho prefab ToppingLanes: 4 lane băng chuyền dọc, khối 0 = khối trước (trên cùng).
+ * Toạ độ local của lane = px lane (lane scale 0.7184). Khối nối nhau: gốc khối sau = đáy khối trước − spaceY − đỉnh khối sau.
+ * Tối đa hiện các khối có đỉnh trên −viewDepth.
+ */
+@ccclass('NDLanes')
+export class NDLanes extends Component {
+    @property({ type: [Node], tooltip: 'Lane_0..3 (gốc khối)' }) laneRoots: Node[] = [];
+    @property({ type: [Node], tooltip: 'belt_0..3 (hoạ tiết băng chuyền cuộn theo)' }) belts: Node[] = [];
+    @property(Prefab) cellPrefab: Prefab | null = null;
+    @property(Prefab) pack2Prefab: Prefab | null = null;
+    @property(Prefab) pack3Prefab: Prefab | null = null;
+    @property spaceY = 0.2388 * U;
+    @property viewDepth = 4.208196 * U;
+    @property backTint = new Color(99, 100, 103, 255);
+    @property scrollDuration = 0.4;
+    @property enterFade = 0.6;
+    @property riseDuration = 0.7;
+    @property takeScale = 1.25;
+    @property takeDuration = 0.3;
+    @property takeLift = 0.15 * U;
+    @property({ tooltip: 'chu kỳ hoạ tiết belt (px ToppingLanes)' }) beltPeriod = 0.444 * U;
+    @property({ tooltip: 'scale lane so với ToppingLanes' }) laneScale = 0.7184;
+
+    private lanes: Unit[][] = [];
+    private shown: NDBlock[][] = [];
+    private pools = new Map<number, NDBlock[]>();
+    private concealed = false;
+    private iconOf: (id: string) => SpriteFrame | null = () => null;
+    private beltOffset: number[] = [];
+    private beltCur: number[] = [];
+    private beltBase: number[] = [];
+
+    get columns() { return this.laneRoots.length; }
+
+    onLoad() {
+        this.beltBase = this.belts.map(b => b.position.y);
+        this.beltOffset = this.belts.map(() => 0);
+        this.beltCur = this.belts.map(() => 0);
+        // Khối do Map Composer "Áp dụng" đặt sẵn trong scene: nhận làm view có sẵn (không instantiate lại lúc chạy).
+        // Mỗi lane giữ đúng thứ tự khối đã bake; init() dùng lại chúng trước, thiếu mới lấy pool / prefab.
+        const bt = this.backTint;
+        const near = (c: Color) => Math.abs(c.r - bt.r) < 3 && Math.abs(c.g - bt.g) < 3 && Math.abs(c.b - bt.b) < 3;
+        this.baked = this.laneRoots.map(r => r.children.filter(c => c.active || c.name.startsWith('Block')).map(c => {
+            // khối sau được bake với màu tối (backTint): đưa về màu gốc trước khi NDBlock ghi nhớ màu nền
+            for (const sp of c.getComponentsInChildren(Sprite)) if (near(sp.color)) sp.color = Color.WHITE;
+            return new NDBlock(c, NDLanes.sizeOf(c));
+        }));
+    }
+
+    private baked: NDBlock[][] = [];
+
+    /** Kích thước khối theo cấu trúc prefab: Body/Slot_i (pack) hoặc ô đơn. */
+    static sizeOf(n: Node): number {
+        const body = n.getChildByName('Body');
+        if (!body) return 1;
+        const k = body.children.filter(c => c.name.startsWith('Slot_')).length;
+        return Math.max(1, k);
+    }
+
+    /** Gom các ô liền nhau cùng pack id (>0) thành 1 khối (tối đa 3 ô / pack). */
+    static units(tiles: Tile[]): Unit[] {
+        const out: Unit[] = [];
+        for (let i = 0; i < tiles.length;) {
+            const t = tiles[i];
+            let n = 1;
+            if (t.pack > 0) while (i + n < tiles.length && tiles[i + n].pack === t.pack && n < 3) n++;
+            out.push(new Unit(tiles.slice(i, i + n).map(x => new Tile(x.topping, x.count, x.pack))));
+            i += n;
+        }
+        return out;
+    }
+
+    init(grid: Tile[][], iconOf: (id: string) => SpriteFrame | null) {
+        this.iconOf = iconOf;
+        for (const lane of this.shown) for (const c of lane) this.despawn(c);
+        this.shown = this.laneRoots.map(() => []);
+        this.lanes = this.laneRoots.map((_, i) => NDLanes.units(grid[i] ?? []));
+        // Level có nhiều cột hơn số lane: dồn khối thừa vào lane ngắn nhất.
+        for (let c = this.columns; c < grid.length; c++) for (const u of NDLanes.units(grid[c])) this.lanes[this.shortest()].push(u);
+        this.concealed = false;
+        for (let l = 0; l < this.columns; l++) this.sync(l, false);
+        // khối bake dư (level đổi mà chưa bake lại) cất vào pool
+        for (const pre of this.baked) while (pre.length) this.release(pre.pop()!);
+    }
+
+    private shortest(): number {
+        let best = 0;
+        for (let l = 1; l < this.lanes.length; l++) if (this.lanes[l].length < this.lanes[best].length) best = l;
+        return best;
+    }
+
+    conceal() {
+        this.concealed = true;
+        for (const lane of this.shown) for (const c of lane) c.node.active = false;
+    }
+
+    /** Lane trồi lên từ dưới (0.7 s InOutSine, belt cuộn theo). Trả về thời lượng. */
+    rise(): number {
+        this.concealed = false;
+        for (let l = 0; l < this.columns; l++) this.sync(l, false);
+        const dist = this.viewDepth + U;
+        for (let l = 0; l < this.columns; l++) {
+            this.scrollBelt(l, dist * this.laneScale, this.riseDuration);
+            for (const c of this.shown[l]) {
+                if (c.badge) c.badge.active = false;
+                const y = c.targetY;
+                this.place(c, y - dist);
+                this.moveTo(c, y, this.riseDuration);
+            }
+        }
+        this.scheduleOnce(() => { for (let l = 0; l < this.columns; l++) this.sync(l, false); }, this.riseDuration);
+        return this.riseDuration;
+    }
+
+    front(lane: number): Unit | null { return this.lanes[lane]?.[0] ?? null; }
+    frontCell(lane: number): NDBlock | null { return this.shown[lane]?.[0] ?? null; }
+    hasTiles() { return this.lanes.some(l => l.length > 0); }
+
+    slotOf(id: string): number {
+        for (let l = 0; l < this.columns; l++) { const u = this.front(l); if (u && !u.isPack && u.tiles[0].topping === id) return l; }
+        return -1;
+    }
+
+    /** LaneAt: chỉ khối front (đang hiện) có vùng chạm. */
+    laneAt(world: Vec3): number {
+        if (this.concealed) return -1;
+        for (let l = 0; l < this.columns; l++) {
+            const c = this.frontCell(l);
+            if (c && c.node.activeInHierarchy && c.contains(world)) return l;
+        }
+        return -1;
+    }
+
+    iconCenterWorld(lane: number, k = 0, out = new Vec3()): Vec3 {
+        const c = this.frontCell(lane);
+        return c ? c.iconCenter(k, out) : this.laneRoots[lane].getWorldPosition(out);
+    }
+    iconWorldScale(lane: number, k = 0): number { const c = this.frontCell(lane); return c ? c.iconWorldScale(k) : 1; }
+
+    /** Lấy hết khối front: ghost khay, lane cuộn lên. */
+    take(lane: number) {
+        const cell = this.frontCell(lane);
+        if (cell) cell.makeGhost(this.takeScale, this.takeLift, this.takeDuration);
+        this.lanes[lane].shift();
+        if (cell) { this.shown[lane].shift(); this.despawn(cell); }
+        this.sync(lane, true);
+    }
+
+    /** Lấy một phần ô đơn: giảm số, đổi chữ badge (không anim). */
+    consume(lane: number, use: number) {
+        const u = this.front(lane);
+        if (!u) return;
+        u.tiles[0].count -= use;
+        this.sync(lane, false);
+    }
+
+    private prefabFor(size: number): Prefab | null {
+        return size >= 3 ? (this.pack3Prefab ?? this.pack2Prefab) : size === 2 ? (this.pack2Prefab ?? this.cellPrefab) : this.cellPrefab;
+    }
+
+    /** Vị trí gốc từng khối của lane theo kích thước khối. */
+    private rowY(data: Unit[], views: NDBlock[]): number[] {
+        const ys: number[] = [];
+        let prevBottom = 0;
+        for (let r = 0; r < data.length; r++) {
+            const ext = this.extents(data[r].tiles.length, views[r]);
+            const y = r === 0 ? 0 : prevBottom - this.spaceY - ext.top;
+            if (r > 0 && y + ext.top < -this.viewDepth - 0.01) break;
+            ys.push(y);
+            prevBottom = y + ext.bottom;
+            if (r > 16) break;
+        }
+        return ys;
+    }
+
+    private ext = new Map<number, { top: number; bottom: number }>();
+    private extents(size: number, view?: NDBlock) {
+        if (view && view.size === size) return { top: view.top, bottom: view.bottom };
+        let e = this.ext.get(size);
+        if (!e) {
+            for (const pre of this.baked) for (const b of pre) if (b.size === size) { e = { top: b.top, bottom: b.bottom }; this.ext.set(size, e); return e; }
+            const b = this.make(size);
+            e = { top: b.top, bottom: b.bottom };
+            this.ext.set(size, e);
+            this.release(b);
+        }
+        return e;
+    }
+
+    /** Sync gốc: snap hoặc scroll (sau khi lấy hết khối). */
+    private sync(lane: number, scroll: boolean) {
+        const data = this.lanes[lane];
+        const views = this.shown[lane];
+        // khối đã hiện mà khác kích thước dữ liệu (không xảy ra khi chỉ shift) thì làm lại
+        for (let r = 0; r < views.length; r++) if (!data[r] || views[r].size !== data[r].tiles.length) { while (views.length > r) this.despawn(views.pop()!); break; }
+        const ys = this.rowY(data, views);
+        const n = Math.min(data.length, ys.length);
+        while (views.length > n) this.despawn(views.pop()!);
+        const had = views.length;
+        let delta = 0;
+        const last: number[] = [];
+        for (let r = 0; r < had; r++) { last[r] = views[r].targetY; delta = Math.max(delta, ys[r] - views[r].targetY); }
+        for (let r = 0; r < n; r++) {
+            const fresh = r >= had;
+            if (fresh) views[r] = this.spawn(lane, data[r].tiles.length);
+            const c = views[r];
+            const wasFront = !fresh && c.isFront;
+            const unit = data[r];
+            const front = r === 0;
+            const y = ys[r];
+            c.setIcons(unit.tiles.map(t => this.iconOf(t.topping)));
+            const cnt = unit.tiles[0].count;
+            c.setCount(cnt, !unit.isPack && front && cnt > 1 && !this.concealed);
+            c.node.active = !this.concealed;
+            const changed = !fresh && Math.abs(last[r] - y) > 1e-3;
+            c.targetY = y;
+            if (fresh) {
+                if (!scroll) this.place(c, y);
+                else {
+                    this.place(c, y - (delta > 0 ? delta : c.top - c.bottom + this.spaceY));
+                    this.moveTo(c, y, this.scrollDuration);
+                }
+            } else if (changed) {
+                if (!scroll) this.place(c, y); else this.moveTo(c, y, this.scrollDuration);
+            } else if (!c.moving && Math.abs(c.node.position.y - y) > 1e-3) this.place(c, y);
+            Tween.stopAllByTag(TAG_TINT, c.node);
+            const tint = front ? Color.WHITE : this.backTint;
+            c.setLook(front);
+            if (fresh && scroll) {
+                c.setTint(tint);
+                c.setAlpha(0);
+                tw(c.node, this.scrollDuration * this.enterFade, e => c.setAlpha(e), quadOut).tag(TAG_TINT).start();
+            } else if (front && !wasFront && scroll) {
+                c.setAlpha(1);
+                const from = this.backTint.clone();
+                c.setTint(from);
+                tw(c.node, this.scrollDuration, e => c.setTint(lerpColor(from, Color.WHITE, e)), sineInOut).tag(TAG_TINT).start();
+            } else {
+                c.setAlpha(1);
+                c.setTint(tint);
+            }
+        }
+        // khối front vẽ trên cùng (pack cao đè lên khối sau)
+        for (let r = views.length - 1; r >= 0; r--) views[r].node.setSiblingIndex(views.length - 1 - r);
+        if (scroll && delta > 0) this.scrollBelt(lane, delta * this.laneScale, this.scrollDuration);
+    }
+
+    private place(c: NDBlock, y: number) {
+        Tween.stopAllByTag(TAG_MOVE, c.node);
+        c.moving = false;
+        c.node.setPosition(0, y, 0);
+    }
+
+    private moveTo(c: NDBlock, y: number, dur: number) {
+        Tween.stopAllByTag(TAG_MOVE, c.node);
+        c.moving = true;
+        tween(c.node).to(dur, { position: new Vec3(0, y, 0) }, { easing: sineInOut }).call(() => { c.moving = false; }).tag(TAG_MOVE).start();
+    }
+
+    /** ScrollBelt gốc: đích cộng dồn theo bội chu kỳ, tween từ offset hiện tại. */
+    private scrollBelt(lane: number, dist: number, dur: number) {
+        const b = this.belts[lane];
+        if (!b) return;
+        const p = this.beltPeriod;
+        this.beltOffset[lane] += Math.max(1, Math.round(dist / p)) * p;
+        const from = this.beltCur[lane] ?? 0, to = this.beltOffset[lane];
+        kill(b);
+        tw(b, dur, e => {
+            const v = from + (to - from) * e;
+            this.beltCur[lane] = v;
+            b.setPosition(b.position.x, this.beltBase[lane] + (v % p), 0);
+        }, sineInOut).start();
+    }
+
+    private make(size: number): NDBlock {
+        const pool = this.pools.get(size);
+        if (pool && pool.length) return pool.pop()!;
+        const prefab = this.prefabFor(size);
+        const node = prefab ? instantiate(prefab) : new Node('Block');
+        return new NDBlock(node, size);
+    }
+
+    private release(b: NDBlock) {
+        kill(b.node);
+        b.node.removeFromParent();
+        b.node.active = false;
+        let pool = this.pools.get(b.size);
+        if (!pool) { pool = []; this.pools.set(b.size, pool); }
+        pool.push(b);
+    }
+
+    private spawn(lane: number, size: number): NDBlock {
+        const pre = this.baked[lane];
+        const at = pre ? pre.findIndex(x => x.size === size) : -1;
+        const b = at >= 0 ? pre.splice(at, 1)[0] : this.make(size);
+        b.node.setParent(this.laneRoots[lane]);
+        b.reset();
+        return b;
+    }
+
+    private despawn(c: NDBlock) { this.release(c); }
+}

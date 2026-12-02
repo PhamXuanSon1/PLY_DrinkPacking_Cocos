@@ -1,4 +1,4 @@
-import { _decorator, CCBoolean, CCFloat, CCObject, Color, Component, Enum, Graphics, Node, Sprite, view } from 'cc';
+import { _decorator, CCFloat, CCObject, Color, Component, Enum, Graphics, Node, Sprite, view } from 'cc';
 import { EDITOR } from 'cc/env';
 const { ccclass, property, executeInEditMode } = _decorator;
 
@@ -76,10 +76,10 @@ export class BirdFx extends Component {
     @property({ type: Enum(BirdDirection), tooltip: 'Hướng bay: trái -> phải, phải -> trái, hoặc ngẫu nhiên mỗi lượt' })
     direction = BirdDirection.LeftToRight;
 
-    @property({ type: CCBoolean, tooltip: 'Vẽ gizmo đường bay trong editor (không ảnh hưởng khi chơi)' })
+    @property({ tooltip: 'Vẽ gizmo đường bay trong editor (không ảnh hưởng khi chơi)' })
     showGizmo = true;
 
-    private gizmo: Graphics | null = null;
+    private gizmoGfx: Graphics | null = null;
 
     private sprite: Sprite | null = null;
     private baseScale = 1;
@@ -167,16 +167,16 @@ export class BirdFx extends Component {
 
     private clearGizmo(): void {
         const parent = this.node.parent;
-        const n = this.gizmo?.node ?? parent?.getChildByName(GIZMO_NAME);
+        const n = this.gizmoGfx?.node ?? parent?.getChildByName(GIZMO_NAME);
         if (n && n.isValid) n.destroy();
-        this.gizmo = null;
+        this.gizmoGfx = null;
     }
 
     /** Node Graphics tạm, anh em với Bird (cùng hệ toạ độ node cha), không lưu và không chọn được. */
     private ensureGizmo(): Graphics | null {
         const parent = this.node.parent;
         if (!parent) return null;
-        if (this.gizmo && this.gizmo.isValid && this.gizmo.node.parent === parent) return this.gizmo;
+        if (this.gizmoGfx && this.gizmoGfx.isValid && this.gizmoGfx.node.parent === parent) return this.gizmoGfx;
         let n = parent.getChildByName(GIZMO_NAME);
         if (!n) {
             n = new Node(GIZMO_NAME);
@@ -184,8 +184,8 @@ export class BirdFx extends Component {
             n.layer = this.node.layer;
             parent.addChild(n);
         }
-        this.gizmo = n.getComponent(Graphics) ?? n.addComponent(Graphics);
-        return this.gizmo;
+        this.gizmoGfx = n.getComponent(Graphics) ?? n.addComponent(Graphics);
+        return this.gizmoGfx;
     }
 
     private drawGizmo(): void {
