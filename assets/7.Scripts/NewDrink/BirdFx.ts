@@ -4,13 +4,17 @@ const { ccclass, property } = _decorator;
 const rand = (a: number, b: number): number => a + Math.random() * (b - a);
 
 /**
- * Chim bay ngang trời như game gốc (DemoAmbient: birdEvery 25-50 s, birdHeight 4.3-4.8, birdSpeed 1.2,
- * birdFlap 3, birdBob 0.12). Sprite là một con đại bàng sải cánh nhìn sang phải: vỗ cánh = ép dẹt theo
- * chiều dọc theo nhịp, kèm nhấp nhô và nghiêng nhẹ theo hướng nhấp nhô. Bay từ ngoài mép màn hình này
- * sang ngoài mép kia (tính theo bề ngang thật đang hiển thị nên đúng cả màn ngang).
+ * Chim bay ngang trời, đo lại từ video MuMu của game gốc (2 lượt bay, 59 fps):
+ * - Một sprite duy nhất (đại bàng sải cánh nhìn sang phải), không có animation clip.
+ * - Bay ngang đều 1.2 unit/s (đo 192 px/s trên màn 900 px), hướng ngẫu nhiên, bay sang trái thì lật sprite.
+ * - Vỗ cánh = ép dẹt theo chiều dọc quanh tâm, dạng sin, 1 lần/giây: cao 100% -> 76% -> 100%. Bề ngang không đổi.
+ * - Nhấp nhô dạng sin biên độ 0.12 unit, chu kỳ ~2.6 s, độc lập với nhịp vỗ (pha mỗi lượt khác nhau).
+ * - Không nghiêng (góc đo được ~0°).
+ * - Độ cao tâm 4.3-4.8 unit, mỗi lượt cách nhau 25-50 s (đo được 27-34 s).
+ * Bay từ ngoài mép màn hình này sang ngoài mép kia (tính theo bề ngang thật đang hiển thị nên đúng cả màn ngang).
  * Đơn vị là px của node cha (prefab Background: 1 unit Unity = 100 px). Chỉ chạy khi chơi.
  *
- * Đặt trên node Bird (Sprite). Node luôn bật, sprite chỉ hiện trong lúc bay.
+ * Đặt trên node Bird (Sprite, pivot ở tâm). Node luôn bật, sprite chỉ hiện trong lúc bay.
  */
 @ccclass('BirdFx')
 export class BirdFx extends Component {
@@ -26,26 +30,29 @@ export class BirdFx extends Component {
     @property({ type: CCFloat, tooltip: 'Khoảng nghỉ giữa hai lần bay: lớn nhất (giây, game gốc 50)' })
     everyMax = 50;
 
-    @property({ type: CCFloat, tooltip: 'Độ cao bay: thấp nhất (px, game gốc 4.3 unit)' })
+    @property({ type: CCFloat, tooltip: 'Độ cao tâm đường bay: thấp nhất (px, game gốc 4.3 unit)' })
     heightMin = 430;
 
-    @property({ type: CCFloat, tooltip: 'Độ cao bay: cao nhất (px, game gốc 4.8 unit)' })
+    @property({ type: CCFloat, tooltip: 'Độ cao tâm đường bay: cao nhất (px, game gốc 4.8 unit)' })
     heightMax = 480;
 
-    @property({ type: CCFloat, tooltip: 'Tốc độ bay (px/giây, game gốc 1.2 unit/s)' })
+    @property({ type: CCFloat, tooltip: 'Tốc độ bay (px/giây; MuMu đo được 1.2 unit/s)' })
     speed = 120;
 
-    @property({ type: CCFloat, tooltip: 'Số lần vỗ cánh mỗi giây (game gốc 3)' })
-    flap = 3;
+    @property({ type: CCFloat, tooltip: 'Số lần vỗ cánh mỗi giây (MuMu đo được 1.0)' })
+    flap = 1;
 
-    @property({ type: CCFloat, tooltip: 'Cánh khép lại còn bao nhiêu khi vỗ (1 = không vỗ)' })
-    flapSquash = 0.55;
+    @property({ type: CCFloat, tooltip: 'Chiều cao còn lại khi cánh khép nhất, so với lúc sải hết (MuMu đo được 0.76; 1 = không vỗ)' })
+    flapSquash = 0.76;
 
-    @property({ type: CCFloat, tooltip: 'Biên độ nhấp nhô (px, game gốc 0.12 unit)' })
+    @property({ type: CCFloat, tooltip: 'Biên độ nhấp nhô (px; MuMu đo được 0.12 unit)' })
     bob = 12;
 
-    @property({ type: CCFloat, tooltip: 'Góc nghiêng tối đa theo nhịp nhấp nhô (độ)' })
-    tilt = 6;
+    @property({ type: CCFloat, tooltip: 'Chu kỳ nhấp nhô (giây; MuMu đo được ~2.6 s, độc lập với nhịp vỗ)' })
+    bobPeriod = 2.6;
+
+    @property({ type: CCFloat, tooltip: 'Góc nghiêng tối đa theo nhịp nhấp nhô (độ). Game gốc không nghiêng: 0' })
+    tilt = 0;
 
     @property({ type: CCFloat, tooltip: 'Bay ra ngoài mép màn hình bao xa mới quay vòng (px)' })
     margin = 80;
@@ -58,6 +65,8 @@ export class BirdFx extends Component {
     private dir = 1;
     private y = 0;
     private endX = 0;
+    private flapPhase = 0;
+    private bobPhase = 0;
 
     start(): void {
         this.sprite = this.getComponent(Sprite);
@@ -73,16 +82,16 @@ export class BirdFx extends Component {
             return;
         }
         this.t += dt;
-        const p = this.node.position;
-        const x = p.x + this.speed * this.dir * dt;
-        const phase = this.t * this.flap * Math.PI * 2;
-        // nhấp nhô chậm hơn nhịp vỗ: bay lên khi vỗ, lượn xuống khi khép cánh
-        const bobWave = Math.sin(phase * 0.5);
-        this.node.setPosition(x, this.y + this.bob * bobWave, 0);
-        // vỗ cánh: ép dẹt theo chiều dọc
-        const wing = 1 - (1 - this.flapSquash) * (0.5 + 0.5 * Math.sin(phase));
+        const x = this.node.position.x + this.speed * this.dir * dt;
+        // nhấp nhô: sin chậm, độc lập với nhịp vỗ
+        const bobAngle = (this.t / Math.max(0.01, this.bobPeriod)) * Math.PI * 2 + this.bobPhase;
+        this.node.setPosition(x, this.y + this.bob * Math.sin(bobAngle), 0);
+        // vỗ cánh: ép dẹt theo chiều dọc quanh tâm, dạng sin giữa 1 và flapSquash
+        const flapAngle = this.t * this.flap * Math.PI * 2 + this.flapPhase;
+        const wing = 1 - (1 - this.flapSquash) * (0.5 - 0.5 * Math.cos(flapAngle));
         this.node.setScale(this.baseScale * this.dir, this.baseScale * wing, 1);
-        this.node.angle = this.tilt * Math.cos(phase * 0.5) * this.dir;
+        // nghiêng theo hướng đang lên / xuống (tắt khi tilt = 0, như game gốc)
+        this.node.angle = this.tilt * Math.cos(bobAngle) * this.dir;
         if ((this.dir > 0 && x > this.endX) || (this.dir < 0 && x < this.endX)) this.land();
     }
 
@@ -92,8 +101,11 @@ export class BirdFx extends Component {
         this.y = rand(this.heightMin, this.heightMax);
         this.endX = half * this.dir;
         this.t = 0;
-        this.node.setPosition(-half * this.dir, this.y, 0);
+        this.flapPhase = rand(0, Math.PI * 2);
+        this.bobPhase = rand(0, Math.PI * 2);
+        this.node.setPosition(-half * this.dir, this.y + this.bob * Math.sin(this.bobPhase), 0);
         this.node.setScale(this.baseScale * this.dir, this.baseScale, 1);
+        this.node.angle = 0;
         if (this.sprite) this.sprite.enabled = true;
         this.flying = true;
     }
