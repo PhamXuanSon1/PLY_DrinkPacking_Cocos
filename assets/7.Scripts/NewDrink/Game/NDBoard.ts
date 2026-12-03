@@ -15,6 +15,8 @@ const { ccclass, property } = _decorator;
 
 interface Target { s: number; j: number; }
 
+export const ND_BOARD_ACTION_EVENT = 'nd-board-action';
+
 /**
  * DemoBoard (port DrinkBoard, chế độ lane): chạm khối đầu lane -> topping bay vào mọi ly cần nó, dư vào khay;
  * ly đủ -> giao khách / đỗ quầy, trạm nhận ly kế tiếp từ băng chuyền.
@@ -108,6 +110,29 @@ export class NDBoard extends Component {
 
     toppingAt(world: Vec3) { return this.lanes!.laneAt(world); }
 
+    getHintTile(drinkId: string | undefined): { lane: number; tile: number } | null {
+        const lanes = this.lanes;
+        if (!lanes) return null;
+        const station = this.states.find(state => state.open && state.drink?.id === drinkId);
+        const recipe = station?.drink?.toppings ?? [];
+        let best: { lane: number; tile: number } | null = null;
+        let bestRank = recipe.length;
+        for (let lane = 0; lane < lanes.columns; lane++) {
+            const unit = lanes.front(lane);
+            if (!unit || !lanes.frontCell(lane)?.node.activeInHierarchy ||
+                (this.tapFilter && !this.tapFilter(lane)) || !this.canTake(unit)) continue;
+            best ??= { lane, tile: 0 };
+            for (let tile = 0; tile < unit.tiles.length; tile++) {
+                const rank = recipe.findIndex((id, i) => id === unit.tiles[tile].topping && !station?.reserved[i]);
+                if (rank < 0 || rank >= bestRank) continue;
+                best = { lane, tile };
+                bestRank = rank;
+                if (rank === 0) return best;
+            }
+        }
+        return best;
+    }
+
     tapOther(world: Vec3) {
         const cup = this.conveyor!.indexAt(world);
         if (cup >= 0) this.showRecipe(cup); else this.hideRecipe();
@@ -124,6 +149,7 @@ export class NDBoard extends Component {
         cv.bounce(cup);
         sfx(FxType.Click);
         this.recipeBubble?.show(target, drink.toppings.map(id => this.icon(id)));
+        this.node.emit(ND_BOARD_ACTION_EVENT);
     }
 
     /** PackReady: tổng phần không có ly nhận ≤ chỗ trống khay. */
@@ -178,6 +204,7 @@ export class NDBoard extends Component {
         sfx(FxType.TapTopping);
         this.refreshBoard();
         this.onTapped(lane);
+        this.node.emit(ND_BOARD_ACTION_EVENT);
     }
 
     private tapLane(lane: number) {
@@ -205,6 +232,7 @@ export class NDBoard extends Component {
         sfx(FxType.TapTopping);
         this.refreshBoard();
         this.onTapped(lane);
+        this.node.emit(ND_BOARD_ACTION_EVENT);
     }
 
     private fill(station: number, id: string, order: number, j: number, from: Vec3, scale: number) {

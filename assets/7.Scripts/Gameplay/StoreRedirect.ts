@@ -1,28 +1,34 @@
 import { _decorator, Component, game, Node } from 'cc';
 import { ui } from '../Manager/UI';
 import { gc } from '../Tool/GameController';
-import { LEVEL_LOSE_EVENT, LEVEL_START_EVENT, LEVEL_WIN_EVENT } from './GameEvents';
+import { NDGame } from '../NewDrink/Game/NDGame';
+import { INGREDIENT_TAP_EVENT, LEVEL_LOSE_EVENT, LEVEL_START_EVENT, LEVEL_WIN_EVENT } from './GameEvents';
 const { ccclass, property } = _decorator;
 
 /**
- * Tự đưa người chơi ra store trong màn chơi (sau tutorial), khi một trong các điều kiện xảy ra:
- * - Click đủ `clickLimit` lần.
- * - Click bất kỳ sau `timeLimit` giây kể từ lúc vào màn.
- * - Thua (sau `loseDelay` giây để kịp nghe sound thua).
+ * Luật ra store trong màn chơi:
+ * - Click khối nguyên liệu đủ `clickLimit` lần, hoặc hết `timeLimit` giây (khi bật `useTimeLimit`):
+ *   khoá bàn chơi (khối không bay, ly băng chuyền không phản hồi), rồi lần click tiếp theo ở BẤT KỲ ĐÂU mới ra store.
+ *   Khối ở lần click thứ `clickLimit` vẫn bay bình thường.
+ * - Thua: ra store sau `loseDelay` giây (để kịp nghe sound thua).
  * Sau khi đã ra store, mọi click tiếp theo đều mở lại store. Thắng thì tắt luật này (WinPopup tự lo CTA).
  *
- * Đếm click bằng sự kiện DOM trên canvas nên tính cả click vào cốc lẫn chỗ trống,
- * và lần mở store nằm trong thao tác của người chơi (không bị chặn popup).
+ * Chỉ đếm click khối nguyên liệu bấm được (INGREDIENT_TAP_EVENT do NDGame phát lúc thả tay);
+ * khối bị chặn, chỗ trống, ly không tính.
+ * Store mở trong listener `pointerup` của canvas nên nằm trong thao tác người chơi (không bị chặn popup).
  */
 @ccclass('StoreRedirect')
 export class StoreRedirect extends Component {
-    @property({ type: Node, tooltip: 'Node phát sự kiện màn chơi (GameEvents). Để trống = chính node này' })
+    @property({ type: Node, tooltip: 'Node phát sự kiện màn chơi (GameEvents). Để trống = tự tìm node có NDGame trong scene' })
     eventSource: Node | null = null;
 
-    @property({ tooltip: 'Số click trong màn chơi thì ra store (0 = tắt)' })
+    @property({ tooltip: 'Click khối nguyên liệu đủ số lần này thì khoá bàn chơi, click tiếp ở đâu cũng ra store (0 = tắt)' })
     clickLimit = 25;
 
-    @property({ tooltip: 'Sau bao nhiêu giây trong màn chơi thì click tiếp theo ra store (0 = tắt)' })
+    @property({ tooltip: 'Bật luật thời gian: hết `timeLimit` giây thì khoá bàn chơi, click tiếp ở đâu cũng ra store' })
+    useTimeLimit = true;
+
+    @property({ tooltip: 'Sau bao nhiêu giây trong màn chơi thì khoá bàn chơi, click tiếp ở đâu cũng ra store', visible(this: StoreRedirect) { return this.useTimeLimit; } })
     timeLimit = 20;
 
     @property({ tooltip: 'Thua thì ra store' })
@@ -31,41 +37,56 @@ export class StoreRedirect extends Component {
     @property({ tooltip: 'Chờ bao nhiêu giây sau khi thua rồi mới ra store' })
     loseDelay = 1;
 
-    /** Đang trong màn chơi: bắt đầu từ LEVEL_START, dừng khi thắng. */
+    /** Đang trong màn chơi: bắt đầu từ LEVEL_START, dừng khi thắng / thua / đã khoá. */
     private playing = false;
     private clicks = 0;
-    private timeUp = false;
+    /** Đã đủ điều kiện: bàn chơi bị khoá, click tiếp theo ở bất kỳ đâu sẽ mở store. */
+    private armed = false;
     /** Đã ra store ít nhất một lần: từ đó mọi click đều mở store. */
     private redirected = false;
+    /** Node đang nghe sự kiện (giữ lại để off đúng node ở onDisable). */
+    private source: Node | null = null;
+    private armTimer: ReturnType<typeof setTimeout> | null = null;
 
     // Gắn listener ở onEnable chứ không ở onLoad: onLoad vẫn chạy khi component bị bỏ tick,
     // nên tắt component trong Inspector phải tắt được toàn bộ luật ra store.
     onEnable(): void {
-        const node = this.eventSource ?? this.node;
+        const node = this.resolveSource();
+        this.source = node;
         node.on(LEVEL_START_EVENT, this.onLevelStart, this);
         node.on(LEVEL_WIN_EVENT, this.onWin, this);
         node.on(LEVEL_LOSE_EVENT, this.onLose, this);
-        game.canvas?.addEventListener('pointerup', this.onClick);
+        node.on(INGREDIENT_TAP_EVENT, this.onIngredientTap, this);
+        game.canvas?.addEventListener('pointerup', this.onAnyClick);
     }
 
     onDisable(): void {
         this.playing = false;
         this.unscheduleAllCallbacks();
-        const node = this.eventSource ?? this.node;
-        if (node.isValid) {
+        if (this.armTimer !== null) { clearTimeout(this.armTimer); this.armTimer = null; }
+        const node = this.source;
+        if (node && node.isValid) {
             node.off(LEVEL_START_EVENT, this.onLevelStart, this);
             node.off(LEVEL_WIN_EVENT, this.onWin, this);
             node.off(LEVEL_LOSE_EVENT, this.onLose, this);
+            node.off(INGREDIENT_TAP_EVENT, this.onIngredientTap, this);
         }
-        game.canvas?.removeEventListener('pointerup', this.onClick);
+        this.source = null;
+        game.canvas?.removeEventListener('pointerup', this.onAnyClick);
+    }
+
+    /** eventSource trống thì tìm NDGame trong scene: NDGame phát sự kiện trên node của nó, không phải node này. */
+    private resolveSource(): Node {
+        if (this.eventSource) return this.eventSource;
+        const nd = this.node.scene?.getComponentInChildren(NDGame);
+        return nd ? nd.node : this.node;
     }
 
     private onLevelStart(): void {
         this.playing = true;
         this.clicks = 0;
-        this.timeUp = false;
         this.unscheduleAllCallbacks();
-        if (this.timeLimit > 0) this.scheduleOnce(() => (this.timeUp = true), this.timeLimit);
+        if (this.useTimeLimit && this.timeLimit > 0) this.scheduleOnce(() => this.arm(), this.timeLimit);
     }
 
     private onWin(): void {
@@ -80,17 +101,35 @@ export class StoreRedirect extends Component {
         this.scheduleOnce(() => this.redirect(), this.loseDelay);
     }
 
-    /** Arrow function để add / remove listener DOM giữ đúng `this`. */
-    private onClick = (): void => {
-        if (this.redirected) return this.redirect();
+    private onIngredientTap(): void {
         if (!this.playing) return;
         this.clicks++;
-        if (this.timeUp || (this.clickLimit > 0 && this.clicks >= this.clickLimit)) this.redirect();
+        if (this.clickLimit > 0 && this.clicks >= this.clickLimit) this.arm();
+    }
+
+    /** Khoá bàn chơi; click tiếp theo ở bất kỳ đâu sẽ mở store. */
+    private arm(): void {
+        if (!this.playing) return;
+        this.playing = false;
+        this.unscheduleAllCallbacks();
+        const nd = this.source?.getComponent(NDGame);
+        if (nd) nd.inputLocked = true;
+        // Bật ở lượt sau: arm() có thể chạy ngay trong lần thả tay của click thứ `clickLimit`,
+        // không để chính `pointerup` của lần click đó mở store luôn.
+        this.armTimer = setTimeout(() => { this.armTimer = null; this.armed = true; }, 0);
+    }
+
+    /** Arrow function để add / remove listener DOM giữ đúng `this`. */
+    private onAnyClick = (): void => {
+        if (this.armed || this.redirected) this.redirect();
     };
 
     private redirect(): void {
         this.playing = false;
+        this.armed = false;
         this.redirected = true;
+        // Dừng game trước khi mở store: NDGame khoá thao tác, kể cả khi bấm Cancel ở hộp confirm của preview.
+        gc?.stopGame();
         if (ui) ui.openStore();
         else gc?.redirectToStore();
     }

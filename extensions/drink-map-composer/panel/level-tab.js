@@ -16,6 +16,8 @@ const PACK_COLORS = ['#4aa3ff', '#ff9f43', '#7ed49b', '#d58cff', '#ff6b81', '#f0
 
 module.exports = function createLevelTab(api) {
     const { el, req, status, confirmBox, root } = api;
+    /** uuid[] khách random của map (null / rỗng = chưa chọn: cho chọn mọi khách) */
+    const poolOf = () => (api.pool && api.pool()) || [];
     let cat = null; // { toppings, drinks, levelsDir }
     const S = {
         draft: { data: emptyLevel(), url: null, uuid: null, name: '' },
@@ -145,7 +147,10 @@ module.exports = function createLevelTab(api) {
     }
 
     function pickLook(anchor, cur, onPick) {
-        openPicker(anchor, 'Chọn khách', looks().map(c => ({ node: portrait(c, 46), label: shortName(c.name), title: c.name + (c.angry ? '' : ' (không có mặt giận riêng → tint đỏ khi giận)'), value: c.name, on: c.name === cur })),
+        // chỉ cho chọn khách nằm trong danh sách khách random của map (tab Khách & đơn)
+        const pool = poolOf();
+        const list = pool.length ? looks().filter(c => pool.includes(c.uuid)) : looks();
+        openPicker(anchor, pool.length ? 'Chọn khách (trong danh sách random)' : 'Chọn khách', list.map(c => ({ node: portrait(c, 46), label: shortName(c.name), title: c.name + (c.angry ? '' : ' (không có mặt giận riêng → tint đỏ khi giận)'), value: c.name, on: c.name === cur })),
             onPick, [{ text: '🎲 Ngẫu nhiên', value: '' }]);
     }
 
@@ -442,8 +447,9 @@ module.exports = function createLevelTab(api) {
                 e.stopPropagation();
                 pickLook(e.currentTarget, g.look, v => editGuests(`Khách ${i + 1}: ${v ? shortName(v) : 'ngẫu nhiên'}`, D => { D.guests[i].look = v; }));
             };
-            const sub = c ? [c.gender === 1 ? '♂ nam' : c.gender === 2 ? '♀ nữ' : '', c.angry ? '' : 'không có mặt giận → tint đỏ'].filter(Boolean).join(' · ')
-                : (i < 2 ? 'prefab mặc định của chỗ đứng' : 'random khi chơi');
+            const pool = poolOf();
+            const sub = c ? [pool.length && !pool.includes(c.uuid) ? '⚠ ngoài danh sách random' : '', c.gender === 1 ? '♂ nam' : c.gender === 2 ? '♀ nữ' : '', c.angry ? '' : 'không có mặt giận → tint đỏ'].filter(Boolean).join(' · ')
+                : 'random trong danh sách khách (tab Khách & đơn)';
             const right = el('div', { class: 'g-right' },
                 el('button', { class: 'g-portrait-btn', title: 'Đổi khách', onclick: choose }, portrait(c, 84)),
                 el('div', { class: 'g-look' },
@@ -804,6 +810,7 @@ module.exports = function createLevelTab(api) {
             return;
         }
         cat = r.catalog;
+        if (api.onCatalog) api.onCatalog();
         const saved = recall();
         if (saved) {
             if (saved.draft && saved.draft.data) S.draft = Object.assign({ url: null, uuid: null, name: '' }, saved.draft);
@@ -818,6 +825,8 @@ module.exports = function createLevelTab(api) {
 
     return {
         init,
+        portrait,
+        customers: looks,
         mount(container) {
             host = container;
             render();

@@ -617,6 +617,23 @@ async function swap(L, s, cur, asset, name, boardUuid, log, prof, cache) {
 
 const safeName = n => String(n || '').trim().replace(/[\\/:*?"<>|]+/g, '_').replace(/\s+/g, '_');
 
+/** Node có NDCustomers (danh sách khách random) trong cây Board: { uuid, index, pool[] } | null. */
+async function customerPoolOf(bt) {
+    let hit = null;
+    (function walk(n) {
+        if (hit) return;
+        if ((n.components || []).some(c => c.type === 'NDCustomers')) hit = n;
+        (n.children || []).forEach(walk);
+    })(bt);
+    if (!hit) return null;
+    const d = await dump(hit.uuid);
+    const index = (d.__comps__ || []).findIndex(c => c.type === 'NDCustomers');
+    if (index < 0) return null;
+    const f = d.__comps__[index].value.prefabs;
+    const pool = ((f && f.value) || []).map(e => (e && e.value && e.value.uuid) || '').filter(Boolean);
+    return { uuid: hit.uuid, index, pool };
+}
+
 async function refreshNear(url) {
     // refresh thư mục gần nhất đã có trước khi ghi (thư mục mới tạo cũng được nhập)
     let u = url;
@@ -637,7 +654,8 @@ exports.methods = {
             const prefabs = await scanPrefabs(L);
             // default = tên prefab (hoặc đường dẫn trong prefabRoot): chuyển thư mục vẫn tìm được
             const defs = slotDefaults(L, prefabs);
-            const slots = L.slots.map(s => ({ ...s, label: slotLabel(L, s), defaultUuid: (defs[s.id] && defs[s.id].uuid) || null }));
+            // slot hidden (khách, bong bóng đơn): không còn chọn trên map, scene / Bake level lo
+            const slots = L.slots.filter(s => !s.hidden).map(s => ({ ...s, label: slotLabel(L, s), defaultUuid: (defs[s.id] && defs[s.id].uuid) || null }));
             const themes = [...new Set(prefabs.filter(p => p.kind).map(p => p.theme))].sort((a, b) =>
                 a === L.defaultTheme ? -1 : b === L.defaultTheme ? 1 : a.localeCompare(b));
             return { ok: true, catalog: { prefabRoot: L.prefabRoot, mapsDir: L.mapsDir, kinds: L.kinds, groups: L.groups, tabs: L.tabs || null, defaultTheme: L.defaultTheme, slots, prefabs, themes } };
@@ -662,7 +680,8 @@ exports.methods = {
                 if (!cur) noAnchor.push(s.id);
                 slots[s.id] = cur && cur.node ? { asset: cur.asset, node: cur.node.name, dup: cur.dup } : null;
             }
-            return { ok: true, board: true, canBuild: true, slots, noAnchor };
+            const cp = await customerPoolOf(bt);
+            return { ok: true, board: true, canBuild: true, slots, noAnchor, pool: cp ? cp.pool : null };
         } catch (e) {
             return { ok: false, error: e.message };
         }
@@ -775,6 +794,17 @@ exports.methods = {
                 changed++;
             }
             await reorder(L, boardUuid);
+            // khách random của map -> NDCustomers.prefabs (chỉ khi map có danh sách)
+            if (Array.isArray(opts.pool)) {
+                const cp = await customerPoolOf(await tree(boardUuid));
+                if (!cp) log.push('⚠ Khách random: không thấy component NDCustomers trong Board, bỏ qua');
+                else if (!opts.pool.length) log.push('⚠ Khách random: map chưa chọn khách nào, giữ nguyên danh sách trong scene');
+                else if (cp.pool.join() !== opts.pool.join() || opts.force) {
+                    await setProp(cp.uuid, `__comps__.${cp.index}.prefabs`, 'cc.Prefab', opts.pool.map(u => ({ type: 'cc.Prefab', value: { uuid: u } })));
+                    log.push(`Khách random: ${opts.pool.length} khách`);
+                    changed++;
+                }
+            }
             // không đổi gì thì bỏ bước Undo rỗng
             await closeUndo(changed > 0);
             if (!changed) log.push('Scene đã đúng như lựa chọn, không có gì để đổi.');
@@ -830,7 +860,7 @@ exports.methods = {
                 else missing.push(`${id}: ${v.url || v.uuid}`);
             }
             // slot chưa có trong file (layout mới thêm, vd ServeCounter thay Counter + ServeSlots): lấy prefab mặc định
-            const absent = L.slots.filter(s => !(s.id in (data.slots || {})));
+            const absent = L.slots.filter(s => !s.hidden && !(s.id in (data.slots || {})));
             const migrated = [];
             if (absent.length) {
                 const defs = slotDefaults(L, await scanPrefabs(L));
@@ -840,14 +870,23 @@ exports.methods = {
                     migrated.push(s.id);
                 }
             }
-            return { ok: true, map: { name: data.name || file.replace(/\.json$/, ''), theme: data.theme || '', selection }, missing, migrated };
+            let pool = null;
+            if (Array.isArray(data.customerPool)) {
+                pool = [];
+                for (const v of data.customerPool) {
+                    const info = v && ((v.uuid && (await assetInfo(v.uuid))) || (v.url && (await assetInfo(v.url))));
+                    if (info) pool.push(info.uuid);
+                    else missing.push(`Khách random: ${(v && (v.url || v.uuid)) || '?'}`);
+                }
+            }
+            return { ok: true, map: { name: data.name || file.replace(/\.json$/, ''), theme: data.theme || '', selection, pool }, missing, migrated };
         } catch (e) {
             return { ok: false, error: e.message };
         }
     },
 
     /** file (tuỳ chọn): ghi đè đúng file map đang sửa thay vì đặt tên file theo tên map. */
-    async saveMap(name, selection, theme, file) {
+    async saveMap(name, selection, theme, file, pool) {
         try {
             const L = readLayout();
             file = file ? path.basename(String(file)).replace(/\.json$/i, '') : safeName(name);
@@ -859,11 +898,19 @@ exports.methods = {
                 const info = u && (await assetInfo(u));
                 slots[s.id] = info ? { url: info.url, uuid: info.uuid } : null;
             }
+            const out = { name: String(name).trim(), theme: theme || '', slots };
+            if (Array.isArray(pool)) {
+                out.customerPool = [];
+                for (const u of pool) {
+                    const info = u && (await assetInfo(u));
+                    if (info) out.customerPool.push({ url: info.url, uuid: info.uuid });
+                }
+            }
             const url = `${L.mapsDir}/${file}.json`;
             const refresh = await refreshNear(L.mapsDir);
             fs.mkdirSync(urlToFs(L.mapsDir), { recursive: true });
             const existed = fs.existsSync(urlToFs(url));
-            fs.writeFileSync(urlToFs(url), JSON.stringify({ name: String(name).trim(), theme: theme || '', slots }, null, 2) + '\n', 'utf8');
+            fs.writeFileSync(urlToFs(url), JSON.stringify(out, null, 2) + '\n', 'utf8');
             await req('asset-db', 'refresh-asset', existed ? url : refresh);
             return { ok: true, file: file + '.json', url, existed };
         } catch (e) {
@@ -926,7 +973,11 @@ exports.methods = {
             for (const [id, p] of Object.entries(defs)) if (p) defaults[id] = { uuid: p.uuid, name: p.name };
             const looks = {};
             for (const p of await scanPrefabs(L)) if (p.kind === 'Customer') looks[p.name] = { uuid: p.uuid, name: p.name };
-            const p = await level.plan({ L, cat, board, sceneInfo, defaults, looks }, data, opts);
+            // danh sách khách random đang có trong scene (NDCustomers.prefabs): bake chọn từ đây cho đơn không chỉ định khách
+            const cp = await customerPoolOf(board);
+            const byUuid = new Map(Object.values(looks).map(x => [x.uuid, x]));
+            const pool = cp ? cp.pool.map(u => byUuid.get(u)).filter(Boolean) : [];
+            const p = await level.plan({ L, cat, board, sceneInfo, defaults, looks, pool }, data, opts);
             const runner = level.makeRunner(!!opts.dryRun);
             const counts = {};
             const rows = [];

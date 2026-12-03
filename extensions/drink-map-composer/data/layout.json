@@ -3,7 +3,9 @@
   "mapsDir": "db://assets/9.Levels/NewDrink/Maps",
   "defaultTheme": "Mongolia",
   "themeAlias": {
-    "mgo": "Mongolia"
+    "mgo": "Mongolia",
+    "Mongo": "Mongolia",
+    "fra": "France"
   },
   "board": {
     "name": "Board",
@@ -143,6 +145,7 @@
     },
     {
       "id": "Customer_Right",
+      "hidden": true,
       "label": "Khách phải (đầu hàng)",
       "group": "Customers",
       "kind": "Customer",
@@ -151,6 +154,7 @@
     },
     {
       "id": "Customer_Left",
+      "hidden": true,
       "label": "Khách trái",
       "group": "Customers",
       "kind": "Customer",
@@ -159,6 +163,7 @@
     },
     {
       "id": "Customer_Wait1",
+      "hidden": true,
       "label": "Khách chờ 1",
       "group": "Customers",
       "kind": "Customer",
@@ -169,6 +174,7 @@
     },
     {
       "id": "Customer_Wait2",
+      "hidden": true,
       "label": "Khách chờ 2",
       "group": "Customers",
       "kind": "Customer",
@@ -179,6 +185,7 @@
     },
     {
       "id": "OrderPanel_Right",
+      "hidden": true,
       "label": "Đơn khách phải",
       "group": "Orders",
       "kind": "OrderPanel",
@@ -189,6 +196,7 @@
     },
     {
       "id": "OrderPanel_Left",
+      "hidden": true,
       "label": "Đơn khách trái",
       "group": "Orders",
       "kind": "OrderPanel",

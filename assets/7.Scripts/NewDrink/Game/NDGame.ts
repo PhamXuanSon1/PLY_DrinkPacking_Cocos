@@ -2,11 +2,17 @@ import { _decorator, Camera, Component, EventTouch, Input, input, JsonAsset, Nod
 import { buildLevel, DrinkBookJson, DrinkLevel, LevelJson } from './NDData';
 import { NDConfig } from './NDConfig';
 import { NDBoard } from './NDBoard';
+import { NDConveyor } from './NDConveyor';
+import { NDLanes } from './NDLanes';
+import { NDMixStations } from './NDMixStations';
 import { NDServe } from './NDServe';
+import { NDServeQueue } from './NDServeQueue';
+import { NDTray } from './NDTray';
 import { NDCustomers } from './NDCustomers';
 import { Space } from './NDKit';
-import { LEVEL_LOSE_EVENT, LEVEL_START_EVENT, LEVEL_WIN_EVENT } from '../../Gameplay/GameEvents';
+import { INGREDIENT_TAP_EVENT, LEVEL_LOSE_EVENT, LEVEL_START_EVENT, LEVEL_WIN_EVENT } from '../../Gameplay/GameEvents';
 import { ui } from '../../Manager/UI';
+import { gc } from '../../Tool/GameController';
 const { ccclass, property } = _decorator;
 
 /**
@@ -51,10 +57,13 @@ export class NDGame extends Component {
     }
 
     start() {
-        Space.board = this.boardSpace ?? (this.board ? this.board.node : null);
+        const { board, serve } = this;
+        Space.board = this.boardSpace ?? board?.node ?? null;
         const lvl = this.makeLevel();
         if (!lvl) { console.warn('[NDGame] chưa có dữ liệu level'); return; }
-        const board = this.board!, serve = this.serve!, cust = this.customers!;
+        if (!board || !serve) { console.error('[NDGame] Thiếu NDBoard hoặc NDServe trên Game'); return; }
+        const cust = this.resolveBoardLinks(board, serve);
+        if (!cust) return;
         board.checkMoves = () => this.checkMoves();
         board.leftEdge = () => this.edgeX(0);
         serve.checkMoves = () => this.checkMoves();
@@ -71,6 +80,34 @@ export class NDGame extends Component {
         input.on(Input.EventType.TOUCH_END, this.onUp, this);
         input.on(Input.EventType.TOUCH_CANCEL, this.onUp, this);
         this.node.emit(LEVEL_START_EVENT);
+    }
+
+    private resolveBoardLinks(board: NDBoard, serve: NDServe): NDCustomers | null {
+        // Cocos có thể làm rơi liên kết từ Game tới prefab con khi lưu scene.
+        const root = this.boardSpace ?? board.node.parent ?? board.node;
+        const customers = this.customers ?? board.customers ?? serve.customers ?? root.getComponentInChildren(NDCustomers);
+        this.customers ??= customers;
+        board.customers ??= customers;
+        serve.customers ??= customers;
+        board.lanes ??= root.getComponentInChildren(NDLanes);
+        board.tray ??= root.getComponentInChildren(NDTray);
+        board.conveyor ??= root.getComponentInChildren(NDConveyor);
+        board.mix ??= root.getComponentInChildren(NDMixStations);
+        serve.queue ??= root.getComponentInChildren(NDServeQueue);
+
+        const missing = Object.entries({
+            NDCustomers: customers,
+            NDLanes: board.lanes,
+            NDTray: board.tray,
+            NDConveyor: board.conveyor,
+            NDMixStations: board.mix,
+            NDServeQueue: serve.queue,
+        }).filter(([, component]) => !component).map(([name]) => name);
+        if (missing.length) {
+            console.error('[NDGame] Thiếu component trong ' + root.name + ': ' + missing.join(', '));
+            return null;
+        }
+        return customers;
     }
 
     onDestroy() {
@@ -93,8 +130,13 @@ export class NDGame extends Component {
         return this.camera.screenToWorld(new Vec3(loc.x, loc.y, 0), this.tmp);
     }
 
+    /** Khoá thao tác bàn chơi từ ngoài (StoreRedirect khi đủ số click / hết giờ). */
+    inputLocked = false;
+    /** Khoá mọi thao tác trên bàn chơi (khối nguyên liệu, ly băng chuyền...): đã ra store (gc.stopGame) hoặc bị khoá từ ngoài. */
+    private get locked(): boolean { return this.inputLocked || !!gc?.stopped; }
+
     private onDown(e: EventTouch) {
-        if (this.ended || this.pressed >= 0 || !this.board || !this.board.ready) return;
+        if (this.locked || this.ended || this.pressed >= 0 || !this.board || !this.board.ready) return;
         const w = this.world(e);
         const lane = this.board.toppingAt(w);
         if (lane >= 0) {
@@ -107,8 +149,11 @@ export class NDGame extends Component {
         const lane = this.pressed;
         this.pressed = -1;
         this.board!.release(lane);
-        if (this.ended) return;
+        if (this.ended || this.locked) return;
         this.board!.tapTopping(lane);
+        // Đếm click khối (chỉ khối bấm được, khối bị chặn không tính). Phát sau tapTopping để khối vừa bấm vẫn bay,
+        // và phát ngay trong lúc thả tay để lần mở store nằm trong thao tác người chơi (không bị chặn popup).
+        this.node.emit(INGREDIENT_TAP_EVENT);
     }
 
     checkMoves() {

@@ -396,6 +396,22 @@ async function plan(ctx, data, opts) {
     if (!area) notes.push(`⚠ Không thấy ${cfg.customerArea} trong Board: bỏ qua khách.`);
     else {
         const n = lvl.customers.length;
+        // Đơn level để trống khách: chọn trong danh sách khách random của map (NDCustomers.prefabs trong scene).
+        // Xáo theo hash dữ liệu level để xem trước và bake thật ra cùng kết quả; không trùng khách giữa các chỗ.
+        const pool = (ctx.pool || []).slice();
+        let seed = 0;
+        for (const ch of JSON.stringify(lvl.customers) + (lvl.number || '')) seed = (seed * 31 + ch.charCodeAt(0)) >>> 0;
+        for (let k = pool.length - 1; k > 0; k--) {
+            seed = (seed * 1103515245 + 12345) >>> 0;
+            const j = seed % (k + 1);
+            [pool[k], pool[j]] = [pool[j], pool[k]];
+        }
+        const poolNames = new Set(pool.map(p => p.name));
+        const taken = new Set();
+        for (let i = 0; i < Math.min(n, cfg.spots.length); i++) {
+            const lk = (lvl.looks || [])[i];
+            if (lk) taken.add(lk);
+        }
         for (let i = 0; i < cfg.spots.length; i++) {
             const s = L.slots.find(x => x.id === cfg.spots[i]);
             if (!s) continue;
@@ -408,9 +424,22 @@ async function plan(ctx, data, opts) {
             const kids = [];
             for (const c of spot.children || []) if (!/^__/.test(c.name) && prefabAssetOf(await dumpOf(c.uuid), c.uuid)) kids.push(c);
             if (i < n) {
-                const want = (lvl.looks || [])[i] && ctx.looks ? ctx.looks[lvl.looks[i]] : null;
+                let want = (lvl.looks || [])[i] && ctx.looks ? ctx.looks[lvl.looks[i]] : null;
+                let why = 'level chọn';
+                if (!want && pool.length) {
+                    // khách đang đứng có trong danh sách random (và chưa ai dùng) thì giữ
+                    const keep = kids.find(c => poolNames.has(c.name) && !taken.has(c.name));
+                    if (keep) {
+                        taken.add(keep.name);
+                        for (const c of kids) if (c !== keep) ops.push({ op: 'remove', uuid: c.uuid, what: `${s.label || s.id}: bỏ ${c.name} (node thừa)` });
+                        continue;
+                    }
+                    want = pool.find(p => !taken.has(p.name)) || pool[i % pool.length];
+                    taken.add(want.name);
+                    why = 'random trong danh sách khách';
+                }
                 if (kids.length && (!want || kids.some(c => c.name === want.name))) continue; // giữ khách đang đứng
-                if (want) for (const c of kids) ops.push({ op: 'remove', uuid: c.uuid, what: `${s.label || s.id}: bỏ ${c.name} (level chọn ${want.name})` });
+                if (want) for (const c of kids) ops.push({ op: 'remove', uuid: c.uuid, what: `${s.label || s.id}: bỏ ${c.name} (${why} ${want.name})` });
                 const def = want || ctx.defaults[s.id];
                 const asset = def && def.uuid;
                 if (!asset) {
@@ -426,6 +455,17 @@ async function plan(ctx, data, opts) {
             } else {
                 for (const c of kids) ops.push({ op: 'remove', uuid: c.uuid, what: `${s.label || s.id}: bỏ ${c.name} (level có ${n} khách)` });
             }
+        }
+        // khách level chỉ định mà không nằm trong danh sách random -> NDCustomers.levelPrefabs (runtime mới tạo được)
+        if (ctx.looks) {
+            const extra = [];
+            for (const lk of new Set((lvl.looks || []).filter(Boolean))) {
+                const p = ctx.looks[lk];
+                if (p && !poolNames.has(lk)) extra.push(p);
+            }
+            watch.add(area.uuid);
+            set({ uuid: area.uuid, rel: '' }, 'levelPrefabs', 'cc.Prefab', extra.map(p => ({ type: 'cc.Prefab', value: { uuid: p.uuid } })),
+                { comp: 'NDCustomers', force: true, what: `Khách level ngoài danh sách random: ${extra.length ? extra.map(p => p.name).join(', ') : 'không có'}` });
         }
         const sides = [['right', 0], ['left', 1]];
         for (const [side, ci] of sides) {

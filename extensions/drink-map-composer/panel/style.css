@@ -277,3 +277,26 @@ tr.warn td.field { box-shadow: inset 2px 0 var(--c-err); }
   .g-right { grid-column: 1; border-left: none; padding-left: 0; border-top: 1px solid var(--c-border); padding-top: 6px; }
   .g-acts { grid-column: 2; grid-row: 1 / span 3; }
 }
+
+/* biến thể / khách random: chip bấm chọn */
+.variants { display: flex; flex-wrap: wrap; gap: 4px; }
+tr.variant-row td { padding-top: 0; }
+td.label.sub { color: var(--c-text-faint); font-size: 10px; text-align: right; }
+.chip { font: inherit; font-size: 11px; color: var(--c-text); background: var(--c-sunken); border: 1px solid var(--c-border-strong); border-radius: 10px; padding: 1px 9px; cursor: pointer; }
+.chip:hover { background: var(--c-hover); border-color: var(--c-accent); }
+.chip.on { background: var(--c-scene-bg); color: var(--c-scene); border-color: var(--c-accent); font-weight: 600; }
+.chip.on::before { content: '✓ '; }
+.chip.ghost { border-style: dashed; color: var(--c-text-dim); }
+.chip[disabled] { opacity: .4; cursor: default; }
+.pool-body { display: flex; flex-direction: column; gap: 6px; padding: 6px 4px; }
+.pool-body .mark { font-size: 11px; }
+
+/* khách random: ô ảnh bấm bật / tắt */
+.guest-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 6px; }
+.guest { position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 5px 2px 3px; font: inherit; font-size: 11px; color: var(--c-text-dim); background: var(--c-sunken); border: 2px solid var(--c-border); border-radius: 8px; cursor: pointer; }
+.guest .portrait { border-radius: 6px; background: #30343a; opacity: .45; filter: grayscale(.7); }
+.guest:hover { border-color: var(--c-accent); color: var(--c-text-strong); }
+.guest:hover .portrait { opacity: .8; }
+.guest.on { border-color: var(--c-accent); background: var(--c-scene-bg); color: var(--c-scene); font-weight: 600; }
+.guest.on .portrait { opacity: 1; filter: none; }
+.guest.on::after { content: '✓'; position: absolute; top: 2px; right: 4px; font-size: 12px; color: var(--c-accent); font-weight: 700; }

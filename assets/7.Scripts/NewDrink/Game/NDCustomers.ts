@@ -39,7 +39,8 @@ export interface Claim { customer: Active; index: number; drink: DrinkDef; }
  */
 @ccclass('NDCustomers')
 export class NDCustomers extends Component {
-    @property({ type: [Prefab], tooltip: 'các prefab khách (Customer_*)' }) prefabs: Prefab[] = [];
+    @property({ type: [Prefab], tooltip: 'các prefab khách (Customer_*) để random (Map Composer: Khách random)' }) prefabs: Prefab[] = [];
+    @property({ type: [Prefab], tooltip: 'khách level chỉ định nhưng không có trong danh sách random (Bake level tự điền, không random)' }) levelPrefabs: Prefab[] = [];
     @property({ type: [Node], tooltip: 'chỗ đứng theo thứ tự Right, Left, Wait_1, Wait_2' }) spots: Node[] = [];
     @property(OrderPanelView) panelRight: OrderPanelView | null = null;
     @property(OrderPanelView) panelLeft: OrderPanelView | null = null;
@@ -132,8 +133,12 @@ export class NDCustomers extends Component {
         this.intro = true;
         this.fillTail();
         this.intro = false;
-        // khách bake dư -> pool
-        for (const n of this.baked) this.pool(n.name).push(n);
+        // khách bake dư -> pool; khách ngoài danh sách (vd. còn sót từ map cũ) thì bỏ hẳn
+        const known = this.prefabs.concat(this.levelPrefabs).filter(p => !!p).map(p => p.data.name as string);
+        for (const n of this.baked) {
+            if (!known.length || known.indexOf(n.name) >= 0) this.pool(n.name).push(n);
+            else n.destroy();
+        }
         this.baked = [];
     }
 
@@ -162,10 +167,13 @@ export class NDCustomers extends Component {
     private spawn(orders: DrinkDef[], spot: number, look = ''): Active {
         let node: Node | null = null;
         const names = this.prefabs.filter(p => !!p).map(p => p.data.name as string);
-        const want = look && names.indexOf(look) >= 0 ? look : '';
+        const known = names.concat(this.levelPrefabs.filter(p => !!p).map(p => p.data.name as string));
+        const want = look && known.indexOf(look) >= 0 ? look : '';
         // ưu tiên khách bake sẵn ở đúng chỗ (theo thứ tự chỗ đứng; level chọn khách thì phải đúng prefab), rồi pool, rồi prefab
         if (this.intro && this.baked.length) {
-            const k = want ? this.baked.findIndex(n => n.name === want) : 0;
+            // khách đặt sẵn chỉ được dùng khi nằm trong danh sách random (prefabs) hoặc đúng khách level chỉ định
+            const k = want ? this.baked.findIndex(n => n.name === want)
+                : names.length ? this.baked.findIndex(n => names.indexOf(n.name) >= 0) : 0;
             if (k >= 0) node = this.baked.splice(k, 1)[0];
         }
         if (!node) {
@@ -175,7 +183,7 @@ export class NDCustomers extends Component {
             const name = want || list[Math.floor(Math.random() * list.length)];
             node = this.pool(name).pop() ?? null;
             if (!node) {
-                const pf = this.prefabs.find(p => p && p.data.name === name);
+                const pf = this.prefabs.find(p => p && p.data.name === name) ?? this.levelPrefabs.find(p => p && p.data.name === name);
                 node = pf ? instantiate(pf) : new Node('Customer');
             }
         }
