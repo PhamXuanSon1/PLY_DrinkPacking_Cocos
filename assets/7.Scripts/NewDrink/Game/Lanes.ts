@@ -1,9 +1,9 @@
-import { _decorator, Color, Component, instantiate, Label, Mask, Node, Prefab, Sprite, SpriteFrame, Tween, tween, UIOpacity, UITransform, Vec3 } from 'cc';
-import { PREVIEW } from 'cc/env';
+import { _decorator, CCObject, Color, Component, director, instantiate, Label, Mask, Node, Prefab, Sprite, SpriteFrame, Tween, tween, UIOpacity, UITransform, Vec3 } from 'cc';
+import { EDITOR_NOT_IN_PREVIEW, PREVIEW } from 'cc/env';
 import { Tile } from './Data';
 import { backOut, kill, punchPosition, quadIn, quadOut, sineInOut, sineOut, tw } from './Tw';
 import { child, lerpColor, opacityOf, setFrame, spriteAt, spriteCenterWorld, tintSprite, U } from './Kit';
-const { ccclass, property } = _decorator;
+const { ccclass, property, executeInEditMode } = _decorator;
 
 const TAG_MOVE = 7301, TAG_TINT = 7302, TAG_PRESS = 7311;
 
@@ -173,8 +173,12 @@ export class Block {
  * Khối không đặt sẵn trong scene: init() tạo đủ khối cho số khối tối đa cùng lúc nằm trong mask (theo từng kích thước),
  * lúc chơi chỉ xoay vòng qua pool (lấy khối trước -> vào pool -> khối mới ở đáy lấy từ pool). Ghost khi lấy khối cũng
  * dùng lại node, nên sau init không còn instantiate.
+ *
+ * Trong editor (không phải lúc chạy) lane hiện `editorPreview` khối đầu theo level trên Game để dễ nhìn. Các khối này
+ * mang cờ DontSave/EditorOnly, ẩn khỏi Hierarchy và không chọn được: không vào scene, không vào bản build.
  */
 @ccclass('Lanes')
+@executeInEditMode
 export class Lanes extends Component {
     @property({ type: [Node], tooltip: 'Lane_0..3 (gốc khối)' }) laneRoots: Node[] = [];
     @property({ type: [Node], tooltip: 'belt_0..3 (hoạ tiết băng chuyền cuộn theo)' }) belts: Node[] = [];
@@ -192,6 +196,8 @@ export class Lanes extends Component {
     @property takeLift = 0.15 * U;
     @property({ tooltip: 'chu kỳ hoạ tiết belt (px ToppingLanes)' }) beltPeriod = 0.444 * U;
     @property({ tooltip: 'scale lane so với ToppingLanes' }) laneScale = 0.7184;
+    @property({ tooltip: 'Chỉ trong editor: hiện N khối đầu mỗi lane theo level trên Game (0 = tắt). Không lưu vào scene, không ảnh hưởng game' })
+    editorPreview = 5;
 
     private lanes: Unit[][] = [];
     private shown: Block[][] = [];
@@ -205,6 +211,7 @@ export class Lanes extends Component {
     get columns() { return this.laneRoots.length; }
 
     onLoad() {
+        if (EDITOR_NOT_IN_PREVIEW) return;
         this.beltBase = this.belts.map(b => b.position.y);
         this.beltOffset = this.belts.map(() => 0);
         this.beltCur = this.belts.map(() => 0);
@@ -225,13 +232,23 @@ export class Lanes extends Component {
         return out;
     }
 
+    /** Chia grid level vào `cols` lane; level có nhiều cột hơn số lane thì dồn khối thừa vào lane ngắn nhất. */
+    static layout(grid: Tile[][], cols: number): Unit[][] {
+        const lanes: Unit[][] = [];
+        for (let i = 0; i < cols; i++) lanes.push(Lanes.units(grid[i] ?? []));
+        for (let c = cols; c < grid.length; c++) for (const u of Lanes.units(grid[c])) {
+            let best = 0;
+            for (let l = 1; l < lanes.length; l++) if (lanes[l].length < lanes[best].length) best = l;
+            lanes[best].push(u);
+        }
+        return lanes;
+    }
+
     init(grid: Tile[][], iconOf: (id: string) => SpriteFrame | null) {
         this.iconOf = iconOf;
         for (const lane of this.shown) for (const c of lane) this.despawn(c);
         this.shown = this.laneRoots.map(() => []);
-        this.lanes = this.laneRoots.map((_, i) => Lanes.units(grid[i] ?? []));
-        // Level có nhiều cột hơn số lane: dồn khối thừa vào lane ngắn nhất.
-        for (let c = this.columns; c < grid.length; c++) for (const u of Lanes.units(grid[c])) this.lanes[this.shortest()].push(u);
+        this.lanes = Lanes.layout(grid, this.columns);
         this.concealed = false;
         this.warmed = false;
         this.prewarm();
@@ -269,12 +286,6 @@ export class Lanes extends Component {
 
     /** Khóa pool theo prefab thực dùng (khối > 3 ô dùng ToppingPack3). */
     private static key(size: number) { return Math.min(3, Math.max(1, size)); }
-
-    private shortest(): number {
-        let best = 0;
-        for (let l = 1; l < this.lanes.length; l++) if (this.lanes[l].length < this.lanes[best].length) best = l;
-        return best;
-    }
 
     conceal() {
         this.concealed = true;
@@ -563,5 +574,88 @@ export class Lanes extends Component {
             node.active = false;
             pool.push(node);
         }).start();
+    }
+
+    // ---------- editor: xem trước khối đầu mỗi lane (không lưu, không chạy trong game) ----------
+
+    private pvNodes: Node[] = [];
+    private pvGame: any = null;
+    private pvSeen: unknown[] = [];
+    private pvTimer: any = null;
+
+    // editor không tick update khi Scene view đứng yên: dò thay đổi bằng timer (chỉ so tham chiếu, rẻ)
+    onEnable() {
+        if (!EDITOR_NOT_IN_PREVIEW) return;
+        this.previewRefresh(true);
+        this.pvTimer = setInterval(() => { if (this.isValid) this.previewRefresh(false); }, 500);
+    }
+    onDisable() { if (EDITOR_NOT_IN_PREVIEW) this.previewStop(); }
+    onDestroy() { if (EDITOR_NOT_IN_PREVIEW) this.previewStop(); }
+
+    private previewStop() {
+        if (this.pvTimer) clearInterval(this.pvTimer);
+        this.pvTimer = null;
+        this.previewClear();
+    }
+
+    /** Dựng lại khi level / config / số khối đổi (Map Composer áp dụng level mới, sửa levelData tay...). */
+    previewRefresh(force: boolean) {
+        if (!EDITOR_NOT_IN_PREVIEW) return;
+        if (!this.pvGame || !this.pvGame.isValid) this.pvGame = this.findGame();
+        const g = this.pvGame;
+        const seen = [this.editorPreview, g, g?.levelData, g?.level, g?.drinks, g?.config, g?.config?.toppings,
+            this.cellPrefab, this.pack2Prefab, this.pack3Prefab, this.laneRoots.length];
+        if (!force && seen.length === this.pvSeen.length && seen.every((v, i) => v === this.pvSeen[i])) return;
+        this.pvSeen = seen;
+        this.previewBuild();
+    }
+
+    /** Game có levelData + makeLevel() (tìm theo hình dạng để không import vòng Game -> Board -> Lanes). */
+    private findGame(): any {
+        const scene = director.getScene();
+        if (!scene) return null;
+        return scene.getComponentsInChildren(Component).find(c => typeof (c as any).makeLevel === 'function' && 'levelData' in c) ?? null;
+    }
+
+    private previewClear() {
+        for (const n of this.pvNodes) if (n.isValid) { n.removeFromParent(); n.destroy(); }
+        this.pvNodes = [];
+    }
+
+    private previewBuild() {
+        this.previewClear();
+        const n = Math.max(0, Math.floor(this.editorPreview));
+        const g = this.pvGame;
+        if (!n || !g) return;
+        let lvl: { grid: Tile[][] } | null = null;
+        try { lvl = g.makeLevel(); } catch (e) { console.warn('[Lanes] preview: không dựng được level', e); }
+        if (!lvl) return;
+        const cfg = g.config;
+        const icon = (id: string): SpriteFrame | null => (cfg && cfg.icon ? cfg.icon(id) : null);
+        const flags = CCObject.Flags.DontSave | CCObject.Flags.EditorOnly | CCObject.Flags.HideInHierarchy | CCObject.Flags.LockedInEditor;
+        const mark = (node: Node) => { node.hideFlags |= flags; for (const c of node.children) mark(c); };
+        const lanes = Lanes.layout(lvl.grid, this.columns);
+        for (let l = 0; l < this.columns; l++) {
+            const root = this.laneRoots[l];
+            if (!root) continue;
+            const units = lanes[l].slice(0, n);
+            const views = units.map(u => this.create(u.tiles.length));
+            const ys = this.rowY(units, views, Infinity);
+            for (let r = 0; r < views.length; r++) {
+                const b = views[r], u = units[r];
+                b.node.name = `[preview] ${u.tiles.map(t => t.topping).join('+')}`;
+                mark(b.node);
+                b.node.setParent(root);
+                b.node.setPosition(0, ys[r] ?? 0, 0);
+                b.setIcons(u.tiles.map(t => icon(t.topping)));
+                const cnt = u.tiles[0].count;
+                b.setCount(cnt, !u.isPack && r === 0 && cnt > 1);
+                b.setLook(r === 0);
+                b.setTint(r === 0 ? Color.WHITE : this.backTint);
+                b.node.active = true;
+                this.pvNodes.push(b.node);
+            }
+            for (let r = views.length - 1; r >= 0; r--) views[r].node.setSiblingIndex(views.length - 1 - r);
+        }
     }
 }
