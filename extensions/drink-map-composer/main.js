@@ -796,11 +796,15 @@ exports.methods = {
                 changed++;
             }
             await reorder(L, boardUuid);
-            // nối lại liên kết Inspector bị gãy / còn trống vì instance vừa đổi hoặc vừa thêm
-            if (changed) {
-                const links = (await sceneScript('boardLinks', boardUuid, false)) || [];
-                for (const k of links) await setProp(k.uuid, `__comps__.${k.index}.${k.prop}`, k.type, { uuid: k.value });
-                if (links.length) log.push(`Nối lại ${links.length} liên kết: ${links.map(k => k.what).join('; ')}`);
+            // nối lại liên kết Inspector bị gãy / còn trống vì instance vừa đổi hoặc vừa thêm. Chạy cả khi
+            // không đổi slot nào: Ctrl+Z một lần áp dụng không khôi phục liên kết từ Game tới instance cũ,
+            // bấm Apply lại là sửa được. uuid component trong prefab instance đổi sau mỗi lần lưu scene nên
+            // phải đọc ngay trước khi gán.
+            const links = (await sceneScript('boardLinks', boardUuid, false)) || [];
+            for (const k of links) await setProp(k.uuid, `__comps__.${k.index}.${k.prop}`, k.type, { uuid: k.value });
+            if (links.length) {
+                log.push(`Nối lại ${links.length} liên kết: ${links.map(k => k.what).join('; ')}`);
+                changed++;
             }
             // khách random của map -> Customers.prefabs (chỉ khi map có danh sách)
             if (Array.isArray(opts.pool)) {
