@@ -44,6 +44,71 @@ async function frameUuid(url) {
 
 // ---------- catalog ----------
 
+const frameCache = new Map();
+
+/** spriteFrame uuid (xxx@f9941) -> { file, trim } để panel vẽ đúng phần ảnh (ảnh trim có lề trong suốt). */
+async function frameFile(uuid) {
+    if (frameCache.has(uuid)) return frameCache.get(uuid);
+    const [img, sub] = String(uuid).split('@');
+    let out = null;
+    const info = await assetInfo(img);
+    if (info && info.file) {
+        out = { file: path.resolve(info.file), trim: null };
+        try {
+            const meta = await req('asset-db', 'query-asset-meta', img);
+            const u = meta && meta.subMetas && meta.subMetas[sub || 'f9941'] && meta.subMetas[sub || 'f9941'].userData;
+            if (u && u.rawWidth && u.rawHeight) out.trim = { x: u.trimX || 0, y: u.trimY || 0, w: u.width, h: u.height, rw: u.rawWidth, rh: u.rawHeight };
+        } catch (e) { /* không có meta: vẽ cả ảnh */ }
+    }
+    frameCache.set(uuid, out);
+    return out;
+}
+
+/**
+ * Các sprite của prefab cốc theo thứ tự vẽ, toạ độ so với gốc prefab (y lên trên): base (Base, Front...),
+ * layer = tên topping của Toppings/T_<key>, done = Done (ly thành phẩm). Bỏ xoay; dùng cho preview trên panel.
+ */
+async function cupParts(prefabUrl) {
+    let j;
+    try {
+        j = JSON.parse(fs.readFileSync(urlToFs(prefabUrl), 'utf8'));
+    } catch (e) {
+        return [];
+    }
+    const at = r => (r && r.__id__ != null ? j[r.__id__] : null);
+    const root = j.find(o => o && o.__type__ === 'cc.Node' && !o._parent);
+    const out = [];
+    const walk = async (n, px, py, sx, sy, tag, top) => {
+        const p = n._lpos || { x: 0, y: 0 }, s = n._lscale || { x: 1, y: 1 };
+        const x = top ? 0 : px + p.x * sx, y = top ? 0 : py + p.y * sy;
+        const kx = sx * s.x, ky = sy * s.y;
+        if (!top) {
+            if (n._name === 'Done') tag = 'done';
+            else if (/^T_/.test(n._name) && tag === 'base') tag = 'layer:' + n._name.slice(2);
+            else if (n._name === 'Deco') tag = 'deco';
+            // node tắt: chỉ giữ Done (runtime bật khi xong); lớp topping runtime tự bật nên giữ dù tắt
+            if (n._active === false && tag === 'base') return;
+        }
+        const comps = (n._components || []).map(at).filter(Boolean);
+        const ui = comps.find(c => c.__type__ === 'cc.UITransform');
+        const sp = comps.find(c => c.__type__ === 'cc.Sprite');
+        const fu = sp && sp._spriteFrame && sp._spriteFrame.__uuid__;
+        if (ui && fu && sp._enabled !== false) {
+            const f = await frameFile(fu);
+            if (f) {
+                const w = ui._contentSize.width * Math.abs(kx), h = ui._contentSize.height * Math.abs(ky);
+                const a = ui._anchorPoint || { x: 0.5, y: 0.5 };
+                const c = sp._color || {};
+                out.push({ tag, file: f.file, trim: f.trim, x: x - a.x * w, y: y - a.y * h, w, h, a: c.a == null ? 1 : c.a / 255 });
+            }
+        }
+        for (const ch of (n._children || []).map(at).filter(Boolean)) await walk(ch, x, y, kx, ky, tag, false);
+    };
+    if (root) await walk(root, 0, 0, 1, 1, 'base', true);
+    return out;
+}
+
+
 let catCache = null;
 
 /** Catalog topping / đồ uống của drink-item-setup + drinks.json + prefab khối, uuid đã resolve. */
@@ -67,6 +132,7 @@ async function loadCatalog(L) {
             plain: { frame: await frameUuid(d.plain.url), w: d.plain.w, h: d.plain.h, ax: d.plain.ax, ay: d.plain.ay },
             plainFile: await fileOf(d.plain.url),
             full: await frameUuid(d.full), fullFile: await fileOf(d.full),
+            parts: await cupParts(d.prefab),
         });
     }
     const blocks = {};
@@ -81,6 +147,7 @@ async function loadCatalog(L) {
 
 function resetCatalog() {
     catCache = null;
+    frameCache.clear();
 }
 
 // ---------- dữ liệu level ----------
