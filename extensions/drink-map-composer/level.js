@@ -368,7 +368,7 @@ async function plan(ctx, data, opts) {
                 if (x.key) ops.push({ op: 'create', key: x.key, parent: { uuid: lane.uuid }, asset: x.asset, name: `Block_${r}`, what: `${lane.name}/Block_${r} (${['', 'ToppingCell', 'ToppingPack2', 'ToppingPack3'][x.size]})` });
             });
             if (refs.length) ops.push({ op: 'order', parent: { uuid: lane.uuid }, items: refs.map(x => (x.key ? { key: x.key } : { uuid: x.uuid })), what: `${lane.name}: thứ tự khối` });
-            // vị trí như Lanes.rowY (khối ngoài tầm nhìn vẫn bake nhưng tắt)
+            // vị trí như Lanes.rowY: hiện khối có đỉnh còn trong BeltMask (viewDepth = Lanes.visibleDepth), khối ngoài mask vẫn bake nhưng tắt
             let prevBottom = 0;
             list.forEach((u, r) => {
                 const size = Math.min(3, u.length);

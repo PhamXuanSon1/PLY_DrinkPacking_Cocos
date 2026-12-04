@@ -138,7 +138,7 @@ exports.methods.levelContext = async function (blockUuids) {
     const lanes = findComp('Lanes');
     if (lanes) {
         const t = lanes.backTint;
-        out.lanes = { spaceY: lanes.spaceY, viewDepth: lanes.viewDepth, backTint: t ? { r: t.r, g: t.g, b: t.b, a: t.a } : null };
+        out.lanes = { spaceY: lanes.spaceY, viewDepth: typeof lanes.visibleDepth === "function" ? lanes.visibleDepth(0) : lanes.viewDepth, backTint: t ? { r: t.r, g: t.g, b: t.b, a: t.a } : null };
     }
     const game = findComp('Game');
     if (game) out.game = game.node.uuid;
