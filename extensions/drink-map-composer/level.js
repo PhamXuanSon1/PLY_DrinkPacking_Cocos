@@ -44,6 +44,8 @@ async function frameUuid(url) {
 
 // ---------- catalog ----------
 
+// khối xem trước Lanes dựng trong editor (DontSave): không phải node scene, bỏ qua
+const isPreview = n => /^\[preview\]/.test(n.name || '');
 const frameCache = new Map();
 
 /** spriteFrame uuid (xxx@f9941) -> { file, trim } để panel vẽ đúng phần ảnh (ảnh trim có lề trong suốt). */
@@ -334,7 +336,7 @@ async function plan(ctx, data, opts) {
     else {
         for (const lane of (lanesRoot.children || []).filter(c => /^Lane_\d+$/.test(c.name))) {
             watchTree(lane);
-            for (const c of lane.children || []) ops.push({ op: 'remove', uuid: c.uuid, what: `${lane.name}/${c.name} (khối bake cũ)` });
+            for (const c of (lane.children || []).filter(c => !isPreview(c))) ops.push({ op: 'remove', uuid: c.uuid, what: `${lane.name}/${c.name} (khối bake cũ)` });
         }
     }
 

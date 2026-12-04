@@ -993,7 +993,7 @@ exports.methods = {
             // lane phải trống: khối giờ do Lanes tạo lúc chạy (xoá node trong prefab instance có lúc không ăn)
             const lanesRoot = level.childPath(await tree(boardUuid), L.level.lanes);
             for (const lane of ((lanesRoot && lanesRoot.children) || []).filter(c => /^Lane_\d+$/.test(c.name))) {
-                const n = (lane.children || []).length;
+                const n = (lane.children || []).filter(c => !/^\[preview\]/.test(c.name)).length;
                 if (n) log.push(`⚠ ${lane.name} còn ${n} node khối sau khi xoá: kiểm tra lại scene`);
             }
             if (opts.save) await req('scene', 'save-scene');
