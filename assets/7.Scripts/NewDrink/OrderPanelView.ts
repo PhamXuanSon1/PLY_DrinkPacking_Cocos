@@ -310,15 +310,16 @@ export class OrderPanelView extends Component {
             ck.setScale(0, 0, 1);
             tween(ck).to(0.3, { scale: cs }, { easing: backOut() }).start();
         }
-        if (sp) {
-            const from = sp.color.clone();
-            tw(it, 0.3, e => { sp.color = lerpColor(from, this.servedColor, e); }, quadOut, this.landPunchDuration * 0.5).start();
-        }
         Tween.stopAllByTarget(it);
         const base = new Vec3(s, s, 1);
         it.setScale(base);
         punchScale(it, new Vec3(this.landPunch * s, this.landPunch * s, 0), this.landPunchDuration, base)
             .to(0.15, { scale: new Vec3(s * this.servedScale, s * this.servedScale, 1) }, { easing: quadOut }).start();
+        // tween xám dần phải tạo SAU stopAllByTarget(it) ở trên, nếu không sẽ bị dừng ngay (icon không bao giờ xám)
+        if (sp) {
+            const from = sp.color.clone();
+            tw(it, 0.3, e => { sp.color = lerpColor(from, this.servedColor, e); }, quadOut, this.landPunchDuration * 0.5).start();
+        }
         // đang mở dần thì không punch cả panel (tránh cắt tween bật lên)
         if (!this.opening) {
             kill(this.node);
