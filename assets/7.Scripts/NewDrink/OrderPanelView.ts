@@ -15,6 +15,10 @@ const { ccclass, property, executeInEditMode } = _decorator;
  *
  * Số đo lấy theo game gốc (đơn vị Unity × 100): refHeight 174.429, padding 7.5, gap 5 → cell 77.2, check 26.
  * 1–2 món: 1 cột (xếp dọc); 3–4 món: 2 cột × 2 hàng (món 0,1 cột trái; 2,3 cột phải; cột lẻ căn giữa).
+ *
+ * Nằm trong CustomerArea (PanelRight / PanelLeft → OrderPanel). Customers điều khiển: open / close khi khách tới / đi,
+ * markServed khi giao món, setSizeCount để 2 bong bóng bằng cỡ, itemCenter / itemSize làm đích bay của ly.
+ * Chat thu / hiện node này (scale) khi khách nói. Chạy cả trong editor (executeInEditMode) để kéo `count` xem bố cục.
  */
 @ccclass('OrderPanelView')
 @executeInEditMode
@@ -48,21 +52,22 @@ export class OrderPanelView extends Component {
     @property({ type: CCFloat, tooltip: 'Cạnh dấu tích (px)' })
     checkSize = 26;
 
-    @property({ group: 'Anim' }) openDuration = 0.25;
-    @property({ group: 'Anim' }) growDuration = 0.22;
-    @property({ group: 'Anim' }) itemPopDuration = 0.28;
-    @property({ group: 'Anim' }) itemInterval = 0.12;
-    @property({ group: 'Anim' }) closeDuration = 0.18;
-    @property({ group: 'Anim' }) maxOpenDuration = 1.2;
-    @property({ group: 'Anim' }) openSpeedUp = 1.6;
-    @property({ group: 'Anim' }) servedColor = new Color(158, 158, 158, 255);
-    @property({ group: 'Anim' }) servedScale = 0.88;
-    @property({ group: 'Anim' }) landPunch = 0.3;
-    @property({ group: 'Anim' }) landPunchDuration = 0.3;
-    @property({ group: 'Anim' }) panelPunch = 0.06;
-    @property({ group: 'Anim' }) panelPunchDuration = 0.25;
+    @property({ group: 'Anim', tooltip: 'Thời gian panel bật từ 0 lên đủ cỡ khi mở (giây, OutBack); thực tế chia cho hệ số tăng tốc' }) openDuration = 0.25;
+    @property({ group: 'Anim', tooltip: 'Thời gian bong bóng nở thêm khi hiện thêm một món / khi đổi cỡ (giây)' }) growDuration = 0.22;
+    @property({ group: 'Anim', tooltip: 'Thời gian mỗi món pop 0 → 1.15 → 1 khi mở (giây)' }) itemPopDuration = 0.28;
+    @property({ group: 'Anim', tooltip: 'Nghỉ giữa lúc món trước pop xong và lúc bong bóng nở cho món sau (giây)' }) itemInterval = 0.12;
+    @property({ group: 'Anim', tooltip: 'Thời gian panel thu về 0 khi đóng (giây, InBack)' }) closeDuration = 0.18;
+    @property({ group: 'Anim', tooltip: 'Tổng thời gian mở dần tối đa trước khi nhân openSpeedUp (giây); dài hơn thì tự tăng tốc cho vừa' }) maxOpenDuration = 1.2;
+    @property({ group: 'Anim', tooltip: 'Hệ số tăng tốc cả anim mở (1 = như game gốc, 1.6 = nhanh gấp 1.6 lần)' }) openSpeedUp = 1.6;
+    @property({ group: 'Anim', tooltip: 'Màu icon món đã giao (xám)' }) servedColor = new Color(158, 158, 158, 255);
+    @property({ group: 'Anim', tooltip: 'Scale icon món đã giao so với cỡ vừa ô (0.88 = nhỏ đi 12%)' }) servedScale = 0.88;
+    @property({ group: 'Anim', tooltip: 'Độ nảy icon khi ly bay tới giao (tỉ lệ scale, 0.3 = to thêm 30%)' }) landPunch = 0.3;
+    @property({ group: 'Anim', tooltip: 'Thời gian nảy icon khi giao (giây)' }) landPunchDuration = 0.3;
+    @property({ group: 'Anim', tooltip: 'Độ nảy cả bong bóng khi giao một món (tỉ lệ scale, 0.06 = to thêm 6%)' }) panelPunch = 0.06;
+    @property({ group: 'Anim', tooltip: 'Thời gian nảy cả bong bóng khi giao (giây)' }) panelPunchDuration = 0.25;
 
-    @property
+    /** giá trị lưu của `count` (setter bên dưới kẹp 1–4 và xếp lại) */
+    @property({ tooltip: 'Giá trị lưu của count (ẩn trong Inspector, sửa qua count)' })
     private _count = 1;
 
     @property({ type: CCInteger, range: [1, 4, 1], slide: true, tooltip: 'Số món trong đơn (1 → 4)' })
@@ -79,7 +84,9 @@ export class OrderPanelView extends Component {
 
     /** scale của từng item khi vừa ô (để pop/punch quanh giá trị này) */
     private fitScale: number[] = [];
+    /** đang chạy anim mở dần */
     private opening = false;
+    /** đã mở (close mới chạy anim thu; chưa mở thì chỉ clear) */
     private wasOpen = true;
     /** setSizeCount gọi lúc đang mở dần: mở xong thì co / giãn theo cỡ mới. */
     private sizeDirty = false;
@@ -91,6 +98,7 @@ export class OrderPanelView extends Component {
 
     // ---------- layout ----------
 
+    /** Kích thước bong bóng (px, local panel) cho n món: số cột / hàng × cạnh ô + gap + padding (+ mỏ nhọn). */
     private bodySize(n: number): [number, number] {
         const c = this.cell;
         const cols = n <= 2 ? 1 : Math.ceil(n / 2), rows = n === 1 ? 1 : 2;
@@ -98,11 +106,12 @@ export class OrderPanelView extends Component {
             rows * c + (rows - 1) * this.gap + 2 * this.padding];
     }
 
-    /** Số món dùng để tính cỡ bong bóng khi đang hiện n món. */
+    /** Số món dùng để tính cỡ bong bóng khi đang hiện n món (đang mở dần thì theo n; hiện đủ rồi thì không nhỏ hơn sizeCount). */
     private boxCount(n: number): number {
         return n >= this._count ? Math.max(n, Math.min(4, this.sizeCount)) : n;
     }
 
+    /** Tâm ô món i (local panel, tính theo vị trí node Bubble) khi đang hiện n món. */
     private cellCenter(i: number, n: number, out = new Vec3()): Vec3 {
         const box = this.boxCount(n);
         const c = this.cell, rows = box === 1 ? 1 : 2;
@@ -115,12 +124,14 @@ export class OrderPanelView extends Component {
         return out.set(x + a.x, y + a.y, 0);
     }
 
+    /** Đặt cỡ bong bóng theo px local panel (chia scale của node Bubble để ra contentSize). */
     private setBubbleSize(w: number, h: number) {
         if (!this.bubble) return;
         const s = this.bubble.scale;
         this.bubble.getComponent(UITransform)?.setContentSize(w / Math.abs(s.x || 1), h / Math.abs(s.y || 1));
     }
 
+    /** Cỡ bong bóng hiện tại (px local panel). */
     private bubbleSize(): [number, number] {
         const ui = this.bubble?.getComponent(UITransform);
         const s = this.bubble ? this.bubble.scale : Vec3.ONE;
@@ -142,6 +153,7 @@ export class OrderPanelView extends Component {
         });
     }
 
+    /** Xếp lại cho n món đang hiện: co / giãn bong bóng và dời các món về ô mới (animate = tween trong dur giây, OutBack). */
     private applyLayout(n: number, animate: boolean, dur: number) {
         this.shown = n;
         const [w, h] = this.bodySize(this.boxCount(n));
@@ -154,6 +166,7 @@ export class OrderPanelView extends Component {
         const list = this.itemNodes();
         for (let i = 0; i < Math.min(n, list.length); i++) {
             const it = list[i], c = this.cellCenter(i, n);
+            // món chưa pop (scale ~0) thì đặt thẳng vào ô, khỏi tween
             if (animate && it.scale.x > 0.01 * (this.fitScale[i] || 1)) {
                 Tween.stopAllByTarget(it.position);
                 tween(it).to(dur, { position: c }, { easing: backOut() }).start();
@@ -161,6 +174,7 @@ export class OrderPanelView extends Component {
         }
     }
 
+    /** Các node món Item_* trong `items`, theo thứ tự node con. */
     itemNodes(): Node[] {
         return this.items ? this.items.children.filter(c => c.name.startsWith('Item_')) : [];
     }
@@ -180,6 +194,7 @@ export class OrderPanelView extends Component {
         if (check) {
             const cu = check.getComponent(UITransform);
             const k = cu ? this.checkSize / Math.max(cu.width, cu.height, 1) : 1;
+            // Check là con của item nên chia s để bù scale của item
             check.setScale(k / s, k / s, 1);
             check.setPosition((this.cell * this.checkOffset) / s, (-this.cell * this.checkOffset) / s, 0);
         }
@@ -222,7 +237,11 @@ export class OrderPanelView extends Component {
 
     // ---------- runtime (DemoOrderPanel) ----------
 
-    /** Mở panel: bật từ 0 (OutBack), từng món pop 1.15→1, bong bóng nở dần theo số món. */
+    /**
+     * Mở panel: bật từ 0 (OutBack), từng món pop 1.15→1, bong bóng nở dần theo số món.
+     * frames = hình ly đầy từng món, served = món nào đã giao (hiện xám + tích), instant = hiện ngay không anim
+     * (khách chuyển từ chỗ trái sang phải). onShown gọi khi mở xong. Tổng thời gian bị giới hạn bởi maxOpenDuration / openSpeedUp.
+     */
     open(frames: (SpriteFrame | null)[], served: boolean[], instant: boolean, onShown?: () => void) {
         this.clear();
         this.node.active = true;
@@ -240,6 +259,7 @@ export class OrderPanelView extends Component {
         for (let i = 0; i < n; i++) list[i].setScale(0, 0, 1);
         this.applyLayout(1, false, 0);
         this.node.setScale(0, 0, 1);
+        // thời lượng tự nhiên của chuỗi pop; k = hệ số thời gian (< 1 = nhanh hơn) áp cho mọi bước bên dưới
         const natural = this.itemPopDuration + (n - 1) * (this.itemInterval + this.growDuration * 0.6 + this.itemPopDuration);
         const speed = (natural > this.maxOpenDuration ? natural / this.maxOpenDuration : 1) * this.openSpeedUp;
         const k = 1 / speed;
@@ -262,6 +282,7 @@ export class OrderPanelView extends Component {
         }, Math.max(t, this.openDuration) * k);
     }
 
+    /** Pop món i sau `delay` giây: 0 → 1.15 → 1 lần cỡ vừa ô (món đã giao thì × servedScale); k = hệ số thời gian. */
     private popItem(i: number, delay: number, k: number, served: boolean) {
         const r = this.itemNodes()[i], s = (this.fitScale[i] || 1) * (served ? this.servedScale : 1);
         tween(r).delay(delay)
@@ -279,6 +300,7 @@ export class OrderPanelView extends Component {
         if (ck) {
             const cs = ck.scale.clone();
             Tween.stopAllByTarget(ck);
+            // check đang ẩn / scale 0 (anim trước bị cắt) thì tính lại scale đích theo checkSize
             if (!ck.active || cs.x < 1e-4) {
                 const cu = ck.getComponent(UITransform);
                 const kk = cu ? this.checkSize / Math.max(cu.width, cu.height, 1) : 1;
@@ -297,6 +319,7 @@ export class OrderPanelView extends Component {
         it.setScale(base);
         punchScale(it, new Vec3(this.landPunch * s, this.landPunch * s, 0), this.landPunchDuration, base)
             .to(0.15, { scale: new Vec3(s * this.servedScale, s * this.servedScale, 1) }, { easing: quadOut }).start();
+        // đang mở dần thì không punch cả panel (tránh cắt tween bật lên)
         if (!this.opening) {
             kill(this.node);
             this.node.setScale(1, 1, 1);
@@ -304,7 +327,7 @@ export class OrderPanelView extends Component {
         }
     }
 
-    /** Thu panel về 0 (InBack) rồi ẩn. */
+    /** Thu panel về 0 (InBack) rồi ẩn; chưa mở thì ẩn ngay. cb gọi khi xong. */
     close(cb?: () => void) {
         this.unscheduleAllCallbacks();
         this.opening = false;
@@ -314,7 +337,7 @@ export class OrderPanelView extends Component {
             .call(() => { this.clear(); cb && cb(); }).start();
     }
 
-    /** Ẩn ngay (không xoá node). */
+    /** Ẩn ngay (không xoá node): huỷ hẹn giờ + mọi tween của panel, bong bóng và các món. */
     clear() {
         this.unscheduleAllCallbacks();
         this.opening = false;
@@ -325,7 +348,7 @@ export class OrderPanelView extends Component {
         this.node.active = false;
     }
 
-    /** GetItemCenter (world). */
+    /** GetItemCenter (world): tâm hình món i, đích bay của ly giao; không có món thì trả vị trí panel. */
     itemCenter(i: number, out = new Vec3()): Vec3 {
         const sp = this.itemNodes()[i]?.getComponent(Sprite);
         if (!sp) return this.node.getWorldPosition(out);

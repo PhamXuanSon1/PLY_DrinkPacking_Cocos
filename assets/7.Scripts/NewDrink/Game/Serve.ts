@@ -7,30 +7,45 @@ import { Cup } from './Cup';
 import { px2world, sfx, FxType } from './Kit';
 const { ccclass, property } = _decorator;
 
+/** Ly thành phẩm đang lơ lửng chờ (quầy đầy, chưa khách nhận): node bay, món, giá trị xu. */
 interface Hold { fly: Node; drink: DrinkDef; value: number; }
 
-/** DemoServe (port DrinkServe): ly xong -> khách đang chờ đúng món; không ai nhận thì đỗ quầy; quầy đầy thì lơ lửng chờ. */
+/**
+ * DemoServe (port DrinkServe): ly xong -> khách đang chờ đúng món; không ai nhận thì đỗ quầy; quầy đầy thì lơ lửng chờ.
+ * Vị trí trong scene: component trong bàn chơi (Game.serve và Board.serve trỏ tới), trỏ tới ServeQueue (quầy), Customers, Fx.
+ * Board gọi blocked() / leaving() / route() khi ly hoàn thành; Game nối callback ended / checkMoves; Board nối releaseHeld / hasHeld.
+ * Mỗi frame: thử giải phóng ly bị giữ ở trạm (releaseHeld) và đưa ly lơ lửng tới khách / ô quầy vừa trống.
+ */
 @ccclass('Serve')
 export class Serve extends Component {
-    @property(ServeQueue) queue: ServeQueue | null = null;
-    @property(Customers) customers: Customers | null = null;
-    @property(Fx) fx: Fx | null = null;
-    @property customerDrinkScale = 1;
-    @property settleTimeout = 4;
-    @property({ tooltip: 'ly lơ lửng khi quầy đầy: nhấc lên (px Board)' }) overflowLift = 80;
+    @property({ type: ServeQueue, tooltip: 'Quầy đỗ ly (ServeQueue): ly xong chưa có khách nhận thì đỗ ở đây' }) queue: ServeQueue | null = null;
+    @property({ type: Customers, tooltip: 'Hàng khách nhận ly (trống = Game tự tìm)' }) customers: Customers | null = null;
+    @property({ type: Fx, tooltip: 'Lớp hiệu ứng: ly bay, vệt ly, nảy khi đáp' }) fx: Fx | null = null;
+    @property({ tooltip: 'Hệ số scale ly khi bay tới khách (nhân với cỡ ô món của khách); 1 = vừa khít' }) customerDrinkScale = 1;
+    @property({ tooltip: 'Thời gian tối đa coi khách là "đang ổn định" khi kiểm tra kẹt (giây); quá thì vẫn xét thua' }) settleTimeout = 4;
+    @property({ tooltip: 'Ly lơ lửng khi quầy đầy: nhấc lên bấy nhiêu (px Board)' }) overflowLift = 80;
 
+    /** Game gán: game đã kết thúc chưa. */
     ended: () => boolean = () => false;
+    /** Game gán: kiểm tra kẹt. */
     checkMoves: () => void = () => { };
+    /** Board gán: cho ly bị giữ ở trạm đi tiếp nếu đã có chỗ. */
     releaseHeld: () => void = () => { };
+    /** Board gán: còn trạm giữ ly không. */
     hasHeld: () => boolean = () => false;
 
+    /** Số ly đã rời trạm nhưng chưa tới route() (đang pop) — coi như đã chiếm trước 1 ô quầy. */
     private routing = 0;
+    /** Thời gian khách liên tục ở trạng thái settling (giây), dùng để cắt bởi settleTimeout. */
     private settleTime = 0;
     private wasSettling = false;
+    /** Ly đang lơ lửng chờ chỗ. */
     private holds: Hold[] = [];
 
+    /** Khách đang di chuyển / nhận ly (chưa quá settleTimeout) — Game hoãn tính kẹt trong lúc này. */
     get settling() { return !!this.customers && this.customers.settling && this.settleTime < this.settleTimeout; }
 
+    /** Nối Customers.onReady: khách mới sẵn sàng thì xét ly đang đỗ trên quầy. */
     init() { this.customers!.onReady = () => this.checkServeQueue(); }
 
     update(dt: number) {
@@ -38,8 +53,10 @@ export class Serve extends Component {
         this.settleTime = this.customers.settling ? this.settleTime + dt : 0;
         const s = this.settling;
         this.releaseHeld();
+        // Vừa hết settling (hoặc còn ly bị giữ) thì kiểm tra kẹt lại, vì Game đã bỏ qua lúc khách đang di chuyển.
         if (this.hasHeld() || (this.wasSettling && !s)) this.checkMoves();
         this.wasSettling = s;
+        // Ly lơ lửng: ưu tiên khách nhận, không thì đỗ vào ô quầy vừa trống.
         for (const h of this.holds.slice()) {
             const claim = this.customers.tryClaim(h.drink);
             if (claim) { this.holds.splice(this.holds.indexOf(h), 1); this.flyToCustomer(h.fly, claim, h.value); continue; }
@@ -48,12 +65,18 @@ export class Serve extends Component {
         }
     }
 
+    /** Ly `drink` chưa giao được: quầy hết chỗ (trừ cả ly đang trên đường) và không khách nào đang muốn món này. */
     blocked(drink: DrinkDef) {
         return this.queue!.freeCount() - this.routing <= 0 && !this.customers!.frontWants(drink);
     }
 
+    /** Board báo 1 ly bắt đầu rời trạm (giữ trước chỗ cho tới khi route()). */
     leaving() { this.routing++; }
 
+    /**
+     * Giao ly thành phẩm (node `fly`): có khách nhận thì bay tới khách; không thì đỗ ô quầy trống trái nhất;
+     * quầy đầy thì nhấc lên lơ lửng (overflow) chờ trong update(). `value` = số xu của ly.
+     */
     route(fly: Node, drink: DrinkDef, value: number) {
         this.routing = Math.max(0, this.routing - 1);
         if (this.ended()) return;
@@ -64,7 +87,7 @@ export class Serve extends Component {
         this.park(fly, drink, value, slot);
     }
 
-    /** scale để chiều cao (world) sprite Done của ly = height */
+    /** Scale cho node bay để chiều cao (world) sprite Done của ly = height. */
     private fitScale(fly: Node, height: number): number {
         const done = fly.getComponentInChildren(Cup)?.done ?? fly.getComponentInChildren(Sprite);
         if (!done) return fly.scale.x;
@@ -73,13 +96,19 @@ export class Serve extends Component {
         return fly.scale.x * height / Math.max(1e-4, h);
     }
 
+    /** Đưa node bay sang lớp Fx (giữ transform world) để vẽ trên mọi thứ khi bay. */
     private toFx(fly: Node) { if (fly.parent !== this.fx!.node) fly.setParent(this.fx!.node, true); }
 
+    /** Quầy đầy: nhấc ly lên overflowLift px Board rồi đưa vào danh sách lơ lửng chờ. */
     private overflow(fly: Node, drink: DrinkDef, value: number) {
         const p = fly.getWorldPosition();
         this.fx!.flyTile(fly, new Vec3(p.x, p.y + px2world(this.overflowLift), p.z), fly.scale.clone(), true, () => this.holds.push({ fly, drink, value }));
     }
 
+    /**
+     * Đỗ ly vào ô quầy `slot`: giữ chỗ ngay, bay tới "ghế" ô (đáy ô + nửa chiều cao ly) với scale vừa drinkHeight.
+     * Đáp xong mà có khách vừa cần món này thì nhảy luôn sang khách sau landDuration.
+     */
     private park(fly: Node, drink: DrinkDef, value: number, slot: number) {
         const q = this.queue!;
         q.reserve(slot, drink, value);
@@ -99,6 +128,10 @@ export class Serve extends Component {
         });
     }
 
+    /**
+     * Bay ly tới ô món của khách đã nhận (claim) kèm vệt; tới nơi huỷ node bay và giao (deliver).
+     * jump = true: ly nhảy từ quầy sang khách (thêm âm ItemJump).
+     */
     private flyToCustomer(fly: Node, claim: Claim, value: number, jump = false) {
         if (jump) sfx(FxType.ItemJump);
         this.toFx(fly);
@@ -112,6 +145,7 @@ export class Serve extends Component {
         });
     }
 
+    /** Khách nhận ly: cộng xu, âm thanh (đủ món -> OrderComplete), rồi kiểm tra kẹt. */
     private deliver(claim: Claim, value: number) {
         if (this.ended()) return;
         const done = this.customers!.deliver(claim, value);

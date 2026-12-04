@@ -3,32 +3,40 @@ import { backOut, kill, lerp, punchScale, quadOut, sineIn, sineInOut, sineOut, t
 import { spriteAt } from './Kit';
 const { ccclass, property } = _decorator;
 
+/** Tag tween riêng cho lắc chờ và squash để dừng từng loại mà không đụng tween khác trên node ly. */
 const TAG_ANTICIPATE = 7101, TAG_SQUASH = 7100;
 
 /**
  * DemoCupView (port CupView) cho prefab ly Cup_drink_7X của project này. Tự nối theo tên node:
  * Base (ly trơn), Done (ly thành phẩm), Mouth (miệng ly), Toppings/T_<id> (lớp topping), Toppings/Deco.
  * Gắn lúc chạy (Station.show) nên không cần sửa prefab.
+ * Station gọi resetToppings / showTopping / startAnticipate / stopAnticipate; Fx gọi showDone khi ly hoàn thành;
+ * Serve dùng `done` để tính scale ly khi bay tới khách / quầy.
  */
 @ccclass('Cup')
 export class Cup extends Component {
-    @property squash = 0.08;
-    @property squashDuration = 0.25;
-    @property layerPopDuration = 0.3;
-    @property spawnScale = 0.3;
-    @property settleDuration = 0.28;
-    @property anticipateAngle = 5;
-    @property anticipatePeriod = 0.06;
+    @property({ tooltip: 'Độ nảy (squash) của ly khi topping rơi vào (tỉ lệ scale, nhân thêm hệ số combo)' }) squash = 0.08;
+    @property({ tooltip: 'Thời gian ly nảy khi nhận topping (giây)' }) squashDuration = 0.25;
+    @property({ tooltip: 'Thời gian lớp topping phóng từ spawnScale lên 1 (giây, OutBack)' }) layerPopDuration = 0.3;
+    @property({ tooltip: 'Scale ban đầu của lớp topping khi vừa hiện ở miệng ly (0–1)' }) spawnScale = 0.3;
+    @property({ tooltip: 'Thời gian lớp topping bay từ miệng ly về chỗ (giây, OutQuad)' }) settleDuration = 0.28;
+    @property({ tooltip: 'Góc lắc của ly khi chờ topping cuối (độ, lắc ±góc này)' }) anticipateAngle = 5;
+    @property({ tooltip: 'Thời gian một nhịp lắc chờ (giây); nhỏ = lắc nhanh hơn' }) anticipatePeriod = 0.06;
 
+    /** Sprite ly trơn (hiện khi đang pha). */
     base: Sprite | null = null;
+    /** Sprite ly thành phẩm (hiện khi xong). */
     done: Sprite | null = null;
+    /** Node đánh dấu miệng ly — đích bay của topping. */
     mouth: Node | null = null;
+    /** Lớp topping theo id (từ tên node T_<id>) cùng vị trí gốc trong prefab. */
     private layers = new Map<string, { node: Node; home: Vec3 }>();
     private deco: { node: Node; home: Vec3 } | null = null;
     private inited = false;
 
     onLoad() { this.init(); }
 
+    /** Nối các node con theo tên (chỉ chạy một lần; gọi được trước onLoad vì Station gắn Cup lúc chạy). */
     init() {
         if (this.inited) return;
         this.inited = true;
@@ -42,6 +50,7 @@ export class Cup extends Component {
         }
     }
 
+    /** Về trạng thái ly trơn rỗng: hiện Base, ẩn Done, ẩn mọi lớp topping + Deco và đưa về vị trí gốc. */
     resetToppings() {
         this.init();
         this.stopAnticipate();
@@ -61,6 +70,7 @@ export class Cup extends Component {
             const from = new Vec3(m.x, m.y, 0), to = l.home, n = l.node;
             kill(n);
             n.active = true;
+            // Hai tween chạy song song với easing khác nhau: pt = tiến độ vị trí, st = tiến độ scale; upd() ghép cả hai.
             let pt = 0, st = 0;
             const upd = () => {
                 n.setPosition(lerp(from.x, to.x, pt), lerp(from.y, to.y, pt), 0);
@@ -88,11 +98,13 @@ export class Cup extends Component {
             .union().repeatForever().tag(TAG_ANTICIPATE).start();
     }
 
+    /** Dừng lắc chờ, trả góc ly về 0. */
     stopAnticipate() {
         Tween.stopAllByTag(TAG_ANTICIPATE, this.node);
         this.node.angle = 0;
     }
 
+    /** Đổi sang ly thành phẩm: ẩn ly trơn + lớp topping + Deco, hiện Done. */
     showDone() {
         if (this.base) this.base.node.active = false;
         for (const l of this.layers.values()) l.node.active = false;
@@ -100,5 +112,6 @@ export class Cup extends Component {
         if (this.done) this.done.node.active = true;
     }
 
+    /** Vị trí world của miệng ly (không có Mouth thì lấy gốc ly). */
     mouthWorld(out = new Vec3()): Vec3 { return (this.mouth ?? this.node).getWorldPosition(out); }
 }

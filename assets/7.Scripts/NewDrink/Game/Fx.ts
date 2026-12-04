@@ -7,74 +7,92 @@ import { ComboEdge } from './ComboEdge';
 import { Cup } from './Cup';
 const { ccclass, property } = _decorator;
 
+/** Một vật đang bay có rải hạt lấp lánh theo quãng đường (ly giao khách). */
 interface TwinkleTrail { node: Node; last: Vec3; acc: number; }
 
 /**
  * DemoFx (port DrinkFx đầy đủ): topping bay có vệt màu, giọt bắn ở miệng ly, bụi khi lấy một phần ô, ly bay (DOJump),
  * ly hoàn thành bật lên + flash trắng + glow + 2 vòng sáng + sao nổ + hit-stop, chữ khen / combo + viền combo mép màn,
  * ly giao khách có vệt hồng lấp lánh, tim khi khách nhận đủ món.
- * Node này nằm dưới Board (cùng hệ px), vẽ trên bàn chơi. Hằng số khoảng cách = unit gốc × U.
+ * Node này nằm dưới Board (cùng hệ px), vẽ trên bàn chơi. Hằng số khoảng cách = unit gốc × U (U = 100 px Board).
+ *
+ * Ai gọi: Board (topping bay vào ly / khay, bụi, giọt bắn, ly hoàn thành, ly từ băng chuyền bay vào trạm),
+ * Serve (ly bay tới chỗ chờ / tới khách, vệt hồng), Customers (tim).
+ * Gọi ra: FxPresets (các hệ hạt + HitStop), DoneWords (chữ khen / combo), ComboEdge (viền combo mép màn), Cup (đổi sang ly thành phẩm).
+ * Mọi vật bay / hạt tạo mới làm con của node này rồi tự huỷ khi xong (không pool).
  */
 @ccclass('Fx')
 export class Fx extends Component {
-    @property(DoneWords) words: DoneWords | null = null;
-    @property(ComboEdge) combo: ComboEdge | null = null;
-    @property({ type: Camera, tooltip: 'camera vẽ bàn chơi (tính mép màn cho chữ khen / viền combo)' }) camera: Camera | null = null;
-    @property({ type: Material, tooltip: 'SpriteSolid.mtl (flash trắng theo alpha ly)' }) solidMaterial: Material | null = null;
-    @property(SpriteFrame) ribbon: SpriteFrame | null = null;
-    @property(SpriteFrame) droplet: SpriteFrame | null = null;
-    @property(SpriteFrame) dot: SpriteFrame | null = null;
-    @property(SpriteFrame) sparkle: SpriteFrame | null = null;
-    @property(SpriteFrame) star: SpriteFrame | null = null;
-    @property(SpriteFrame) ring: SpriteFrame | null = null;
-    @property(SpriteFrame) glow: SpriteFrame | null = null;
-    @property([SpriteFrame]) heartFrames: SpriteFrame[] = [];
-    @property flyNearDuration = 0.28;
-    @property flyFarDuration = 0.47;
-    @property flyFarDistance = 9 * U;
-    @property flyDistancePower = 0.5;
-    @property jumpPowerRatio = 0.35;
-    @property jumpPowerMin = 0.6 * U;
-    @property jumpPowerMax = 1.8 * U;
-    @property landPunch = 0.12;
-    @property landDuration = 0.22;
-    @property multiFlyStagger = 0.06;
-    @property toppingFlySpin = 360;
-    @property toppingFlyPop = 1.25;
-    @property cupDropHeight = 0.5 * U;
-    @property cupDropDuration = 0.1;
-    @property comboSquashStep = 0.25;
-    @property comboSquashMax = 4;
-    @property({ tooltip: 'bề rộng vệt topping (unit gốc)' }) toppingTrailWidth = 0.3;
-    @property({ tooltip: 'bề rộng vệt ly giao khách (unit gốc)' }) drinkTrailWidth = 0.25;
-    @property drinkTrailColor = new Color(255, 217, 230, 255);
-    @property arriveSquash = new Vec3(1.15, 0.85, 0);
-    @property arriveSquashDuration = 0.08;
-    @property arriveReleaseDuration = 0.22;
-    @property hitStopDuration = 0.06;
-    @property hitStopScale = 0.05;
-    @property chainWindow = 0.3;
-    @property chainBoost = 0.25;
-    @property comboFxDelay = 0.3;
-    @property revealHold = 0.1;
-    @property squashScale = new Vec3(1.18, 0.8, 0);
-    @property squashDuration = 0.1;
-    @property hopHeight = 0.4 * U;
-    @property stretchScale = new Vec3(0.85, 1.2, 0);
-    @property swapScale = 1.2;
-    @property hopDuration = 0.15;
-    @property dropDuration = 0.15;
-    @property dropPunch = 0.1;
-    @property dropPunchDuration = 0.16;
-    @property flashAlpha = 0.9;
-    @property flashDuration = 0.2;
-    @property ringColor = new Color(255, 255, 255, 204);
-    @property ringScale = new Vec3(0.4, 1.7, 0);
-    @property ringDuration = 0.35;
-    @property ringDelay = 0.08;
-    @property glowColor = new Color(255, 242, 179, 230);
-    @property glowScale = new Vec3(1.4, 2.2, 0);
-    @property glowDuration = 0.45;
+    // ----- Tham chiếu: chữ khen, viền combo, camera, material -----
+    @property({ type: DoneWords, tooltip: 'Component chữ khen / số combo hiện khi xong một ly' }) words: DoneWords | null = null;
+    @property({ type: ComboEdge, tooltip: 'Component viền sáng mép màn khi có combo (chạy sau comboFxDelay)' }) combo: ComboEdge | null = null;
+    @property({ type: Camera, tooltip: 'Camera vẽ bàn chơi (tính mép màn cho chữ khen / viền combo); trống thì dùng khung thiết kế' }) camera: Camera | null = null;
+    @property({ type: Material, tooltip: 'SpriteSolid.mtl: vẽ flash trắng đặc theo alpha của ly thành phẩm; trống thì không có flash' }) solidMaterial: Material | null = null;
+
+    // ----- Sprite dùng cho hiệu ứng (trống thì bỏ qua hiệu ứng tương ứng) -----
+    @property({ type: SpriteFrame, tooltip: 'Texture dải vệt (MotionStreak) sau topping bay và ly giao khách' }) ribbon: SpriteFrame | null = null;
+    @property({ type: SpriteFrame, tooltip: 'Giọt nước bắn lên ở miệng ly khi topping rơi vào (tô màu topping)' }) droplet: SpriteFrame | null = null;
+    @property({ type: SpriteFrame, tooltip: 'Chấm tròn: sương trắng ở miệng ly và bụi khi lấy một phần ô lane' }) dot: SpriteFrame | null = null;
+    @property({ type: SpriteFrame, tooltip: 'Hạt lấp lánh: rải theo vệt ly giao khách và trộn vào chùm sao nổ' }) sparkle: SpriteFrame | null = null;
+    @property({ type: SpriteFrame, tooltip: 'Ngôi sao trong chùm sao nổ khi ly hoàn thành' }) star: SpriteFrame | null = null;
+    @property({ type: SpriteFrame, tooltip: 'Vòng sáng phóng to quanh ly hoàn thành (2 vòng)' }) ring: SpriteFrame | null = null;
+    @property({ type: SpriteFrame, tooltip: 'Quầng sáng phía sau ly hoàn thành' }) glow: SpriteFrame | null = null;
+    @property({ type: [SpriteFrame], tooltip: 'Các sprite tim (đỏ / hồng); mỗi lượt chọn 1 sprite, không trùng lượt trước' }) heartFrames: SpriteFrame[] = [];
+
+    // ----- Thời gian bay theo quãng đường (topping và ly) -----
+    @property({ tooltip: 'Thời gian bay khi rất gần (giây); bay xa hơn thì nội suy dần lên flyFarDuration' }) flyNearDuration = 0.28;
+    @property({ tooltip: 'Thời gian bay khi xa từ flyFarDistance trở lên (giây)' }) flyFarDuration = 0.47;
+    @property({ tooltip: 'Quãng bay (px Board) đạt thời gian tối đa flyFarDuration; mặc định 9 unit = 900 px' }) flyFarDistance = 9 * U;
+    @property({ tooltip: 'Số mũ đường cong thời gian theo quãng (<1: quãng ngắn đã tăng nhanh; 1: tuyến tính)' }) flyDistancePower = 0.5;
+    // ----- Cung nhảy của ly bay (flyTile, DOJump) -----
+    @property({ tooltip: 'Độ cao cung nhảy = quãng bay × hệ số này (rồi kẹp trong jumpPowerMin..Max)' }) jumpPowerRatio = 0.35;
+    @property({ tooltip: 'Độ cao cung nhảy tối thiểu (px Board)' }) jumpPowerMin = 0.6 * U;
+    @property({ tooltip: 'Độ cao cung nhảy tối đa (px Board)' }) jumpPowerMax = 1.8 * U;
+    @property({ tooltip: 'Độ nảy scale khi ly đáp (tỉ lệ so với scale hiện tại, 0.12 = phồng thêm 12%)' }) landPunch = 0.12;
+    @property({ tooltip: 'Thời gian nảy khi ly đáp (giây)' }) landDuration = 0.22;
+    // ----- Topping bay vào ly / khay -----
+    @property({ tooltip: 'Khoảng trễ giữa các topping bay ra từ cùng một lần chạm (giây)' }) multiFlyStagger = 0.06;
+    @property({ tooltip: 'Góc xoay của topping trong lúc bay (độ); chiều xoay theo hướng bay trái / phải' }) toppingFlySpin = 360;
+    @property({ tooltip: 'Topping phóng to tối đa giữa đường bay (lần so với scale lúc xuất phát)' }) toppingFlyPop = 1.25;
+    @property({ tooltip: 'Đỉnh cung bay nằm cao hơn miệng ly bao nhiêu (px Board) trước khi rơi thẳng vào ly' }) cupDropHeight = 0.5 * U;
+    @property({ tooltip: 'Thời gian topping rơi từ đỉnh cung xuống miệng ly (giây)' }) cupDropDuration = 0.1;
+    @property({ tooltip: 'Mỗi topping sau trong cùng lượt làm ly bè mạnh thêm bao nhiêu (hệ số nhân cộng thêm)' }) comboSquashStep = 0.25;
+    @property({ tooltip: 'Số bậc tối đa của comboSquashStep (độ bè ly không tăng quá 1 + max × step)' }) comboSquashMax = 4;
+    // ----- Vệt bay -----
+    @property({ tooltip: 'Bề rộng vệt topping (unit gốc, 1 unit = 100 px Board)' }) toppingTrailWidth = 0.3;
+    @property({ tooltip: 'Bề rộng vệt ly giao khách (unit gốc, 1 unit = 100 px Board)' }) drinkTrailWidth = 0.25;
+    @property({ tooltip: 'Màu vệt ly giao khách (alpha bị ép về 230 khi vẽ)' }) drinkTrailColor = new Color(255, 217, 230, 255);
+    // ----- Ly từ băng chuyền đáp vào trạm pha chế (arriveSquashNode) -----
+    @property({ tooltip: 'Tỉ lệ bè khi ly đáp vào trạm (x ngang, y dọc; z bỏ qua)' }) arriveSquash = new Vec3(1.15, 0.85, 0);
+    @property({ tooltip: 'Thời gian bè xuống khi ly đáp vào trạm (giây)' }) arriveSquashDuration = 0.08;
+    @property({ tooltip: 'Thời gian bật về scale gốc sau khi bè (giây, OutBack)' }) arriveReleaseDuration = 0.22;
+    // ----- Hit-stop và chuỗi ly hoàn thành -----
+    @property({ tooltip: 'Thời gian khựng hình khi ly hoàn thành (giây thực)' }) hitStopDuration = 0.06;
+    @property({ tooltip: 'Tốc độ timer gameplay trong lúc khựng (0–1; 0.05 = chậm 20 lần)' }) hitStopScale = 0.05;
+    @property({ tooltip: 'Hai ly xong cách nhau không quá bấy nhiêu giây thì tính là chuỗi (vòng sáng to dần)' }) chainWindow = 0.3;
+    @property({ tooltip: 'Mỗi bậc chuỗi làm vòng sáng / quầng sáng to thêm bao nhiêu (0.25 = +25%)' }) chainBoost = 0.25;
+    @property({ tooltip: 'Trễ từ lúc hiện chữ combo tới lúc chạy viền combo mép màn (giây)' }) comboFxDelay = 0.3;
+    // ----- Ly hoàn thành bật lên (playCompletePop) -----
+    @property({ tooltip: 'Thời gian giữ ly tại chỗ sau cú nảy, trước khi bay đi giao (giây)' }) revealHold = 0.1;
+    @property({ tooltip: 'Scale khi ly nén xuống trước khi bật (x ngang, y dọc)' }) squashScale = new Vec3(1.18, 0.8, 0);
+    @property({ tooltip: 'Thời gian nén xuống (giây)' }) squashDuration = 0.1;
+    @property({ tooltip: 'Ly bật lên cao bao nhiêu (px Board)' }) hopHeight = 0.4 * U;
+    @property({ tooltip: 'Scale kéo dài khi ly bật lên đỉnh (x ngang, y dọc)' }) stretchScale = new Vec3(0.85, 1.2, 0);
+    @property({ tooltip: 'Scale ngay lúc đổi sang ly thành phẩm ở đỉnh, rồi rơi về 1' }) swapScale = 1.2;
+    @property({ tooltip: 'Thời gian bật lên đỉnh (giây)' }) hopDuration = 0.15;
+    @property({ tooltip: 'Thời gian rơi từ đỉnh về chỗ cũ (giây)' }) dropDuration = 0.15;
+    @property({ tooltip: 'Độ nảy scale khi rơi xuống (cộng vào scale 1; 0.1 = phồng 10%)' }) dropPunch = 0.1;
+    @property({ tooltip: 'Thời gian nảy khi rơi xuống (giây)' }) dropPunchDuration = 0.16;
+    // ----- Flash / vòng sáng / quầng sáng -----
+    @property({ tooltip: 'Độ đậm flash trắng lúc đầu (0–1), mờ dần về 0' }) flashAlpha = 0.9;
+    @property({ tooltip: 'Thời gian flash trắng mờ hết (giây)' }) flashDuration = 0.2;
+    @property({ tooltip: 'Màu vòng sáng; alpha là độ đậm lúc bắt đầu' }) ringColor = new Color(255, 255, 255, 204);
+    @property({ tooltip: 'Bề rộng vòng sáng so với bề rộng ly: x = lúc đầu, y = lúc cuối (z bỏ qua)' }) ringScale = new Vec3(0.4, 1.7, 0);
+    @property({ tooltip: 'Thời gian vòng sáng phóng to và mờ hết (giây)' }) ringDuration = 0.35;
+    @property({ tooltip: 'Vòng sáng thứ 2 (nhỏ hơn) chạy trễ sau vòng 1 bao lâu (giây)' }) ringDelay = 0.08;
+    @property({ tooltip: 'Màu quầng sáng; alpha là độ đậm lúc bắt đầu' }) glowColor = new Color(255, 242, 179, 230);
+    @property({ tooltip: 'Bề rộng quầng sáng so với bề rộng ly: x = lúc đầu, y = lúc cuối (z bỏ qua)' }) glowScale = new Vec3(1.4, 2.2, 0);
+    @property({ tooltip: 'Thời gian quầng sáng phóng to và mờ hết (giây)' }) glowDuration = 0.45;
 
     private lastComplete = -10;
     private completeChain = 0;
@@ -83,14 +101,18 @@ export class Fx extends Component {
     private twinkles: TwinkleTrail[] = [];
     private lastHeart = -1;
 
+    /** Khoảng trễ giữa các topping bay ra từ cùng một lần chạm (Board nhân với thứ tự topping). */
     get stagger() { return this.multiFlyStagger; }
+    /** Hệ số độ bè của ly cho topping thứ `order` trong lượt (1, 1.25, 1.5... tối đa 1 + max × step); Cup.showTopping dùng. */
     comboSquash(order: number) { return 1 + Math.min(order, this.comboSquashMax) * this.comboSquashStep; }
 
     onLoad() {
+        // DoneWords / ComboEdge cần khung màn hình theo toạ độ của chính chúng để không vẽ tràn mép.
         if (this.words) this.words.bounds = () => this.boundsIn(this.words!.node);
         if (this.combo) this.combo.bounds = () => this.boundsIn(this.combo!.node);
     }
 
+    /** Đếm giờ thực (cho chuỗi ly), đếm hit-stop, và rải hạt lấp lánh theo quãng đường của các ly đang giao. */
     update(dt: number) {
         this.time += dt;
         this.hit.update(dt);
@@ -99,12 +121,14 @@ export class Fx extends Component {
             const t = this.twinkles[i];
             if (!t.node.isValid) { this.twinkles.splice(i, 1); continue; }
             const p = t.node.getWorldPosition();
+            // 10 hạt lấp lánh cho mỗi unit quãng đường đã bay (rải theo quãng, không theo thời gian)
             t.acc += Vec3.distance(p, t.last) / unitWorld * 10;
             t.last.set(p);
             while (t.acc >= 1) { t.acc -= 1; this.twinkle(p); }
         }
     }
 
+    /** Đổi điểm world sang toạ độ local của node Fx (px Board). */
     local(world: Vec3, out = new Vec3()) { return this.node.inverseTransformPoint(out, world); }
     /** đổi scale world sang scale local của node Fx */
     localScale(worldScale: number) { return worldScale / Math.max(1e-6, Math.abs(this.node.worldScale.x)); }
@@ -112,6 +136,7 @@ export class Fx extends Component {
     /** Khung màn hình (world) theo camera; không có camera thì dùng khung thiết kế quanh node. */
     screenBounds(): FxBounds {
         if (!this.camera) {
+            // khung thiết kế 562 × 1000 px quanh node, nhân scale world
             const p = this.node.getWorldPosition(), s = Math.abs(this.node.worldScale.x) || 1;
             return { minX: p.x - 281 * s, maxX: p.x + 281 * s, minY: p.y - 500 * s, maxY: p.y + 500 * s };
         }
@@ -129,20 +154,24 @@ export class Fx extends Component {
         return { minX: Math.min(a.x, b.x), maxX: Math.max(a.x, b.x), minY: Math.min(a.y, b.y), maxY: Math.max(a.y, b.y) };
     }
 
+    /** Thời gian bay theo quãng `d` (px Board): nội suy flyNear..flyFar theo (d / flyFarDistance)^flyDistancePower. */
     private flyDuration(d: number) {
         return lerp(this.flyNearDuration, this.flyFarDuration, Math.pow(clamp01(d / this.flyFarDistance), this.flyDistancePower));
     }
 
     // ---------------------------------------------------------------- trail
+    /** Gắn MotionStreak (vệt màu) làm con của vật bay; bề rộng tính theo unit gốc, đuôi tan trong 0.22 s. */
     private attachTrail(parent: Node, color: Color, widthUnits: number): MotionStreak {
         const n = newNode(parent, 'Trail');
         const ms = n.addComponent(MotionStreak);
+        // MotionStreak đo theo world, nên đổi unit gốc sang px world theo scale hiện tại của Fx
         const unitWorld = U * Math.abs(this.node.worldScale.x);
         ms.fadeTime = 0.22;
         ms.minSeg = 0.02 * unitWorld;
         ms.stroke = widthUnits * unitWorld;
         ms.fastMode = false;
         if (this.ribbon) ms.texture = this.ribbon.texture as Texture2D;
+        // alpha vệt luôn 230 (≈ 0.9), bỏ qua alpha của màu truyền vào
         const c = color.clone(); c.a = 230;
         ms.color = c;
         return ms;
@@ -153,13 +182,21 @@ export class Fx extends Component {
         if (!ms || !ms.isValid) return;
         const n = ms.node;
         const wp = n.getWorldPosition();
+        // chuyển vệt sang làm con của Fx, giữ nguyên vị trí world, để vật bay bị huỷ không kéo vệt theo
         n.setParent(this.node);
         n.setWorldPosition(wp);
+        // 0.35 s > fadeTime 0.22 s: đủ cho đuôi tan hết rồi mới huỷ
         this.scheduleOnce(() => { if (n.isValid) n.destroy(); }, 0.35);
     }
 
     // ---------------------------------------------------------------- topping bay
-    /** FlyTopping: topping từ ô lane / khay bay vào miệng ly (hoặc vào ô khay), kèm vệt màu topping. */
+    /**
+     * FlyTopping: topping từ ô lane / khay bay vào miệng ly (hoặc vào ô khay), kèm vệt màu topping.
+     * @param frame sprite topping; fromWorld điểm xuất phát (world); worldScale scale world lúc xuất phát
+     * @param tint màu vệt; target hàm trả điểm đích (world), gọi lúc bắt đầu bay để lấy vị trí mới nhất
+     * @param delay trễ trước khi bay (giây); intoCup true = bay lên đỉnh trên miệng ly rồi rơi thẳng xuống
+     * @param onLand gọi khi tới đích (node bay đã bị huỷ)
+     */
     flyTopping(frame: SpriteFrame | null, fromWorld: Vec3, worldScale: number, tint: Color, target: () => Vec3, delay: number,
         intoCup: boolean, onLand: () => void) {
         const fly = newNode(this.node, 'FlyTopping');
@@ -177,6 +214,7 @@ export class Fx extends Component {
             const d = Vec3.distance(from, apex);
             const dur = this.flyDuration(d);
             const total = dur + (intoCup ? this.cupDropDuration : 0);
+            // chiều xoay theo hướng bay ngang: sang phải thì xoay theo chiều kim đồng hồ (angle âm), sang trái thì ngược lại
             const spin = -Math.sign(apex.x - from.x || 1) * this.toppingFlySpin;
             const p = new Vec3();
             let released = false;
@@ -185,6 +223,7 @@ export class Fx extends Component {
                 // gốc: trail ngừng phát khi tới đỉnh cung, chỉ còn đuôi tan dần lúc rơi vào ly
                 if (!released && t > dur) { released = true; this.releaseTrail(trail); }
                 if (t <= dur) {
+                    // ease khác nhau cho x (sineOut) và y (cubicOut) tạo thành đường cong
                     const u = t / dur;
                     p.set(lerp(from.x, apex.x, sineOut(u)), lerp(from.y, apex.y, cubicOut(u)), 0);
                 } else {
@@ -192,6 +231,7 @@ export class Fx extends Component {
                     p.set(apex.x, lerp(apex.y, mouth.y, quadIn(u)), 0);
                 }
                 fly.setPosition(p);
+                // scale: phồng tới toppingFlyPop trong 40% đầu của đoạn bay, sau đó thu về 0.6 lần lúc chạm đích
                 const sa = 0.4 * dur;
                 const s = t < sa ? lerp(s0, s0 * this.toppingFlyPop, quadOut(t / sa)) : lerp(s0 * this.toppingFlyPop, s0 * 0.6, quadIn((t - sa) / Math.max(1e-4, total - sa)));
                 fly.setScale(s, s, 1);
@@ -212,6 +252,7 @@ export class Fx extends Component {
         const to = parent.inverseTransformPoint(new Vec3(), targetWorld);
         const d = Vec3.distance(this.local(node.getWorldPosition()), this.local(targetWorld));
         const dur = this.flyDuration(d);
+        // độ cao cung tính theo px Board, nhân ratio để đổi sang hệ toạ độ của node cha (node có thể không nằm dưới Fx)
         const ratio = Math.abs(this.node.worldScale.y / parent.worldScale.y);
         const power = Math.min(this.jumpPowerMax, Math.max(this.jumpPowerMin, d * this.jumpPowerRatio)) * ratio;
         kill(node);
@@ -222,6 +263,7 @@ export class Fx extends Component {
         }).start();
     }
 
+    /** Nảy scale một lần khi đáp (landPunch × scale hiện tại, trong landDuration); dừng mọi tween đang chạy trên node. */
     landPunchNode(node: Node) {
         kill(node);
         const s = node.scale.clone();
@@ -237,18 +279,20 @@ export class Fx extends Component {
             .to(this.arriveReleaseDuration, { scale: s }, { easing: backOut(3) }).start();
     }
 
-    /** Ly giao khách có vệt hồng + lấp lánh. */
+    /** Ly giao khách có vệt hồng + lấp lánh. Trả về MotionStreak để endDrinkTrail tách ra khi tới nơi. */
     attachDrinkTrail(fly: Node): MotionStreak {
         const ms = this.attachTrail(fly, this.drinkTrailColor, this.drinkTrailWidth);
         this.twinkles.push({ node: fly, last: fly.getWorldPosition(), acc: 0 });
         return ms;
     }
 
+    /** Ly giao tới nơi: ngừng rải lấp lánh và để vệt tự tan. */
     endDrinkTrail(ms: MotionStreak, fly: Node) {
         this.twinkles = this.twinkles.filter(t => t.node !== fly);
         this.releaseTrail(ms);
     }
 
+    /** Một hạt lấp lánh tại điểm world (cần sprite sparkle). */
     private twinkle(atWorld: Vec3) {
         if (this.sparkle) twinkleFx(this.node, this.local(atWorld), this.sparkle);
     }
@@ -259,6 +303,7 @@ export class Fx extends Component {
 
     /** P_ToppingLaunch: radiusWorld là bán kính world. */
     puff(atWorld: Vec3, radiusWorld: number) {
+        // puffFx nhận bán kính theo unit gốc, nên chia cho px world của 1 unit
         puffFx(this.node, this.local(atWorld), radiusWorld / Math.max(1e-6, U * Math.abs(this.node.worldScale.x)), this.dot);
     }
 
@@ -271,7 +316,7 @@ export class Fx extends Component {
         heartsFx(this.node, this.local(atWorld), this.heartFrames[h]);
     }
 
-    /** SpawnFx (UIBurstEffect) */
+    /** SpawnFx (UIBurstEffect): chùm sao nổ tại điểm world (Board gọi khi trạm không có prefab ly, thay cho playCompletePop). */
     burst(atWorld: Vec3) { this.burstStars(atWorld); }
 
     /** UIBurstEffect trên canvas 1080×1920: 1 px canvas = 10/1920 unit = 1000/1920 px Board. */
@@ -298,7 +343,12 @@ export class Fx extends Component {
         if (c > 0 && this.combo) this.scheduleOnce(() => this.combo!.play(c, color), this.comboFxDelay);
     }
 
-    /** PlayCompletePop: ly đủ topping bật lên, đổi sang ly thành phẩm, flash/glow/ring/burst, rồi trả node Fly để giao. */
+    /**
+     * PlayCompletePop: ly đủ topping bật lên, đổi sang ly thành phẩm, flash/glow/ring/burst, rồi trả node Fly để giao.
+     * Trình tự: nén (squash) -> bật lên + kéo dài (hop) -> reveal ở đỉnh -> rơi về (drop) + nảy -> giữ revealHold
+     * -> chuyển node ly sang node FlyDrink mới và gọi onDone(fly). onCardOut gọi lúc reveal (Board cho thẻ món bay ra).
+     * Side effect: node ly bị đổi cha (sang Pop rồi FlyDrink, giữ nguyên vị trí world).
+     */
     playCompletePop(cup: Cup, onCardOut: () => void, onDone: (fly: Node) => void) {
         const cn = cup.node;
         const pop = newNode(this.node, 'Pop');
@@ -325,6 +375,7 @@ export class Fx extends Component {
             .start();
     }
 
+    /** Khoảnh khắc ở đỉnh cú bật: đổi sang ly thành phẩm, flash trắng, 2 vòng sáng + quầng sáng, 2 chùm sao, hit-stop. */
     private reveal(cup: Cup, pop: Node, onCardOut: () => void) {
         cup.showDone();
         const now = this.time;
@@ -336,6 +387,7 @@ export class Fx extends Component {
         pop.setScale(this.swapScale, this.swapScale, 1);
         const done = cup.done;
         const center = done ? spriteCenterWorld(done) : cup.node.getWorldPosition();
+        // w = bề rộng ly thành phẩm theo px Fx (không có sprite Done thì mặc định 1.2 unit)
         let w = 1.2 * U;
         if (done) {
             const dui = done.node.getComponent(UITransform)!;
@@ -357,11 +409,13 @@ export class Fx extends Component {
         this.burstStars(center);
         this.scheduleOnce(() => this.burstStars(center), 0.08);
         onCardOut();
+        // gọi cuối cùng: các tween vừa tạo ở trên (nằm dưới Board) cũng bị khựng theo
         this.hitStop();
     }
 
     /** Glow / Ring: phóng từ w0 -> w1 (bề rộng px Fx), mờ dần (InQuad), vẽ dưới ly. */
     private grow(frame: SpriteFrame, centerWorld: Vec3, w0: number, w1: number, dur: number, color: Color, sibling: number, delay: number) {
+        // sprite kích thước 1×1 nên scale chính là bề rộng px
         const sp = makeSprite(this.node, frame, { size: [1, 1], color: color.clone() });
         const n = sp.node;
         n.setPosition(this.local(centerWorld));
@@ -383,5 +437,6 @@ export class Fx extends Component {
     /** HitStop: dừng tween gameplay (dưới Board) + chậm scheduler trong 0.06 s thực. */
     hitStop() { this.hit.start(this.node.parent ?? this.node, this.hitStopScale, this.hitStopDuration); }
 
+    /** Tắt node giữa lúc khựng thì trả tween và tốc độ scheduler về bình thường. */
     onDisable() { this.hit.end(); }
 }

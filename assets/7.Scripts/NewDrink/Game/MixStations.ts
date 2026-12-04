@@ -8,18 +8,21 @@ const { ccclass, property } = _decorator;
  * MixStations: một prefab chứa cả 4 trạm pha (Station_0..3, mỗi trạm có Station + RecipeCardView).
  * Gom logic chung của dãy trạm: danh sách trạm theo thứ tự trái→phải, trượt trạm vào từ mép trái (LoadMore gốc),
  * và tuỳ chọn bám theo mép dưới quầy (Counter) để dãy đĩa luôn nằm ngay dưới quầy dù tỉ lệ màn hình đổi.
+ * Vị trí trong scene: node MixStations con của Board. Board đọc `stations` và gọi slide() khi LoadMore.
  */
 @ccclass('MixStations')
 export class MixStations extends Component {
-    @property({ type: [Station], tooltip: 'trạm theo thứ tự trái → phải; trống = tự lấy các con có Station' }) stations: Station[] = [];
-    @property({ type: Node, tooltip: 'bám theo node này (vd Counter): giữ nguyên khoảng cách Y lúc dựng trong editor' }) followY: Node | null = null;
-    @property slideMargin = 100;
-    @property slideDuration = 0.6;
-    @property slideStagger = 0.08;
+    @property({ type: [Station], tooltip: 'Trạm theo thứ tự trái → phải; trống = tự lấy các con có Station (luôn sắp lại theo X)' }) stations: Station[] = [];
+    @property({ type: Node, tooltip: 'Bám theo node này (vd Counter): giữ nguyên khoảng cách Y lúc dựng trong editor; phải cùng node cha' }) followY: Node | null = null;
+    @property({ tooltip: 'Trạm bắt đầu trượt từ ngoài mép trái màn hình thêm bấy nhiêu (px Board)' }) slideMargin = 100;
+    @property({ tooltip: 'Thời gian một trạm trượt vào (giây, OutCubic)' }) slideDuration = 0.6;
+    @property({ tooltip: 'Độ trễ giữa các trạm khi trượt vào lần lượt (giây)' }) slideStagger = 0.08;
 
+    /** Khoảng cách Y (local) giữa dãy trạm và followY, chụp lúc onLoad. */
     private offsetY = 0;
     private hasFollow = false;
 
+    /** Lấy danh sách trạm (nếu trống), sắp trái → phải, và ghi lại khoảng cách Y tới followY (chỉ khi cùng cha). */
     onLoad() {
         if (this.stations.length === 0) this.stations = this.node.children.map(c => c.getComponent(Station)).filter(s => !!s) as Station[];
         this.stations.sort((a, b) => a.node.position.x - b.node.position.x);
@@ -29,6 +32,7 @@ export class MixStations extends Component {
         }
     }
 
+    /** Mỗi frame giữ Y = followY.y + offsetY (quầy có thể bị Widget/responsive dời sau onLoad). */
     lateUpdate() {
         if (!this.hasFollow || !this.followY) return;
         const want = this.followY.position.y + this.offsetY;
@@ -39,7 +43,10 @@ export class MixStations extends Component {
     get count() { return this.stations.length; }
     at(i: number) { return this.stations[i]; }
 
-    /** Trạm trượt từ ngoài mép trái (leftEdgeWorld − margin) vào vị trí hiện tại, OutCubic. */
+    /**
+     * Trạm trượt từ ngoài mép trái (leftEdgeWorld − margin) vào vị trí hiện tại, OutCubic.
+     * Trả về thời điểm kết thúc (delay + slideDuration, giây) để Board biết khi nào xong.
+     */
     slide(i: number, leftEdgeWorld: number, delay = 0): number {
         const t = this.stations[i]?.node;
         if (!t) return 0;

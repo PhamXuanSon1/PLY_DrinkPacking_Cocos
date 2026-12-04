@@ -1,7 +1,7 @@
 import { _decorator, CCFloat, Component, instantiate, Node, Sprite, UIOpacity, view } from 'cc';
 const { ccclass, property } = _decorator;
 
-/** Một chiếc lá đang rơi. */
+/** Một chiếc lá đang rơi (dùng lại qua pool khi hết đời). vx/vy px/giây, spin độ/giây, phase = lệch pha nhiễu. */
 interface Leaf {
     node: Node;
     opacity: UIOpacity;
@@ -13,6 +13,7 @@ interface Leaf {
     phase: number;
 }
 
+/** Số ngẫu nhiên trong [a, b). */
 const rand = (a: number, b: number): number => a + Math.random() * (b - a);
 
 /**
@@ -30,55 +31,57 @@ const rand = (a: number, b: number): number => a + Math.random() * (b - a);
  * ├── Branch_*                   (cành cây, xoay quanh pivot của sprite)
  * ├── FxLeaves                   (lá sinh ra ở đây)
  * └── LeafTemplate               (mẫu lá, ẩn)
+ *
+ * Tự chạy trong update(), không ai gọi từ ngoài. Lá được instantiate từ LeafTemplate và tái dùng qua pool.
  */
 @ccclass('AmbientFx')
 export class AmbientFx extends Component {
-    @property({ type: Node, tooltip: 'Node mẫu một chiếc lá (Sprite, ẩn sẵn)' })
+    @property({ type: Node, tooltip: 'Node mẫu một chiếc lá (Sprite); tự ẩn khi chạy, lá rơi được nhân bản từ đây' })
     leafTemplate: Node | null = null;
 
-    @property({ type: Node, tooltip: 'Node chứa lá đang rơi' })
+    @property({ type: Node, tooltip: 'Node cha chứa các lá đang rơi (FxLeaves); thứ tự node này quyết định lá vẽ trên / dưới cảnh' })
     leafLayer: Node | null = null;
 
-    @property({ type: [Node], tooltip: 'Các cành cây đung đưa (cả các bản lặp)' })
+    @property({ type: [Node], tooltip: 'Các cành cây đung đưa (cả các bản lặp); xoay quanh pivot sprite, góc hiện tại là góc gốc' })
     branches: Node[] = [];
 
-    @property({ type: [CCFloat], tooltip: 'Biên độ đung đưa (độ), lặp lại theo thứ tự cành: Branch_0, Branch_1' })
+    @property({ type: [CCFloat], tooltip: 'Biên độ đung đưa (độ); phần tử k dùng cho cành tên Branch_k*, thiếu thì quay vòng' })
     branchAngle: number[] = [2, 3.2];
 
-    @property({ type: [CCFloat], tooltip: 'Tốc độ đung đưa, lặp lại theo thứ tự cành: Branch_0, Branch_1' })
+    @property({ type: [CCFloat], tooltip: 'Tốc độ đung đưa (tần số góc = giá trị × 2 rad/giây); phần tử k dùng cho Branch_k*, thiếu thì quay vòng' })
     branchSpeed: number[] = [0.8, 1.1];
 
-    @property({ type: [Node], tooltip: 'Mây trôi ngang (cả các bản lặp)' })
+    @property({ type: [Node], tooltip: 'Mây trôi ngang sang phải (cả các bản lặp), mỗi đám tốc độ ngẫu nhiên 5–12 px/giây, gió giật cộng thêm' })
     clouds: Node[] = [];
 
-    @property({ type: CCFloat, tooltip: 'Mây trôi quá ±giá trị này (px) thì quay về phía bên kia: nửa tổng bề ngang các bản lặp' })
+    @property({ type: CCFloat, tooltip: 'Mây trôi quá +giá trị này (px) thì nhảy về -giá trị bên kia; nên bằng nửa tổng bề ngang các bản lặp' })
     cloudWrap = 2700;
 
-    @property({ group: 'Lá', tooltip: 'Số lá mỗi giây khi lặng gió, tính cho bề ngang emitWidth' })
+    @property({ group: 'Lá', tooltip: 'Số lá sinh ra mỗi giây khi lặng gió, tính cho bề ngang emitWidth (màn rộng hơn thì nhân lên)' })
     leafRate = 0.9;
 
-    @property({ group: 'Lá', tooltip: 'Số lá mỗi giây lúc gió giật, tính cho bề ngang emitWidth' })
+    @property({ group: 'Lá', tooltip: 'Số lá sinh ra mỗi giây lúc gió giật mạnh nhất, tính cho bề ngang emitWidth' })
     gustLeafRate = 3;
 
-    @property({ group: 'Lá', tooltip: 'Tâm vùng sinh lá (px)' })
+    @property({ group: 'Lá', tooltip: 'Độ cao y nơi lá xuất hiện (px của Background); lá rơi xuống từ đây' })
     emitY = 627;
 
     @property({ group: 'Lá', tooltip: 'Bề ngang vùng sinh lá ở màn dọc (px, game gốc 5.2 unit); màn rộng hơn thì vùng sinh và số lá tăng theo' })
     emitWidth = 520;
 
-    @property({ group: 'Lá', tooltip: 'Cạnh lớn nhất của lá: nhỏ nhất / lớn nhất (px)' })
+    @property({ group: 'Lá', tooltip: 'Cạnh lớn nhất của lá: nhỏ nhất (px); lá to / nhỏ ngẫu nhiên trong khoảng min..max' })
     leafSizeMin = 11;
 
-    @property({ group: 'Lá' })
+    @property({ group: 'Lá', tooltip: 'Cạnh lớn nhất của lá: lớn nhất (px); mỗi lá chọn ngẫu nhiên giữa min và max' })
     leafSizeMax = 17;
 
-    @property({ group: 'Gió', tooltip: 'Gió giật: cách nhau bao lâu, nhỏ nhất / lớn nhất (giây)' })
+    @property({ group: 'Gió', tooltip: 'Gió giật: khoảng cách giữa hai đợt, nhỏ nhất (giây); mỗi đợt tăng 1.2 s, giữ 2.5 s, giảm 2 s' })
     gustEveryMin = 12;
 
-    @property({ group: 'Gió' })
+    @property({ group: 'Gió', tooltip: 'Gió giật: khoảng cách giữa hai đợt, lớn nhất (giây)' })
     gustEveryMax = 22;
 
-    @property({ group: 'Gió', tooltip: 'Sức gió lúc mạnh nhất (px/giây cộng vào lá)' })
+    @property({ group: 'Gió', tooltip: 'Sức gió lúc mạnh nhất (px/giây cộng vào vận tốc ngang của lá); cũng làm cành nghiêng, mây trôi nhanh hơn' })
     gustWind = 120;
 
     private leaves: Leaf[] = [];
@@ -91,16 +94,18 @@ export class AmbientFx extends Component {
     private baseAngles: number[] = [];
     private cloudSpeeds: number[] = [];
 
+    /** Ẩn mẫu lá, ghi góc gốc của cành, chọn tốc độ mây, hẹn đợt gió đầu và rải sẵn lá trên màn. */
     start(): void {
         if (this.leafTemplate) this.leafTemplate.active = false;
         this.baseAngles = this.branches.map(b => b?.angle ?? 0);
         this.cloudSpeeds = this.clouds.map(() => rand(5, 12));
         this.nextGust = rand(this.gustEveryMin, this.gustEveryMax);
-        // prewarm: lá đã rơi sẵn trên màn ngay khi vào
+        // prewarm: lá đã rơi sẵn trên màn ngay khi vào (≈ lượng lá sinh ra trong 5 s, mỗi lá ở một tiến độ ngẫu nhiên)
         const n = Math.round(this.leafRate * this.widthFactor() * 5);
         for (let i = 0; i < n; i++) this.spawnLeaf(Math.random());
     }
 
+    /** Mỗi frame: tính sức gió, rồi cập nhật lá, cành, mây theo gió. */
     update(dt: number): void {
         this.time += dt;
         this.updateGust();
@@ -135,8 +140,10 @@ export class AmbientFx extends Component {
         return Math.max(1, (this.visibleHalfWidth() * 2 + 40) / this.emitWidth);
     }
 
+    /** Sinh lá theo tốc độ (lặng gió -> gió giật), di chuyển / xoay / làm mờ lá, lá hết đời thì ẩn và trả về pool. */
     private updateLeaves(dt: number): void {
         const rate = (this.leafRate + (this.gustLeafRate - this.leafRate) * this.wind) * this.widthFactor();
+        // cộng dồn phần lẻ để tốc độ sinh lá đúng cả khi rate < 1 lá/frame
         this.emitAcc += rate * dt;
         while (this.emitAcc >= 1) {
             this.emitAcc -= 1;
@@ -184,12 +191,14 @@ export class AmbientFx extends Component {
         const s = rand(this.leafSizeMin, this.leafSizeMax) / big;
         l.node.setScale(s, s, 1);
         l.node.angle = rand(0, 360);
+        // trải theo bề ngang đang hiển thị (+20 px mỗi bên), tối thiểu bằng emitWidth
         const half = Math.max(this.emitWidth / 2, this.visibleHalfWidth() + 20);
         l.node.setPosition(rand(-half, half) + l.vx * l.age, this.emitY + l.vy * l.age, 0);
         l.node.active = true;
         this.leaves.push(l);
     }
 
+    /** Cành đung đưa: 2 sóng sin chồng nhau (lệch pha theo chỉ số cành) + nghiêng theo gió (theo hướng lật của cành). */
     private updateBranches(): void {
         const na = this.branchAngle.length || 1;
         const ns = this.branchSpeed.length || 1;
@@ -200,6 +209,7 @@ export class AmbientFx extends Component {
             const w = (this.branchSpeed[kind % ns] ?? 1) * 2;
             const ph = i * 1.3;
             const sway = a * Math.sin(this.time * w + ph) + a * 0.35 * Math.sin(this.time * w * 2.7 + ph);
+            // gió giật: nghiêng thêm ~6° có rung nhanh; cành lật gương (scale.x < 0) nghiêng ngược lại để cùng hướng gió
             const gust = this.wind * (6 + 1.2 * Math.sin(this.time * 9 + i));
             b.angle = this.baseAngles[i] + sway - gust * Math.sign(b.scale.x || 1);
         });
@@ -211,6 +221,7 @@ export class AmbientFx extends Component {
         return m ? Number(m[1]) : i;
     }
 
+    /** Mây trôi sang phải (gió giật cộng thêm tới 20 px/giây); quá +cloudWrap thì nhảy về bên trái một đoạn 2 × cloudWrap. */
     private updateClouds(dt: number): void {
         const wrap = this.cloudWrap;
         this.clouds.forEach((c, i) => {

@@ -18,10 +18,15 @@ const ANGRY = [
     'Even my cat is faster!', 'HELLO?! Over here!', 'My patience left the chat.', "I'm turning into a raisin!", 'Did you forget me?!',
 ];
 
+/** Kiểu nhún / lắc khi nói: số nhịp, thời gian mỗi nhịp (giây), độ nhún khách, góc lắc bong bóng (độ), độ phình bong bóng, thời gian giữ (giây). */
 interface Style { beats: number; beatDuration: number; squash: number; angle: number; punch: number; hold: number; }
 const NORMAL: Style = { beats: 3, beatDuration: 0.18, squash: 0.05, angle: 6, punch: 0.04, hold: 1.2 };
 const ANGRY_STYLE: Style = { beats: 4, beatDuration: 0.12, squash: 0.08, angle: 10, punch: 0.08, hold: 1.2 };
 
+/**
+ * Đồng hồ chờ của một chỗ trước quầy: đang theo dõi khách nào (who), tiến độ lần cuối (progress),
+ * đã chờ bao lâu (elapsed), tới mốc nào thì nói (next), lần nói tới có giận không (angry), đang nói không (talking).
+ */
 interface SpotClock { spot: number; who: Active | null; progress: number; elapsed: number; next: number; angry: boolean; talking: boolean; }
 
 /**
@@ -29,35 +34,41 @@ interface SpotClock { spot: number; who: Active | null; progress: number; elapse
  * Lần 1 (~15 s): câu khát nước; từ lần 2 (~28 s, rồi mỗi ~12 s): câu giận + mặt Angry.
  * Khi nói: bong bóng order thu lại, bong bóng chat (đặt sẵn trong scene ở pointChat_Right / pointChat_Left) bật lên,
  * lắc theo nhịp cùng khách nhún, giữ 1.2 s rồi ẩn, bong bóng order hiện lại.
+ * "Tiến triển" = khách vừa được giữ chỗ / giao thêm món (Active.progress đổi) -> đồng hồ chờ đếm lại từ 0.
+ * Mỗi lúc chỉ một khách nói (nextFree); hết game (Customers.running() = false) thì đồng hồ đứng.
  */
 @ccclass('Chat')
 export class Chat extends Component {
-    @property(Customers) customers: Customers | null = null;
-    @property({ type: Node, tooltip: 'bong bóng chat của khách bên phải (con có Label)' }) bubbleRight: Node | null = null;
-    @property({ type: Node, tooltip: 'bong bóng chat của khách bên trái (con có Label)' }) bubbleLeft: Node | null = null;
-    @property({ type: SpriteFrame, tooltip: 'bong bóng câu khát (giọt mồ hôi góc phải)' }) thirstyFrame: SpriteFrame | null = null;
-    @property({ type: SpriteFrame, tooltip: 'bong bóng câu giận (dấu gân đỏ góc phải)' }) angryFrame: SpriteFrame | null = null;
-    @property({ type: Font, tooltip: 'font chữ thoại (để trống = font hệ thống)' }) font: Font | null = null;
-    @property thirstyColor = new Color(110, 62, 40, 255);
-    @property angryColor = new Color(160, 52, 30, 255);
-    @property({ tooltip: 'bề rộng bong bóng (px); cao theo tỉ lệ ảnh' }) bubbleWidth = 270;
-    @property({ tooltip: 'vùng chữ: lề trái/phải, trên, dưới (tỉ lệ theo kích thước bong bóng) — chừa đuôi bong bóng và dấu góc' }) textInset = new Vec3(0.07, 0.1, 0.24);
-    @property fontSize = 24;
-    @property thirstyDelay = 15;
-    @property angryDelay = 28;
-    @property angryRepeat = 12;
-    @property randomDelay = 4;
-    @property speakGap = 0.5;
-    @property panelHideDuration = 0.12;
-    @property panelShowDuration = 0.22;
-    @property bubbleShowDuration = 0.25;
-    @property bubbleHideDuration = 0.15;
+    @property({ type: Customers, tooltip: 'Hàng khách (Customers) để biết khách nào đang chờ và cho khách nhún khi nói' }) customers: Customers | null = null;
+    @property({ type: Node, tooltip: 'Bong bóng chat của khách bên phải (con có Label)' }) bubbleRight: Node | null = null;
+    @property({ type: Node, tooltip: 'Bong bóng chat của khách bên trái (con có Label)' }) bubbleLeft: Node | null = null;
+    @property({ type: SpriteFrame, tooltip: 'Bong bóng câu khát (giọt mồ hôi góc phải)' }) thirstyFrame: SpriteFrame | null = null;
+    @property({ type: SpriteFrame, tooltip: 'Bong bóng câu giận (dấu gân đỏ góc phải)' }) angryFrame: SpriteFrame | null = null;
+    @property({ type: Font, tooltip: 'Font chữ thoại (để trống = font hệ thống)' }) font: Font | null = null;
+    @property({ tooltip: 'Màu chữ câu khát nước' }) thirstyColor = new Color(110, 62, 40, 255);
+    @property({ tooltip: 'Màu chữ câu giận' }) angryColor = new Color(160, 52, 30, 255);
+    @property({ tooltip: 'Bề rộng bong bóng (px); cao theo tỉ lệ ảnh' }) bubbleWidth = 270;
+    @property({ tooltip: 'Vùng chữ: lề trái/phải, trên, dưới (tỉ lệ theo kích thước bong bóng) — chừa đuôi bong bóng và dấu góc' }) textInset = new Vec3(0.07, 0.1, 0.24);
+    @property({ tooltip: 'Cỡ chữ thoại (px); câu dài tự co nhỏ cho vừa (SHRINK)' }) fontSize = 24;
+    @property({ tooltip: 'Chờ bao lâu không tiến triển thì nói câu khát nước lần đầu (giây)' }) thirstyDelay = 15;
+    @property({ tooltip: 'Mốc nói câu giận lần đầu, tính từ lúc bắt đầu chờ (giây)' }) angryDelay = 28;
+    @property({ tooltip: 'Sau câu giận đầu, cứ bao lâu nói câu giận một lần (giây)' }) angryRepeat = 12;
+    @property({ tooltip: 'Cộng thêm ngẫu nhiên 0 → giá trị này vào mỗi mốc nói (giây), để 2 khách không nói cùng lúc' }) randomDelay = 4;
+    @property({ tooltip: 'Khoảng nghỉ tối thiểu sau khi một khách nói xong mới tới lượt khách khác (giây)' }) speakGap = 0.5;
+    @property({ tooltip: 'Thời gian thu bong bóng order trước khi nói (giây)' }) panelHideDuration = 0.12;
+    @property({ tooltip: 'Thời gian hiện lại bong bóng order sau khi nói (giây)' }) panelShowDuration = 0.22;
+    @property({ tooltip: 'Thời gian bong bóng chat bật lên (giây)' }) bubbleShowDuration = 0.25;
+    @property({ tooltip: 'Thời gian bong bóng chat thu lại (giây)' }) bubbleHideDuration = 0.15;
 
     private clocks: SpotClock[] = [SpotRight, SpotLeft].map(spot => ({ spot, who: null, progress: 0, elapsed: 0, next: 0, angry: false, talking: false }));
+    /** thời điểm (theo this.time) sớm nhất mà khách tiếp theo được nói */
     private nextFree = 0;
+    /** đồng hồ thật của component (giây, luôn chạy) */
     private time = 0;
+    /** scale gốc của từng bong bóng chat (pop về đúng giá trị này) */
     private bubbleScale = new Map<Node, Vec3>();
 
+    /** Ghi scale gốc, áp kiểu bong bóng mặc định (khát) và ẩn 2 bong bóng chat. */
     onLoad() {
         for (const b of [this.bubbleRight, this.bubbleLeft]) {
             if (!b) continue;
@@ -71,15 +82,21 @@ export class Chat extends Component {
         const q = this.customers;
         if (!q) return;
         this.time += dt;
+        // hết game: vẫn gọi tick (để dọn khi khách đổi) nhưng đồng hồ chờ không tăng
         const step = q.running() ? dt : 0;
         for (const c of this.clocks) this.tick(q, c, step);
     }
 
+    /** Khách đang theo dõi đang giận thì cho về mặt thường. */
     private calm(c: SpotClock) {
         const v = c.who ? c.who.visual : null;
         if (v && v.mood === Mood.Angry) v.setMood(Mood.Normal);
     }
 
+    /**
+     * Cập nhật đồng hồ một chỗ: không có khách ready -> dừng nói, reset; đổi khách hoặc khách có tiến triển -> đếm lại;
+     * đủ thời gian chờ và không ai khác đang nói -> nói (lần đầu câu khát, các lần sau câu giận).
+     */
     private tick(q: Customers, c: SpotClock, dt: number) {
         const a = q.at(c.spot);
         if (!a || !a.ready) {
@@ -91,6 +108,7 @@ export class Chat extends Component {
         const prog = a.progress;
         if (c.who !== a || c.progress !== prog) {
             this.calm(c);
+            // cùng khách (vừa có tiến triển) thì hiện lại bong bóng order; khách khác thì bong bóng order do Customers lo
             if (c.talking) this.stopTalk(c, c.who === a);
             c.who = a; c.progress = prog; c.elapsed = 0; c.angry = false;
             c.next = this.thirstyDelay + randRange(0, this.randomDelay);
@@ -99,13 +117,19 @@ export class Chat extends Component {
         c.elapsed += dt;
         if (dt <= 0 || c.talking || c.elapsed < c.next || this.time < this.nextFree) return;
         const angry = c.angry;
+        // mốc kế: sau câu khát -> chờ tới angryDelay (tính từ đầu); sau câu giận -> thêm angryRepeat
         c.next = c.elapsed + (angry ? this.angryRepeat : this.angryDelay - this.thirstyDelay) + randRange(0, this.randomDelay);
         c.angry = true;
         this.talk(q, c, a, angry);
     }
 
+    /** Bong bóng chat của chỗ `spot`. */
     private bubbleOf(spot: number) { return spot === SpotRight ? this.bubbleRight : this.bubbleLeft; }
 
+    /**
+     * Cho khách `a` ở chỗ của đồng hồ `c` nói một câu (angry = câu giận + mặt giận + giọng giận).
+     * Khoá lượt nói (nextFree) cho tới khi cả chuỗi anim xong + speakGap. Không có bong bóng chat thì chỉ nhún.
+     */
     private talk(q: Customers, c: SpotClock, a: Active, angry: boolean) {
         const st = angry ? ANGRY_STYLE : NORMAL;
         const bubble = this.bubbleOf(c.spot);
@@ -152,7 +176,10 @@ export class Chat extends Component {
             .start();
     }
 
-    /** Bong bóng kiểu game gốc (angry_chat / thirty_chat 212x80): ảnh SIMPLE theo tỉ lệ, chữ nằm trong phần thân (trên đuôi). */
+    /**
+     * Bong bóng kiểu game gốc (angry_chat / thirty_chat 212x80): ảnh SIMPLE theo tỉ lệ, chữ nằm trong phần thân (trên đuôi).
+     * Đặt ảnh, cỡ bong bóng = bubbleWidth × tỉ lệ ảnh, rồi đặt khung Label theo textInset + font / cỡ chữ.
+     */
     private styleBubble(b: Node, frame: SpriteFrame | null) {
         const sp = b.getComponent(Sprite), ui = b.getComponent(UITransform);
         if (!sp || !ui || !frame) return;
@@ -176,6 +203,7 @@ export class Chat extends Component {
         label.enableWrapText = true;
     }
 
+    /** Kết thúc lượt nói: ẩn bong bóng chat; restore = cho bong bóng order (nếu đang bật) bật lại về scale 1. */
     private stopTalk(c: SpotClock, restore = true) {
         c.talking = false;
         const bubble = this.bubbleOf(c.spot);

@@ -7,27 +7,42 @@ import { quadOut, sineInOut, sineOut } from './Tw';
 import { newNode, playHappyVoice, px2world, sfx, FxType } from './Kit';
 const { ccclass, property } = _decorator;
 
+/** Chỉ số chỗ đứng: 0 = trước quầy bên phải (Spot_Right), 1 = trước quầy bên trái (Spot_Left); 2, 3 = chỗ chờ Wait_1, Wait_2. */
 export const SpotRight = 0, SpotLeft = 1;
 
+/**
+ * Một khách đang có mặt (đang đi / đứng / đi ra): node hiển thị + danh sách món order và trạng thái từng món.
+ * Món i: claimed[i] = đã có ly đang bay tới (Serve giữ chỗ), served[i] = đã giao xong.
+ */
 export class Active {
+    /** chỗ đứng hiện tại (SpotRight / SpotLeft / 2 / 3), -1 = chưa vào chỗ */
     spot = -1;
+    /** đã đứng trước quầy và bong bóng order mở xong -> nhận món được */
     ready = false;
+    /** số món đã giao */
     delivered = 0;
+    /** đã nhận đủ món, đang chờ / đang đi ra */
     leaving = false;
+    /** đã từng nói câu giận (Chat) -> nhận món xong quay về mặt giận thay vì mặt thường */
     angry = false;
     served: boolean[];
     claimed: boolean[];
+    /** giá trị của từng ly lúc giao (Serve truyền vào deliver) */
     values: number[];
     constructor(public visual: CustomerView, public prefab: string, public orders: DrinkDef[]) {
         this.served = orders.map(() => false);
         this.claimed = orders.map(() => false);
         this.values = orders.map(() => 0);
     }
+    /** Số món còn trống: chưa giao và chưa có ly nào giữ chỗ. */
     get openCount() { let n = 0; for (let i = 0; i < this.orders.length; i++) if (!this.served[i] && !this.claimed[i]) n++; return n; }
+    /** Còn ly đang bay tới (đã giữ chỗ nhưng chưa giao)? */
     get hasIncoming() { return this.orders.some((_, i) => this.claimed[i] && !this.served[i]); }
+    /** Tiến độ = số món đã giữ chỗ hoặc đã giao; Chat dùng để biết khách có "tiến triển" hay không. */
     get progress() { let n = 0; for (let i = 0; i < this.orders.length; i++) if (this.served[i] || this.claimed[i]) n++; return n; }
 }
 
+/** Kết quả giữ chỗ: ly `drink` sẽ giao cho món thứ `index` của khách `customer`. */
 export interface Claim { customer: Active; index: number; drink: DrinkDef; }
 
 /**
@@ -36,56 +51,81 @@ export interface Claim { customer: Active; index: number; drink: DrinkDef; }
  * tool Drink Customer Frame đặt theo game gốc — sửa trong editor là runtime theo. Khách chạy trong node con "Crowd"
  * (vẽ dưới 2 bong bóng order). Khách đặt sẵn trong các chỗ đứng (Map Composer bake) được nhận làm khách đầu tiên,
  * thiếu mới instantiate prefab.
+ *
+ * Luồng: Game gọi init(danh sách order từng khách) -> khách lần lượt đi vào 4 chỗ (2 trước quầy + 2 chờ) ->
+ * tới chỗ trước quầy thì mở bong bóng order (OrderPanelView) -> ready. Serve gọi tryClaim (giữ chỗ cho ly đầy),
+ * targetOf / itemSize (đích bay của ly), rồi deliver (giao). Đủ món thì khách đi ra bên phải, các khách sau dồn lên.
+ * Board / Serve hỏi frontWants (khách trước quầy có đang cần món này không). Chat đọc slots / gọi speak để khách "nói".
+ * Node khách được pool theo tên prefab (không destroy) để tái dùng.
  */
 @ccclass('Customers')
 export class Customers extends Component {
-    @property({ type: [Prefab], tooltip: 'các prefab khách (Customer_*) để random (Map Composer: Khách random)' }) prefabs: Prefab[] = [];
-    @property({ type: [Prefab], tooltip: 'khách level chỉ định nhưng không có trong danh sách random (Bake level tự điền, không random)' }) levelPrefabs: Prefab[] = [];
-    @property({ type: [Node], tooltip: 'chỗ đứng theo thứ tự Right, Left, Wait_1, Wait_2' }) spots: Node[] = [];
-    @property(OrderPanelView) panelRight: OrderPanelView | null = null;
-    @property(OrderPanelView) panelLeft: OrderPanelView | null = null;
-    @property(Fx) fx: Fx | null = null;
+    @property({ type: [Prefab], tooltip: 'Các prefab khách (Customer_*) để random (Map Composer: Khách random)' }) prefabs: Prefab[] = [];
+    @property({ type: [Prefab], tooltip: 'Khách level chỉ định nhưng không có trong danh sách random (Bake level tự điền, không random)' }) levelPrefabs: Prefab[] = [];
+    @property({ type: [Node], tooltip: 'Node chỗ đứng theo thứ tự Right, Left, Wait_1, Wait_2; vị trí / scale khách lấy theo các node này' }) spots: Node[] = [];
+    @property({ type: OrderPanelView, tooltip: 'Bong bóng order của khách đứng trước quầy bên phải (Spot_Right)' }) panelRight: OrderPanelView | null = null;
+    @property({ type: OrderPanelView, tooltip: 'Bong bóng order của khách đứng trước quầy bên trái (Spot_Left)' }) panelLeft: OrderPanelView | null = null;
+    @property({ type: Fx, tooltip: 'Fx để bắn tim trên đầu khách khi khách nhận đủ món' }) fx: Fx | null = null;
     @property({ type: JsonAsset, tooltip: 'customers.json (giới tính từng khách -> giọng vui / giận)' }) customerData: JsonAsset | null = null;
-    @property({ type: [CCFloat], tooltip: 'độ sáng từng chỗ (game gốc: 1, 1, 0.82, 0.70)' }) anchorTints: number[] = [1, 1, 0.82, 0.7];
-    @property({ tooltip: 'chỗ chờ tối thêm (gốc 0.85)' }) queueDarken = 0.85;
-    @property({ tooltip: 'khách mới bước vào từ bên trái bao xa (px Board)' }) enterOffset = 250;
-    @property walkDuration = 0.45;
-    @property introQueueStagger = 0.2;
-    @property stepDuration = 0.22;
-    @property stepSquash = 0.1;
-    @property({ tooltip: 'tốc độ đi ra (px Board / s)' }) leaveSpeed = 220;
-    @property leaveTint = 0.55;
-    @property leaveScale = 0.85;
-    @property leaveScaleAt = 0.3;
-    @property leaveDelay = 0.35;
-    @property receiveBeats = 1;
-    @property receiveSquash = 0.06;
-    @property receiveBeatDuration = 0.22;
-    @property receiveHappyTime = 0.6;
+    @property({ type: [CCFloat], tooltip: 'Độ sáng từng chỗ đứng 0–1, theo thứ tự spots (game gốc: 1, 1, 0.82, 0.70); nhỏ = tối hơn' }) anchorTints: number[] = [1, 1, 0.82, 0.7];
+    @property({ tooltip: 'Hệ số tối thêm cho 2 chỗ chờ Wait_1 / Wait_2, 0–1 (gốc 0.85); nhân với anchorTints' }) queueDarken = 0.85;
+    @property({ tooltip: 'Khách mới bước vào từ bên trái, cách chỗ đứng bao xa (px Board)' }) enterOffset = 250;
+    @property({ tooltip: 'Thời gian đi từ chỗ này sang chỗ kế (giây); khách đầu tiên lúc mở màn đi gấp đôi' }) walkDuration = 0.45;
+    @property({ tooltip: 'Mở màn: độ trễ giữa các khách ở chỗ chờ khi lần lượt bước vào (giây)' }) introQueueStagger = 0.2;
+    @property({ tooltip: 'Thời gian một bước chân khi đi (giây); nhỏ = bước nhanh, nhún nhiều nhịp hơn' }) stepDuration = 0.22;
+    @property({ tooltip: 'Độ phình ngang mỗi bước chân (tỉ lệ scale, 0.1 = 10%); 0 = đi không nhún' }) stepSquash = 0.1;
+    @property({ tooltip: 'Tốc độ khách đi ra khỏi màn hình (px Board / giây)' }) leaveSpeed = 220;
+    @property({ tooltip: 'Độ sáng khi đi ra, 0–1; tint tối dần tới mức này trong 30% đầu quãng đi' }) leaveTint = 0.55;
+    @property({ tooltip: 'Scale khi đi ra so với scale lúc bắt đầu đi (0.85 = nhỏ đi 15%)' }) leaveScale = 0.85;
+    @property({ tooltip: 'Phần đầu quãng đi ra (0–1) trong đó scale co về leaveScale' }) leaveScaleAt = 0.3;
+    @property({ tooltip: 'Chờ bao lâu sau khi nhận đủ món mới bắt đầu đi ra (giây)' }) leaveDelay = 0.35;
+    @property({ tooltip: 'Số nhịp nhún khi khách nhận một món' }) receiveBeats = 1;
+    @property({ tooltip: 'Độ phình mỗi nhịp nhún khi nhận món (tỉ lệ scale, 0.06 = 6%)' }) receiveSquash = 0.06;
+    @property({ tooltip: 'Thời gian một nhịp nhún khi nhận món (giây)' }) receiveBeatDuration = 0.22;
+    @property({ tooltip: 'Giữ mặt vui bao lâu sau khi nhận món rồi quay về mặt thường / giận (giây)' }) receiveHappyTime = 0.6;
 
+    /** Gọi mỗi khi có khách trước quầy vừa ready (Serve gán để xem các ly đang đỗ ở quầy có giao được chưa). */
     onReady: () => void = () => { };
+    /** Gọi khi khách cuối cùng nhận đủ món (Game gán -> thắng). */
     onAllDone: () => void = () => { };
+    /** Game gán: còn đang chơi không (hết game thì Chat ngừng đếm giờ). */
     running: () => boolean = () => true;
+    /** Game gán: hình ly đầy của món (hiện trong bong bóng order). */
     fullOf: (d: DrinkDef) => SpriteFrame | null = () => null;
     /** mép phải màn hình (world x), Game gán theo camera */
     rightEdge: () => number = () => 1e4;
 
+    /** Khách theo chỗ đứng: [Right, Left, Wait_1, Wait_2], null = trống. */
     slots: (Active | null)[] = [null, null, null, null];
+    /** Số khách đã nhận đủ món. */
     doneCount = 0;
     private crowd: Node | null = null;
+    /** order của từng khách theo thứ tự xuất hiện */
     private data: DrinkDef[][] = [];
+    /** tên prefab chỉ định cho từng khách ('' = random) */
     private looks: string[] = [];
+    /** chỉ số khách kế tiếp chưa vào màn */
     private nextData = 0;
+    /** đang xếp khách lúc mở màn (init) -> dùng khách bake sẵn + đi kiểu intro */
     private intro = false;
+    /** vị trí / scale (local Crowd) và tint của từng chỗ đứng, tính một lần ở onLoad */
     private pos: Vec3[] = [];
     private scales: number[] = [];
     private tints: Color[] = [];
+    /** pool node khách theo tên prefab */
     private pools = new Map<string, Node[]>();
+    /** mọi khách đang hiện (kể cả đang đi ra) */
     private busy: Active[] = [];
+    /** khách bake sẵn trong chỗ đứng, chưa dùng tới */
     private baked: Node[] = [];
 
+    /** Tổng số khách của level. */
     get total() { return this.data.length; }
 
+    /**
+     * Tìm / tạo node Crowd và đặt thứ tự vẽ, đo vị trí + scale + tint từng chỗ đứng,
+     * gom khách bake sẵn trong các chỗ đứng vào Crowd (ẩn, chờ init dùng).
+     */
     onLoad() {
         this.crowd = this.node.getChildByName('Crowd') ?? newNode(this.node, 'Crowd');
         // Crowd vẽ ngay sau các chỗ đứng (Queue, Spot_Right), dưới bong bóng order + bong bóng chat.
@@ -96,11 +136,13 @@ export class Customers extends Component {
         let before = this.node.children.length;
         for (const p of [this.panelRight?.node, this.panelLeft?.node]) { const t = top(p ?? null); if (t && t !== this.crowd) before = Math.min(before, t.getSiblingIndex()); }
         const want = Math.min(after + 1, before);
+        // setSiblingIndex tính sau khi đã gỡ Crowd khỏi danh sách con, nên nếu dời ra sau thì phải trừ 1
         this.crowd.setSiblingIndex(Math.max(0, want > this.crowd.getSiblingIndex() ? want - 1 : want));
         const tmp = new Vec3();
         this.pos = this.spots.map(s => this.crowd!.inverseTransformPoint(new Vec3(), s.getWorldPosition(tmp)));
         const cs = Math.abs(this.crowd.worldScale.x) || 1;
         this.scales = this.spots.map(s => Math.abs(s.worldScale.x) / cs);
+        // chỗ 2, 3 (chỗ chờ) tối thêm queueDarken như game gốc
         this.tints = this.anchorTints.map((t, i) => {
             const v = Math.round(255 * t * (i > 1 ? this.queueDarken : 1));
             return new Color(v, v, v, 255);
@@ -118,9 +160,13 @@ export class Customers extends Component {
         }
     }
 
+    /** Khách đang ở chỗ `spot` (null = trống). */
     at(spot: number) { return this.slots[spot]; }
 
-    /** looks[i] = tên prefab khách i (Map Composer), '' = ngẫu nhiên. */
+    /**
+     * Bắt đầu level (Game gọi): customers[i] = các món khách i order; looks[i] = tên prefab khách i (Map Composer), '' = ngẫu nhiên.
+     * Trả hết khách cũ về pool, đóng 2 bong bóng order, cho khách mới đi vào theo kiểu mở màn.
+     */
     init(customers: DrinkDef[][], looks: string[] = []) {
         this.data = customers.map(c => c.slice());
         this.looks = looks.slice();
@@ -142,6 +188,7 @@ export class Customers extends Component {
         this.baked = [];
     }
 
+    /** Pool node của prefab `name` (tạo mảng rỗng nếu chưa có). */
     private pool(name: string) {
         let p = this.pools.get(name);
         if (!p) { p = []; this.pools.set(name, p); }
@@ -151,10 +198,16 @@ export class Customers extends Component {
     /** độ dài px Board -> độ dài local Crowd */
     private pxLocal(v: number) { return px2world(v) / (Math.abs(this.crowd!.worldScale.x) || 1); }
 
+    /** Còn khách chưa vào màn hoặc đang đứng ở chỗ chờ? */
     private hasWaiting() { return this.nextData < this.data.length || !!this.slots[2] || !!this.slots[3]; }
 
+    /** Không còn khách nào trên màn (mọi chỗ trống, không ai đang đi ra). */
     get allHome() { return this.slots.every(s => !s) && this.busy.length === 0; }
 
+    /**
+     * Hàng khách trước quầy đang "chưa ổn định": có chỗ trước quầy trống mà còn khách sẽ tới, có khách chưa ready,
+     * hoặc có ly đang bay tới. Serve dùng để hoãn kiểm tra hết nước đi (thua) cho tới khi hàng khách ổn định.
+     */
     get settling() {
         for (const s of [SpotRight, SpotLeft]) {
             const a = this.slots[s];
@@ -164,6 +217,10 @@ export class Customers extends Component {
         return false;
     }
 
+    /**
+     * Lấy node cho một khách mới (khách bake sẵn -> pool -> instantiate prefab) và tạo Active.
+     * `look` = tên prefab chỉ định ('' hoặc không có trong prefabs / levelPrefabs = random, ưu tiên prefab chưa ai dùng).
+     */
     private spawn(orders: DrinkDef[], spot: number, look = ''): Active {
         let node: Node | null = null;
         const names = this.prefabs.filter(p => !!p).map(p => p.data.name as string);
@@ -177,6 +234,7 @@ export class Customers extends Component {
             if (k >= 0) node = this.baked.splice(k, 1)[0];
         }
         if (!node) {
+            // random tránh trùng mặt với khách đang có trên màn; hết mặt mới thì cho trùng
             const used = new Set(this.busy.map(a => a.prefab));
             const fresh = names.filter(n => !used.has(n));
             const list = fresh.length ? fresh : names;
@@ -194,6 +252,7 @@ export class Customers extends Component {
         return a;
     }
 
+    /** Dừng mọi anim / hẹn giờ của khách, ẩn node và trả về pool theo tên prefab. */
     private release(a: Active) {
         const i = this.busy.indexOf(a);
         if (i >= 0) this.busy.splice(i, 1);
@@ -205,6 +264,7 @@ export class Customers extends Component {
         this.pool(a.prefab).push(a.visual.node);
     }
 
+    /** Lấp các chỗ trống bằng khách kế tiếp: khách mới xuất hiện lệch trái enterOffset rồi đi vào chỗ. */
     private fillTail() {
         for (let i = 0; i < this.slots.length; i++) {
             if (this.slots[i] || this.nextData >= this.data.length || !this.spots[i]) continue;
@@ -225,6 +285,10 @@ export class Customers extends Component {
         this.sortOrder();
     }
 
+    /**
+     * Đi vào lúc mở màn như game gốc: khách chỗ phải xuất phát từ chỗ trái (đi gấp đôi thời gian, OutSine),
+     * khách chỗ trái vào sau walkDuration, khách chỗ chờ vào sau 2 × walkDuration + stagger.
+     */
     private introWalk(a: Active, spot: number) {
         const v = a.visual;
         let delay = 0;
@@ -246,9 +310,11 @@ export class Customers extends Component {
         this.scheduleOnce(go, delay);
     }
 
+    /** Cho khách đi tới chỗ `spot` (đổi tint + scale theo chỗ); tới nơi thì thở idle và gọi onArrived. */
     private moveTo(a: Active, spot: number, duration = this.walkDuration, ease = quadOut) {
         const from = a.spot;
         a.spot = spot;
+        // từ trái sang phải: khách mất ready trong lúc đi, bong bóng trái đóng, tới nơi bong bóng phải mở lại (transfer)
         if (from === SpotLeft && spot === SpotRight) { a.ready = false; this.panelLeft?.close(); }
         const v = a.visual;
         this.sortOrder();
@@ -262,6 +328,7 @@ export class Customers extends Component {
         });
     }
 
+    /** Bong bóng order của chỗ `spot` (chỉ 2 chỗ trước quầy có; chỗ chờ trả null). */
     panelOf(spot: number) { return spot === SpotRight ? this.panelRight : spot === SpotLeft ? this.panelLeft : null; }
 
     /** 2 bong bóng order luôn cùng cỡ: theo số món lớn nhất của khách đang đứng ở 2 chỗ trước quầy. */
@@ -275,6 +342,10 @@ export class Customers extends Component {
         this.panelLeft?.setSizeCount(k);
     }
 
+    /**
+     * Khách tới chỗ: nếu là chỗ trước quầy thì mở bong bóng order (đi từ trái sang phải thì mở ngay, không anim),
+     * mở xong mới ready và báo onReady.
+     */
     private onArrived(a: Active, from: number) {
         const panel = this.panelOf(a.spot);
         if (!panel) return;
@@ -292,6 +363,10 @@ export class Customers extends Component {
         list.forEach((a, i) => a.visual.node.setSiblingIndex(i));
     }
 
+    /**
+     * Serve gọi khi có ly đầy: tìm khách trước quầy (đã ready) còn món trống trùng ly này và giữ chỗ (claimed = true).
+     * Nhiều khách cùng cần thì chọn khách còn ít món trống nhất (gần xong nhất). Trả null nếu không ai cần.
+     */
     tryClaim(drink: DrinkDef): Claim | null {
         let best: Claim | null = null, bestOpen = Infinity;
         for (const s of [SpotLeft, SpotRight]) {
@@ -305,6 +380,7 @@ export class Customers extends Component {
         return best;
     }
 
+    /** Có khách trước quầy (đã ready) còn món trống trùng ly này không? Chỉ hỏi, không giữ chỗ. */
     frontWants(drink: DrinkDef): boolean {
         for (const s of [SpotRight, SpotLeft]) {
             const a = this.slots[s];
@@ -313,6 +389,7 @@ export class Customers extends Component {
         return false;
     }
 
+    /** Điểm world ly phải bay tới: tâm ô món trong bong bóng order, bong bóng đang ẩn thì tâm thân khách. */
     targetOf(c: Claim, out = new Vec3()): Vec3 {
         const panel = this.panelOf(c.customer.spot);
         if (panel && panel.node.active) return panel.itemCenter(c.index, out);
@@ -320,11 +397,16 @@ export class Customers extends Component {
         return out.set(b.cx, b.cy, 0);
     }
 
+    /** Cạnh ô món (world) để Serve thu ly bay tới cho vừa; bong bóng ẩn thì dùng 50 px Board. */
     itemSize(c: Claim): number {
         const panel = this.panelOf(c.customer.spot);
         return panel && panel.node.active ? panel.itemSize : px2world(50);
     }
 
+    /**
+     * Giao ly cho món đã giữ chỗ (Serve gọi khi ly bay tới nơi): đánh dấu đã giao, tích trong bong bóng, khách vui + nhún.
+     * Trả true nếu khách đã đủ món -> bắn tim, giọng vui, sau leaveDelay thì đi ra.
+     */
     deliver(c: Claim, value: number): boolean {
         const a = c.customer;
         a.served[c.index] = true;
@@ -336,6 +418,7 @@ export class Customers extends Component {
             v.setMood(Mood.Happy);
             v.playUrge(this.receiveBeats, this.receiveSquash, this.receiveBeatDuration);
             v.unscheduleAllCallbacks();
+            // hết receiveHappyTime: chưa đủ món thì quay về mặt cũ (giận nếu đã từng nói câu giận)
             v.scheduleOnce(() => {
                 if (a.ready && a.delivered < a.orders.length) v.setMood(a.angry ? Mood.Angry : Mood.Normal);
             }, this.receiveHappyTime);
@@ -349,6 +432,11 @@ export class Customers extends Component {
         return true;
     }
 
+    /**
+     * Khách rời chỗ, đi sang phải tới quá mép màn (rightEdge) với tốc độ leaveSpeed, tối dần + nhỏ dần; ra khỏi màn thì về pool.
+     * done = nhận đủ món (tăng doneCount, đủ hết khách thì onAllDone); false = bỏ đi vì giận (mặt Angry).
+     * Giải phóng chỗ ngay để các khách sau dồn lên (compact).
+     */
     private leave(a: Active, done: boolean) {
         a.ready = false;
         a.leaving = true;
@@ -361,6 +449,7 @@ export class Customers extends Component {
         v.stopWalk();
         this.sortOrder();
         const b = v.bodyBounds();
+        // quãng đi (world) = tới khi mép trái thân qua khỏi mép phải màn hình thêm 10% bề rộng thân
         const distW = Math.max(px2world(10), this.rightEdge() - b.minX + b.w * 0.1);
         const duration = distW / px2world(this.leaveSpeed);
         const t = Math.round(255 * this.leaveTint);
@@ -377,6 +466,10 @@ export class Customers extends Component {
         this.compact();
     }
 
+    /**
+     * Dồn khách lên chỗ trống phía trước (Wait_2 -> Wait_1 -> Left -> Right), rồi lấp đuôi bằng khách mới.
+     * Luật: khi không còn ai chờ, khách chỗ trái giữ nguyên chỗ, không dồn sang chỗ phải.
+     */
     private compact() {
         for (let i = 0; i < this.slots.length; i++) {
             if (this.slots[i]) continue;
@@ -398,6 +491,7 @@ export class Customers extends Component {
         a.visual.playUrge(beats, squash, beatDuration);
     }
 
+    /** tên prefab (bỏ tiền tố Customer_) -> giới tính, đọc lười từ customers.json lần đầu cần */
     private genders: Map<string, number> | null = null;
 
     /** Giới tính khách (1 nam, 2 nữ, 0 không rõ): CustomerView.gender, không có thì tra customers.json theo tên prefab. */

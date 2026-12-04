@@ -2,6 +2,7 @@ import { _decorator, CCFloat, CCObject, Color, Component, Enum, Graphics, Node, 
 import { EDITOR } from 'cc/env';
 const { ccclass, property, executeInEditMode } = _decorator;
 
+/** Tên node Graphics tạm vẽ gizmo trong editor (anh em với Bird, không lưu). */
 const GIZMO_NAME = '__BirdPathGizmo';
 
 /** Hướng bay mỗi lượt. */
@@ -10,8 +11,10 @@ export enum BirdDirection {
     RightToLeft = 1,
     Random = 2,
 }
+// đăng ký enum để Inspector hiện dropdown cho `direction`
 Enum(BirdDirection);
 
+/** Số ngẫu nhiên trong [a, b). */
 const rand = (a: number, b: number): number => a + Math.random() * (b - a);
 
 /**
@@ -30,6 +33,8 @@ const rand = (a: number, b: number): number => a + Math.random() * (b - a);
  *
  * Trong editor vẽ gizmo đường bay (không lưu vào scene/prefab): dải độ cao tâm, biên nhấp nhô,
  * đường sin mẫu, mép màn hình và điểm xuất phát/hạ cánh hai bên.
+ *
+ * Tự chạy trong update(), không ai gọi từ ngoài. Có @executeInEditMode chỉ để vẽ gizmo; logic bay bị chặn bằng EDITOR.
  */
 @ccclass('BirdFx')
 @executeInEditMode
@@ -92,6 +97,7 @@ export class BirdFx extends Component {
     private flapPhase = 0;
     private bobPhase = 0;
 
+    /** Khi chơi: ẩn sprite, nhớ scale gốc, hẹn lượt bay đầu sau firstDelayMin..Max giây. */
     start(): void {
         if (EDITOR) return;
         this.sprite = this.getComponent(Sprite);
@@ -100,6 +106,7 @@ export class BirdFx extends Component {
         this.wait = rand(this.firstDelayMin, this.firstDelayMax);
     }
 
+    /** Trong editor: vẽ gizmo. Khi chơi: đếm ngược tới lượt bay, hoặc cho chim bay ngang + nhấp nhô + vỗ cánh, qua đích thì hạ cánh. */
     update(dt: number): void {
         if (EDITOR) {
             this.drawGizmo();
@@ -124,6 +131,7 @@ export class BirdFx extends Component {
         if ((this.dir > 0 && x > this.endX) || (this.dir < 0 && x < this.endX)) this.land();
     }
 
+    /** Bắt đầu một lượt: chọn hướng, độ cao, pha vỗ / nhấp nhô ngẫu nhiên, đặt chim ra ngoài mép màn và hiện sprite. */
     private launch(): void {
         const half = this.visibleHalfWidth() + this.margin;
         this.dir =
@@ -142,6 +150,7 @@ export class BirdFx extends Component {
         this.flying = true;
     }
 
+    /** Hết lượt bay: ẩn sprite, hẹn lượt sau sau everyMin..Max giây. */
     private land(): void {
         this.flying = false;
         if (this.sprite) this.sprite.enabled = false;
@@ -165,6 +174,7 @@ export class BirdFx extends Component {
 
     // ---------------- Gizmo (chỉ trong editor) ----------------
 
+    /** Xoá node gizmo (tìm theo tên nếu mất tham chiếu, vd sau khi reload script). */
     private clearGizmo(): void {
         const parent = this.node.parent;
         const n = this.gizmoGfx?.node ?? parent?.getChildByName(GIZMO_NAME);
@@ -180,6 +190,7 @@ export class BirdFx extends Component {
         let n = parent.getChildByName(GIZMO_NAME);
         if (!n) {
             n = new Node(GIZMO_NAME);
+            // DontSave: không ghi vào scene/prefab; HideInHierarchy + LockedInEditor: không thấy, không chọn được
             n.hideFlags |= CCObject.Flags.DontSave | CCObject.Flags.HideInHierarchy | CCObject.Flags.LockedInEditor;
             n.layer = this.node.layer;
             parent.addChild(n);
@@ -188,6 +199,7 @@ export class BirdFx extends Component {
         return this.gizmoGfx;
     }
 
+    /** Vẽ lại gizmo đường bay mỗi frame trong editor (tắt showGizmo hoặc component thì xoá). */
     private drawGizmo(): void {
         if (!this.showGizmo || !this.enabledInHierarchy) {
             this.clearGizmo();
@@ -199,9 +211,11 @@ export class BirdFx extends Component {
         n.setPosition(0, 0, 0);
         n.setScale(1, 1, 1);
         n.layer = this.node.layer;
+        // luôn đưa lên cuối để gizmo vẽ trên cùng
         n.setSiblingIndex(n.parent!.children.length - 1);
 
         const s = Math.abs(n.parent!.worldScale.x) || 1;
+        // chia cho scale world của cha để nét vẽ / kích thước giữ cố định trên màn hình
         const lw = 5 / s;
         const screen = view.getVisibleSize().width / 2 / s;
         const half = screen + this.margin;
@@ -258,6 +272,7 @@ export class BirdFx extends Component {
         g.stroke();
     }
 
+    /** Vẽ đoạn thẳng nét đứt từ (x0, y0) tới (x1, y1), mỗi nét dài `dash`, khoảng trống bằng nét. */
     private dashLine(g: Graphics, x0: number, y0: number, x1: number, y1: number, dash: number): void {
         const len = Math.hypot(x1 - x0, y1 - y0);
         if (len <= 0) return;

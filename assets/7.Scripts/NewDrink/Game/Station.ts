@@ -5,6 +5,7 @@ import { backIn, backOut, kill, punchScale, quadIn, quadOut, tw } from './Tw';
 import { opacityOf, spriteAt, spriteCenterWorld } from './Kit';
 const { ccclass, property } = _decorator;
 
+/** Tag tween của ô công thức (punch/squash) để dừng riêng mà không đụng tween bật/thu thẻ. */
 const TAG_SLOT = 7401;
 
 /** Số liệu RecipeSlotView gốc (giống nhau ở trạm và RecipeBubble). */
@@ -18,12 +19,17 @@ const C = {
 /**
  * DrinkStationView (port DrinkStation) trên prefab Station của project: Base (đĩa), CupAnchor (ly), Card (thẻ),
  * Recipe/Slot_0..3 (Icon + Check). Bố cục thẻ do RecipeCardView lo; script này lo logic + hiệu ứng.
+ *
+ * Vị trí trong scene: mỗi Station_0..3 bên trong prefab MixStations. Chỉ là phần hiển thị — trạng thái logic
+ * (ô nào đã giữ chỗ, còn thiếu mấy topping) nằm ở Board.states. Board gọi show/hide, markTopping, playToppingDone,
+ * playCardIn/Out, detachCup...; Station gọi xuống Cup (ly) và RecipeCardView (bố cục thẻ).
  */
 @ccclass('Station')
 export class Station extends Component {
-    @property cardShowDuration = 0.25;
-    @property cardHideDuration = 0.15;
+    @property({ tooltip: 'Thời gian thẻ công thức bật lên khi ly mới vào trạm (giây, OutBack)' }) cardShowDuration = 0.25;
+    @property({ tooltip: 'Thời gian thẻ công thức gập lại khi ly xong (giây, InBack)' }) cardHideDuration = 0.15;
 
+    /** Component Cup của ly đang ở trạm (null = trạm trống hoặc ly đã tách đi giao). */
     cupView: Cup | null = null;
     private view: RecipeCardView | null = null;
     private holder: Node | null = null;
@@ -48,10 +54,16 @@ export class Station extends Component {
         if (this.holder) for (const c of this.holder.children.slice()) { c.active = false; this.cache.set(c.name, c); }
     }
 
+    /** Kho ly ẩn theo tên prefab (ly bake sẵn / ly đã dùng) để show() dùng lại, đỡ instantiate. */
     private cache = new Map<string, Node>();
 
+    /** Node CupAnchor chứa ly. */
     get cupHolder() { return this.holder; }
 
+    /**
+     * Đặt ly mới vào trạm: lấy ly cùng tên prefab trong kho (nếu có) hoặc instantiate, reset transform + topping,
+     * gắn Cup nếu prefab chưa có; rồi cập nhật icon công thức trên thẻ. prefab null = chỉ cập nhật thẻ.
+     */
     show(prefab: Prefab | null, icons: (SpriteFrame | null)[]) {
         this.clearCup();
         if (prefab && this.holder) {
@@ -69,16 +81,19 @@ export class Station extends Component {
         this.setRecipe(icons);
     }
 
+    /** Gỡ ly hiện tại (nếu còn nằm trong CupAnchor): ẩn và cất vào kho; kho đã có ly cùng tên thì huỷ. */
     private clearCup() {
         const v = this.cupView;
         if (v && v.node.isValid && v.node.parent === this.holder) {
             Tween.stopAllByTarget(v.node);
             v.node.active = false;
+            // Mỗi tên prefab chỉ giữ 1 ly trong kho.
             if (this.cache.has(v.node.name)) v.node.destroy(); else this.cache.set(v.node.name, v.node);
         }
         this.cupView = null;
     }
 
+    /** Gán icon công thức (cắt theo số ô có sẵn) và bỏ trạng thái "xong" ở mọi ô. */
     private setRecipe(icons: (SpriteFrame | null)[]) {
         this.count = Math.min(icons.length, this.slots.length);
         this.view?.setRecipe(icons.slice(0, this.count) as SpriteFrame[]);
@@ -88,6 +103,7 @@ export class Station extends Component {
     private icon(i: number) { return spriteAt(this.slots[i], 'Icon'); }
     private check(i: number) { return this.slots[i]?.getChildByName('Check') ?? null; }
 
+    /** Bật/tắt trạng thái "xong" của ô i ngay lập tức: icon xám + hiện dấu Check (không animation). */
     private setDone(i: number, on: boolean) {
         const ic = this.icon(i);
         if (ic) ic.color = on ? C.doneIconColor : Color.WHITE;
@@ -99,11 +115,13 @@ export class Station extends Component {
         opacityOf(ck).opacity = 255;
     }
 
+    /** Hiện thẻ công thức ngay (không animation) — dùng lúc vào màn. */
     showCard() {
         if (this.card) { kill(this.card); this.card.active = true; this.card.setScale(this.cardScale); }
         for (let i = 0; i < this.count; i++) { kill(this.slots[i]); this.slots[i].setScale(this.slotScale); }
     }
 
+    /** Ẩn thẻ ngay; các ô thu về scale 0 để sẵn sàng cho playCardIn. */
     hideCard() {
         if (this.card) { kill(this.card); this.card.active = false; }
         for (const s of this.slots) { kill(s); s.setScale(0, 0, 1); }
@@ -172,8 +190,10 @@ export class Station extends Component {
         tw(ck, C.checkDuration * 0.6, e => { op.opacity = Math.round(255 * e); }, quadOut).start();
     }
 
+    /** Topping tới ly: hiện lớp topping trên ly, `strength` = hệ số squash (combo). */
     showTopping(id: string, strength: number) { this.cupView?.showTopping(id, strength); }
 
+    /** Điểm world miệng ly — đích bay của topping (không có ly thì lấy vị trí trạm). */
     get cupMouth(): Vec3 { return this.cupView ? this.cupView.mouthWorld() : this.node.getWorldPosition(); }
 
     /** CupCenter = tâm hình ly trơn, không có ly thì sprite Done / đĩa. */
@@ -183,9 +203,10 @@ export class Station extends Component {
         if (v && v.done) return spriteCenterWorld(v.done);
         return this.plate ? spriteCenterWorld(this.plate) : this.node.getWorldPosition();
     }
+    /** Node gốc của ly đang ở trạm. */
     get cupRoot(): Node | null { return this.cupView ? this.cupView.node : null; }
 
-    /** Tách ly khỏi trạm (giữ transform world), trả về cho hiệu ứng pop. */
+    /** Tách ly khỏi trạm (giữ transform world), trả về cho hiệu ứng pop. Ly này không quay lại kho (bị huỷ khi giao xong). */
     detachCup(): Cup | null {
         const v = this.cupView;
         this.cupView = null;
@@ -193,6 +214,7 @@ export class Station extends Component {
         return v;
     }
 
+    /** Trạm trống: cất ly, ẩn thẻ, xoá số ô công thức. */
     hide() {
         this.clearCup();
         this.hideCard();

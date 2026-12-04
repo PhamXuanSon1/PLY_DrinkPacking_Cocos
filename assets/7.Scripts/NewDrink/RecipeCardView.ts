@@ -3,7 +3,8 @@ const { ccclass, property, executeInEditMode } = _decorator;
 
 /**
  * Thẻ công thức của một trạm pha: 1 → 4 icon topping xếp ngang, icon tự thu vừa ô.
- * Chỉ lo hiển thị; logic gọi `setRecipe` / `setDone`.
+ * Chỉ lo hiển thị; logic gọi `setRecipe` / `setDone` (script Station trên cùng node, trong prefab MixStations).
+ * Chạy cả trong editor (executeInEditMode) để kéo `count` xem bố cục thẻ.
  *
  * Xếp như game gốc (DemoStationView.Refresh): các ô cách đều `spacing`, căn giữa thẻ. Cần
  * (n - 1) * spacing + badgeSize; nếu lớn hơn bề rộng thẻ trừ 2 * cardPadding thì co spacing và icon cùng tỉ lệ.
@@ -39,7 +40,8 @@ export class RecipeCardView extends Component {
     @property({ type: CCFloat, tooltip: 'Cạnh lớn nhất của icon khi thẻ có 1-2 topping (px)' })
     iconFitLarge = 34;
 
-    @property
+    /** giá trị lưu của `count` (setter bên dưới kẹp 1–4 và xếp lại) */
+    @property({ tooltip: 'Giá trị lưu của count (ẩn trong Inspector, sửa qua count)' })
     private _count = 3;
 
     @property({ type: CCInteger, range: [1, 4, 1], slide: true, tooltip: 'Số topping của công thức (1 → 4)' })
@@ -71,6 +73,10 @@ export class RecipeCardView extends Component {
         if (check) check.active = done;
     }
 
+    /**
+     * Xếp n = count ô căn giữa, cách đều `spacing`; thiếu chỗ trên thẻ thì co spacing + icon cùng tỉ lệ.
+     * Icon thu theo iconFitLarge (1–2 topping) / iconFit (3–4), không to hơn spacing để không đè nhau. Ô thừa bị ẩn.
+     */
     layout(): void {
         const n = this._count;
         let spacing = this.spacing;
@@ -102,6 +108,7 @@ export class RecipeCardView extends Component {
         return Math.max(0, w - 2 * this.cardPadding);
     }
 
+    /** Các node Slot_* trong `recipe`, theo thứ tự node con. */
     private slots(): Node[] {
         return this.recipe ? this.recipe.children.filter(c => c.name.startsWith('Slot_')) : [];
     }

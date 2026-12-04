@@ -8,20 +8,25 @@ const { ccclass, property } = _decorator;
 /**
  * Port ComboEdgeFx (DemoComboFX): viền sáng 2 mép màn màu topping cuối + chấm sáng; tier 2 thêm cánh hoa,
  * tier ≥ 3 thêm sao + chấm xanh. Node nằm dưới Board (px); mép màn lấy từ `bounds` (Fx gán).
+ * Fx gọi play(combo, màu topping cuối của ly) sau comboFxDelay khi DoneWords báo có combo (combo luôn ≥ comboFxMin = 2,
+ * nên thực tế cánh hoa luôn có, sao + chấm xanh từ combo 3).
+ * Số liệu hạt port từ Unity: kích thước theo px canvas gốc × pxBase (unit), vị trí × pxBase × U (px Board).
  */
 @ccclass('ComboEdge')
 export class ComboEdge extends Component {
-    @property(SpriteFrame) edgeGlow: SpriteFrame | null = null;
-    @property(SpriteFrame) dot: SpriteFrame | null = null;
-    @property(SpriteFrame) petalSheet: SpriteFrame | null = null;
-    @property(SpriteFrame) star: SpriteFrame | null = null;
-    @property minBrightness = 0.85;
-    @property glowLife = 1.5;
+    @property({ type: SpriteFrame, tooltip: 'Ảnh dải sáng dọc mép màn (đặc cạnh trái, mờ dần sang phải)' }) edgeGlow: SpriteFrame | null = null;
+    @property({ type: SpriteFrame, tooltip: 'Ảnh chấm sáng nhỏ (hạt dọc mép + chấm xanh khi combo ≥ 3); trống = bỏ các hạt này' }) dot: SpriteFrame | null = null;
+    @property({ type: SpriteFrame, tooltip: 'Sheet cánh hoa 4×4 ô, tự cắt thành 16 hình khi chạy; trống = không có cánh hoa' }) petalSheet: SpriteFrame | null = null;
+    @property({ type: SpriteFrame, tooltip: 'Ảnh ngôi sao bắn ra khi combo ≥ 3; trống = không có sao' }) star: SpriteFrame | null = null;
+    @property({ tooltip: 'Độ sáng tối thiểu 0–1 của màu viền; màu topping tối hơn sẽ được nâng sáng lên mức này' }) minBrightness = 0.85;
+    @property({ tooltip: 'Thời gian sống của dải sáng mép màn (giây)' }) glowLife = 1.5;
     /** unit Unity của 1 px canvas gốc 1080×1920 (10 unit cao / 1920 px) */
-    @property({ tooltip: 'unit Unity / px canvas gốc' }) pxBase = 10 / 1920;
+    @property({ tooltip: 'Unit Unity / px canvas gốc (10 / 1920); đổi sẽ làm to / nhỏ mọi hạt và lệch vị trí dải sáng' }) pxBase = 10 / 1920;
 
+    /** Fx gán: khung màn hình (local node này, px Board); null thì dùng khung mặc định 562 × 1000. */
     bounds: (() => FxBounds) | null = null;
 
+    /** 16 hình cánh hoa cắt từ petalSheet */
     private petals: SpriteFrame[] = [];
 
     onLoad() {
@@ -37,6 +42,7 @@ export class ComboEdge extends Component {
         }
     }
 
+    /** Nâng màu lên đủ sáng: kênh lớn nhất < minBrightness thì nhân cả 3 kênh cho kênh lớn nhất = minBrightness (giữ sắc). */
     private bright(c: Color): Color {
         const r = c.r / 255, g = c.g / 255, b = c.b / 255;
         const v = Math.max(r, g, b);
@@ -45,6 +51,10 @@ export class ComboEdge extends Component {
         return new Color(Math.min(255, c.r * k), Math.min(255, c.g * k), Math.min(255, c.b * k), 255);
     }
 
+    /**
+     * Bắn hiệu ứng combo ở cả 2 mép màn: 2 dải sáng + 40 chấm sáng dọc mép, cánh hoa, và (combo ≥ 3) sao + chấm xanh.
+     * combo = độ dài chuỗi (DoneWords), color = màu topping cuối của ly vừa xong.
+     */
     play(combo: number, color: Color) {
         sfx(FxType.GemLanding);
         const c = this.bright(color);
@@ -52,6 +62,7 @@ export class ComboEdge extends Component {
         const cy = (b.minY + b.maxY) / 2, halfH = (b.maxY - b.minY) / 2;
         const pu = this.pxBase;          // unit / px canvas (số liệu hạt, burst nhân U)
         const pp = this.pxBase * U;      // px Board / px canvas (vị trí)
+        // side = -1 mép trái, 1 mép phải; độ lệch / lực đẩy (forceX) nhân -side để hướng vào giữa màn
         for (const side of [-1, 1]) {
             const x = side < 0 ? b.minX : b.maxX;
             this.glowStrip(x - side * 48 * pp, 100 * pp, cy, halfH, c, side);
@@ -87,7 +98,7 @@ export class ComboEdge extends Component {
         }
     }
 
-    /** Dải sáng dọc mép: alpha 0.12 -> 0.78 (23%) -> 0 trong 1.5 s. */
+    /** Dải sáng dọc mép: alpha 0.12 -> 0.78 (23%) -> 0 trong glowLife (mặc định 1.5 s), xong thì xoá node. x, w theo px Board. */
     private glowStrip(x: number, w: number, cy: number, halfH: number, c: Color, side: number) {
         if (!this.edgeGlow) return;
         const sp = makeSprite(this.node, this.edgeGlow, { size: [w, halfH * 2.4], color: lerpColor(c, c, 0) });
