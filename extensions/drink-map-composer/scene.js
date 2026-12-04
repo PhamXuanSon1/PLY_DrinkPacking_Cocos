@@ -75,5 +75,66 @@ exports.methods.levelContext = async function () {
     return { game: game ? game.node.uuid : null };
 };
 
+// ---------- nối lại liên kết Inspector giữa các phần của Board ----------
+
+function nodeByUuid(root, uuid) {
+    if (!root) return null;
+    if (root.uuid === uuid) return root;
+    for (const k of root.children) {
+        const f = nodeByUuid(k, uuid);
+        if (f) return f;
+    }
+    return null;
+}
+
+/**
+ * Script game không còn tự tìm component theo cây node: Board.lanes, Serve.queue, Lanes.game... phải được kéo
+ * sẵn trong Inspector. Khi Map Composer đổi / thêm prefab của một slot, liên kết trỏ vào instance cũ bị gãy.
+ * Hàm này duyệt các component script (không phải cc.*) trong Board, với mỗi trường kiểu component script
+ * (không phải mảng) đang trống hoặc trỏ vào node đã rời scene: nếu Board có ĐÚNG MỘT component kiểu đó thì
+ * trả về một lệnh gán. Không sửa scene; main.js gửi set-property để có Undo.
+ * holdersOnly: chỉ trả uuid các node đang giữ những trường như vậy (để ghi Undo trước khi đổi).
+ */
+exports.methods.boardLinks = function (boardUuid, holdersOnly) {
+    const cc = ccMod();
+    const scene = cc.director.getScene();
+    const board = nodeByUuid(scene, boardUuid);
+    if (!board) return [];
+    const Attr = cc.CCClass.Attr;
+    // node bị remove-node vẫn giữ node.scene cũ: phải lần lên tới gốc để biết còn trong scene không
+    const alive = c => {
+        if (!c || !c.isValid || !c.node) return false;
+        let n = c.node;
+        while (n.parent) n = n.parent;
+        return n === scene;
+    };
+    const isScript = ctor => !cc.js.getClassName(ctor).startsWith('cc.');
+    const out = [];
+    const holders = new Set();
+    for (const comp of board.getComponentsInChildren(cc.Component)) {
+        const ctor = comp.constructor;
+        if (!isScript(ctor)) continue;
+        for (const prop of ctor.__props__ || []) {
+            const t = (Attr.attr(ctor, prop) || {}).ctor;
+            if (!t || !cc.js.isChildClassOf(t, cc.Component) || !isScript(t)) continue;
+            const cur = comp[prop];
+            if (Array.isArray(cur)) continue;
+            holders.add(comp.node.uuid);
+            if (holdersOnly || alive(cur)) continue;
+            const cands = board.getComponentsInChildren(t);
+            if (cands.length !== 1) continue;
+            out.push({
+                uuid: comp.node.uuid,
+                index: comp.node.components.indexOf(comp),
+                prop,
+                type: cc.js.getClassName(t),
+                value: cands[0].uuid,
+                what: `${comp.node.name}.${cc.js.getClassName(ctor)}.${prop} = ${cands[0].node.name}`,
+            });
+        }
+    }
+    return holdersOnly ? [...holders] : out;
+};
+
 exports.load = function () {};
 exports.unload = function () {};

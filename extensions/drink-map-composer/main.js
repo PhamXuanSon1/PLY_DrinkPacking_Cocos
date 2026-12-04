@@ -724,6 +724,8 @@ exports.methods = {
             const watch = new Set();
             if (existing) {
                 watch.add(existing.uuid);
+                // node giữ liên kết Inspector (Board.lanes, Serve.queue...) sẽ được nối lại sau khi đổi slot
+                for (const u of (await sceneScript('boardLinks', existing.uuid, true)) || []) watch.add(u);
                 for (const s of L.slots) {
                     if (!(s.id in selection)) continue;
                     const cur = await locate(existing, s);
@@ -794,6 +796,12 @@ exports.methods = {
                 changed++;
             }
             await reorder(L, boardUuid);
+            // nối lại liên kết Inspector bị gãy / còn trống vì instance vừa đổi hoặc vừa thêm
+            if (changed) {
+                const links = (await sceneScript('boardLinks', boardUuid, false)) || [];
+                for (const k of links) await setProp(k.uuid, `__comps__.${k.index}.${k.prop}`, k.type, { uuid: k.value });
+                if (links.length) log.push(`Nối lại ${links.length} liên kết: ${links.map(k => k.what).join('; ')}`);
+            }
             // khách random của map -> Customers.prefabs (chỉ khi map có danh sách)
             if (Array.isArray(opts.pool)) {
                 const cp = await customerPoolOf(await tree(boardUuid));
