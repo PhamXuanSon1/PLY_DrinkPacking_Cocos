@@ -1,0 +1,134 @@
+{
+  "ver": "1.0.27",
+  "importer": "image",
+  "imported": true,
+  "uuid": "184521e9-5259-473a-8c8a-14b8810cb76a",
+  "files": [
+    ".json",
+    ".png"
+  ],
+  "subMetas": {
+    "6c48a": {
+      "importer": "texture",
+      "uuid": "184521e9-5259-473a-8c8a-14b8810cb76a@6c48a",
+      "displayName": "Thailand_Women_FaceAngry",
+      "id": "6c48a",
+      "name": "texture",
+      "userData": {
+        "wrapModeS": "clamp-to-edge",
+        "wrapModeT": "clamp-to-edge",
+        "imageUuidOrDatabaseUri": "184521e9-5259-473a-8c8a-14b8810cb76a",
+        "isUuid": true,
+        "visible": false,
+        "minfilter": "linear",
+        "magfilter": "linear",
+        "mipfilter": "none",
+        "anisotropy": 0
+      },
+      "ver": "1.0.22",
+      "imported": true,
+      "files": [
+        ".json"
+      ],
+      "subMetas": {}
+    },
+    "f9941": {
+      "importer": "sprite-frame",
+      "uuid": "184521e9-5259-473a-8c8a-14b8810cb76a@f9941",
+      "displayName": "Thailand_Women_FaceAngry",
+      "id": "f9941",
+      "name": "spriteFrame",
+      "userData": {
+        "trimThreshold": 1,
+        "rotated": false,
+        "offsetX": 0,
+        "offsetY": 3,
+        "trimX": 0,
+        "trimY": 0,
+        "width": 133,
+        "height": 113,
+        "rawWidth": 133,
+        "rawHeight": 119,
+        "borderTop": 0,
+        "borderBottom": 0,
+        "borderLeft": 0,
+        "borderRight": 0,
+        "packable": true,
+        "pixelsToUnit": 100,
+        "pivotX": 0.5,
+        "pivotY": 0.5,
+        "meshType": 0,
+        "vertices": {
+          "rawPosition": [
+            -66.5,
+            -56.5,
+            0,
+            66.5,
+            -56.5,
+            0,
+            -66.5,
+            56.5,
+            0,
+            66.5,
+            56.5,
+            0
+          ],
+          "indexes": [
+            0,
+            1,
+            2,
+            2,
+            1,
+            3
+          ],
+          "uv": [
+            0,
+            119,
+            133,
+            119,
+            0,
+            6,
+            133,
+            6
+          ],
+          "nuv": [
+            0,
+            0.05042016806722689,
+            1,
+            0.05042016806722689,
+            0,
+            1,
+            1,
+            1
+          ],
+          "minPos": [
+            -66.5,
+            -56.5,
+            0
+          ],
+          "maxPos": [
+            66.5,
+            56.5,
+            0
+          ]
+        },
+        "isUuid": true,
+        "imageUuidOrDatabaseUri": "184521e9-5259-473a-8c8a-14b8810cb76a@6c48a",
+        "atlasUuid": "",
+        "trimType": "auto"
+      },
+      "ver": "1.0.12",
+      "imported": true,
+      "files": [
+        ".json"
+      ],
+      "subMetas": {}
+    }
+  },
+  "userData": {
+    "type": "sprite-frame",
+    "fixAlphaTransparencyArtifacts": false,
+    "hasAlpha": true,
+    "redirect": "184521e9-5259-473a-8c8a-14b8810cb76a@6c48a"
+  }
+}

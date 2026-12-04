@@ -1,0 +1,134 @@
+{
+  "ver": "1.0.27",
+  "importer": "image",
+  "imported": true,
+  "uuid": "66c6c470-1521-4ada-9e2b-07e5fbf1e371",
+  "files": [
+    ".json",
+    ".png"
+  ],
+  "subMetas": {
+    "6c48a": {
+      "importer": "texture",
+      "uuid": "66c6c470-1521-4ada-9e2b-07e5fbf1e371@6c48a",
+      "displayName": "Japan_Maid_FaceHappy",
+      "id": "6c48a",
+      "name": "texture",
+      "userData": {
+        "wrapModeS": "clamp-to-edge",
+        "wrapModeT": "clamp-to-edge",
+        "imageUuidOrDatabaseUri": "66c6c470-1521-4ada-9e2b-07e5fbf1e371",
+        "isUuid": true,
+        "visible": false,
+        "minfilter": "linear",
+        "magfilter": "linear",
+        "mipfilter": "none",
+        "anisotropy": 0
+      },
+      "ver": "1.0.22",
+      "imported": true,
+      "files": [
+        ".json"
+      ],
+      "subMetas": {}
+    },
+    "f9941": {
+      "importer": "sprite-frame",
+      "uuid": "66c6c470-1521-4ada-9e2b-07e5fbf1e371@f9941",
+      "displayName": "Japan_Maid_FaceHappy",
+      "id": "f9941",
+      "name": "spriteFrame",
+      "userData": {
+        "trimThreshold": 1,
+        "rotated": false,
+        "offsetX": 0,
+        "offsetY": 0,
+        "trimX": 1,
+        "trimY": 0,
+        "width": 94,
+        "height": 61,
+        "rawWidth": 96,
+        "rawHeight": 61,
+        "borderTop": 0,
+        "borderBottom": 0,
+        "borderLeft": 0,
+        "borderRight": 0,
+        "packable": true,
+        "pixelsToUnit": 100,
+        "pivotX": 0.5,
+        "pivotY": 0.5,
+        "meshType": 0,
+        "vertices": {
+          "rawPosition": [
+            -47,
+            -30.5,
+            0,
+            47,
+            -30.5,
+            0,
+            -47,
+            30.5,
+            0,
+            47,
+            30.5,
+            0
+          ],
+          "indexes": [
+            0,
+            1,
+            2,
+            2,
+            1,
+            3
+          ],
+          "uv": [
+            1,
+            61,
+            95,
+            61,
+            1,
+            0,
+            95,
+            0
+          ],
+          "nuv": [
+            0.010416666666666666,
+            0,
+            0.9895833333333334,
+            0,
+            0.010416666666666666,
+            1,
+            0.9895833333333334,
+            1
+          ],
+          "minPos": [
+            -47,
+            -30.5,
+            0
+          ],
+          "maxPos": [
+            47,
+            30.5,
+            0
+          ]
+        },
+        "isUuid": true,
+        "imageUuidOrDatabaseUri": "66c6c470-1521-4ada-9e2b-07e5fbf1e371@6c48a",
+        "atlasUuid": "",
+        "trimType": "auto"
+      },
+      "ver": "1.0.12",
+      "imported": true,
+      "files": [
+        ".json"
+      ],
+      "subMetas": {}
+    }
+  },
+  "userData": {
+    "type": "sprite-frame",
+    "fixAlphaTransparencyArtifacts": false,
+    "hasAlpha": true,
+    "redirect": "66c6c470-1521-4ada-9e2b-07e5fbf1e371@6c48a"
+  }
+}
