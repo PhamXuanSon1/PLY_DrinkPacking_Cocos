@@ -5,7 +5,15 @@
   "themeAlias": {
     "mgo": "Mongolia",
     "Mongo": "Mongolia",
-    "fra": "France"
+    "fra": "France",
+    "thai": "Thailand",
+    "chn": "China",
+    "mex": "Mexico",
+    "usa": "USA",
+    "jp": "Japan",
+    "uk": "UK",
+    "ice": "Iceland",
+    "kr": "Korea"
   },
   "board": {
     "name": "Board",
