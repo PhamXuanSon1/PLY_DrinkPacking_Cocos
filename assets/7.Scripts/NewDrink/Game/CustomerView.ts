@@ -11,16 +11,16 @@ const TAG_ANIM = 7201, TAG_WALK = 7202, TAG_TINT = 7203, TAG_MOOD = 7204;
 /**
  * CustomerVisual (port CustomerView) cho prefab Customer_* của project: body + faceNormal/faceHappy/faceAngry
  * (nối theo tên nếu chưa gán). Tint, thở idle, nhún khi nhận món / nói, bước đi.
- * Gắn trên node gốc của prefab khách (Customers tự addComponent nếu prefab chưa có). Chỉ lo hiển thị:
+ * Gắn sẵn trên node gốc của prefab khách, body / các mặt kéo trong Inspector của prefab. Chỉ lo hiển thị:
  * Customers điều khiển đi / tint / mặt, Chat gọi qua Customers.speak.
  * Màu cuối cùng = tint chỗ đứng (setTint / tintTo) × hệ số cảm xúc (angryTint khi giận), tô cho cả cây node.
  */
 @ccclass('CustomerView')
 export class CustomerView extends Component {
-    @property({ type: Sprite, tooltip: 'Sprite thân khách, dùng để đo khung (bodyBounds); trống = tự tìm node tên "body"' }) body: Sprite | null = null;
-    @property({ type: Node, tooltip: 'Mặt thường; trống = tự tìm node tên "faceNormal"' }) faceNormal: Node | null = null;
-    @property({ type: Node, tooltip: 'Mặt vui (nhận món); trống = tự tìm node tên "faceHappy"' }) faceHappy: Node | null = null;
-    @property({ type: Node, tooltip: 'Mặt giận (chờ lâu); trống = tự tìm node tên "faceAngry"' }) faceAngry: Node | null = null;
+    @property({ type: Sprite, tooltip: 'Sprite thân khách (body), dùng để đo khung (bodyBounds)' }) body: Sprite | null = null;
+    @property({ type: Sprite, tooltip: 'Sprite mặt thường (faceNormal)' }) faceNormal: Sprite | null = null;
+    @property({ type: Sprite, tooltip: 'Sprite mặt vui khi nhận món (faceHappy)' }) faceHappy: Sprite | null = null;
+    @property({ type: Sprite, tooltip: 'Sprite mặt giận khi chờ lâu (faceAngry); trùng hình mặt thường thì tint angryTint' }) faceAngry: Sprite | null = null;
     @property({ tooltip: 'Giới tính cho giọng: 1 = nam, 2 = nữ, 0 = lấy theo customers.json của Customers' }) gender = 0;
     @property({ tooltip: 'Màu tint cả người khi giận nếu prefab không có mặt giận riêng (faceAngry trùng hình faceNormal)' }) angryTint = new Color(255, 160, 150, 255);
     @property({ tooltip: 'Luôn tint đỏ khi giận, kể cả khi prefab có mặt giận riêng' }) angryTintAlways = false;
@@ -38,27 +38,12 @@ export class CustomerView extends Component {
     /** hệ số màu theo cảm xúc (trắng = không đổi, angryTint khi giận) */
     private moodMul = new Color(255, 255, 255, 255);
 
-    onLoad() { this.wire(); }
-
-    /** Nối body / các mặt theo tên node con nếu chưa gán trong Inspector. */
-    wire() {
-        const find = (name: string) => {
-            let hit: Node | null = null;
-            this.node.walk(n => { if (!hit && n.name === name) hit = n; });
-            return hit as Node | null;
-        };
-        if (!this.body) this.body = find('body')?.getComponent(Sprite) ?? null;
-        if (!this.faceNormal) this.faceNormal = find('faceNormal');
-        if (!this.faceHappy) this.faceHappy = find('faceHappy');
-        if (!this.faceAngry) this.faceAngry = find('faceAngry');
-    }
-
     /** Đổi nét mặt; giận mà prefab không có mặt giận riêng (hoặc angryTintAlways) thì tint dần sang angryTint. */
     setMood(m: Mood) {
         this.mood = m;
-        if (this.faceNormal) this.faceNormal.active = m === Mood.Normal;
-        if (this.faceHappy) this.faceHappy.active = m === Mood.Happy;
-        if (this.faceAngry) this.faceAngry.active = m === Mood.Angry;
+        if (this.faceNormal) this.faceNormal.node.active = m === Mood.Normal;
+        if (this.faceHappy) this.faceHappy.node.active = m === Mood.Happy;
+        if (this.faceAngry) this.faceAngry.node.active = m === Mood.Angry;
         const want = m === Mood.Angry && (this.angryTintAlways || !this.hasArt(this.faceAngry)) ? this.angryTint : Color.WHITE;
         if (!want.equals(this.moodMul)) {
             const from = this.moodMul.clone(), to = want.clone();
@@ -68,8 +53,8 @@ export class CustomerView extends Component {
     }
 
     /** Mặt cảm xúc có art riêng (khác faceNormal)? Lady / Gentlemen gốc không có. */
-    private hasArt(face: Node | null): boolean {
-        const a = face?.getComponent(Sprite)?.spriteFrame, n = this.faceNormal?.getComponent(Sprite)?.spriteFrame;
+    private hasArt(face: Sprite | null): boolean {
+        const a = face?.spriteFrame, n = this.faceNormal?.spriteFrame;
         return !!a && a !== n;
     }
 

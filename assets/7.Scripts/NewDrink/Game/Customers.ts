@@ -4,7 +4,7 @@ import { Mood, CustomerView } from './CustomerView';
 import { OrderPanelView } from '../OrderPanelView';
 import { Fx } from './Fx';
 import { quadOut, sineInOut, sineOut } from './Tw';
-import { newNode, playHappyVoice, px2world, sfx, FxType } from './Kit';
+import { newNode, playHappyVoice, px2world } from './Kit';
 const { ccclass, property } = _decorator;
 
 /** Chỉ số chỗ đứng: 0 = trước quầy bên phải (Spot_Right), 1 = trước quầy bên trái (Spot_Left); 2, 3 = chỗ chờ Wait_1, Wait_2. */
@@ -127,7 +127,8 @@ export class Customers extends Component {
      * gom khách bake sẵn trong các chỗ đứng vào Crowd (ẩn, chờ init dùng).
      */
     onLoad() {
-        this.crowd = this.node.getChildByName('Crowd') ?? newNode(this.node, 'Crowd');
+        // Crowd: node chứa mọi khách đang dùng; chưa kéo trong Inspector thì tạo mới làm con CustomerArea
+        this.crowd ??= newNode(this.node, 'Crowd');
         // Crowd vẽ ngay sau các chỗ đứng (Queue, Spot_Right), dưới bong bóng order + bong bóng chat.
         // Panel / chat nằm trong node con (PanelRight/OrderPanel...) nên so theo node con trực tiếp của CustomerArea.
         const top = (n: Node | null) => { while (n && n.parent && n.parent !== this.node) n = n.parent; return n && n.parent === this.node ? n : null; };
@@ -150,9 +151,9 @@ export class Customers extends Component {
         // khách đặt sẵn trong chỗ đứng: nhận làm khách đầu tiên theo đúng chỗ
         for (const s of this.spots) {
             for (const c of s.children.slice()) {
-                if (!c.getComponent(CustomerView) && !c.getComponentInChildren(Sprite)) continue;
+                // chỉ nhận instance prefab khách (có CustomerView gắn sẵn trên gốc prefab)
+                if (!c.getComponent(CustomerView)) continue;
                 for (const sp of c.getComponentsInChildren(Sprite)) sp.color = Color.WHITE; // bỏ tint editor, runtime tự tint
-                if (!c.getComponent(CustomerView)) c.addComponent(CustomerView);
                 c.setParent(this.crowd, false);
                 c.active = false;
                 this.baked.push(c);
@@ -249,7 +250,9 @@ export class Customers extends Component {
             }
         }
         node.setParent(this.crowd);
-        const v = node.getComponent(CustomerView) ?? node.addComponent(CustomerView);
+        // CustomerView gắn sẵn trên gốc prefab khách; node rỗng dự phòng (thiếu prefab) thì gắn mới
+        let v = node.getComponent(CustomerView);
+        if (!v) { console.error('[Customers] prefab khách thiếu component CustomerView: ' + node.name); v = node.addComponent(CustomerView); }
         const a = new Active(v, node.name, orders);
         this.busy.push(a);
         return a;
