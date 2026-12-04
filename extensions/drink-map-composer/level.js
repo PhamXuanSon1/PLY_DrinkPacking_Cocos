@@ -375,23 +375,15 @@ async function plan(ctx, data, opts) {
         }
     }
 
-    // ----- băng chuyền: ly 4..7 -----
+    // ----- băng chuyền: Conveyor đặt ly lúc chạy từ levelData, scene để Slot tắt (editor xem trước qua Conveyor) -----
     const conv = childPath(board, cfg.conveyor);
     if (!conv) notes.push(`⚠ Không thấy ${cfg.conveyor} trong Board: bỏ qua băng chuyền.`);
     else {
-        const nSt = stations ? (stations.children || []).filter(c => /^Station_\d+$/.test(c.name)).length : 4;
         for (let s = 0; s < 4; s++) {
             const slot = childPath(conv, 'Slot_' + s);
             if (!slot) continue;
             watchTree(slot);
-            const cup = lvl.cups[nSt + s];
-            const d = cup && cat.drinks[cup.drink];
-            set({ uuid: slot.uuid, rel: '' }, 'active', 'Boolean', !!d, { what: `CupConveyor/Slot_${s}: ${d ? 'hiện' : 'tắt (hết ly)'}` });
-            if (!d) continue;
-            const at = { uuid: slot.uuid, rel: 'Tile/Cup' };
-            set(at, 'spriteFrame', 'cc.SpriteFrame', { uuid: d.plain.frame }, { comp: 'cc.Sprite', what: `CupConveyor/Slot_${s}: ${d.cup}` });
-            set(at, 'contentSize', 'cc.Size', { width: d.plain.w, height: d.plain.h }, { comp: 'cc.UITransform', what: `CupConveyor/Slot_${s}: cỡ ly` });
-            set(at, 'anchorPoint', 'cc.Vec2', { x: d.plain.ax, y: d.plain.ay }, { comp: 'cc.UITransform', what: `CupConveyor/Slot_${s}: pivot ly` });
+            set({ uuid: slot.uuid, rel: '' }, 'active', 'Boolean', false, { what: `CupConveyor/Slot_${s}: tắt (ly đặt lúc chạy)` });
         }
     }
 
