@@ -159,13 +159,6 @@ tr.warn td.field { box-shadow: inset 2px 0 var(--c-err); }
 .cup .recipe { display: inline-flex; gap: 2px; flex: 1; }
 .cup .tile-act { margin-left: auto; }
 
-.plan { display: flex; flex-direction: column; gap: 1px; max-height: 260px; overflow: auto; font-size: 11px; }
-.plan-row { display: flex; gap: 6px; padding: 1px 4px; }
-.plan-row .act { width: 32px; flex: none; font-weight: 600; }
-.plan-row.a-del .act { color: var(--c-err); }
-.plan-row.a-add .act { color: var(--c-ok); }
-.plan-row.a-set .act { color: var(--c-text-faint); }
-.plan-note { color: var(--c-warn); padding: 2px 4px; }
 .empty.small { padding: 6px; }
 
 .picker { position: absolute; z-index: 50; padding: 6px; background: var(--c-surface-2); border: 1px solid var(--c-border-strong); border-radius: 8px; box-shadow: 0 6px 18px rgba(0,0,0,.55); }

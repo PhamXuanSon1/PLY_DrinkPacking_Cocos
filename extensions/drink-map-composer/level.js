@@ -5,7 +5,7 @@
  * có sẵn của scene đang mở (editor-time). Runtime không dựng màn: NDLanes / NDStation / NDCustomers nhận các node
  * đã bake, NDGame đọc `levelData`.
  *
- * Bake = lập kế hoạch (danh sách thao tác) rồi chạy. Chế độ dry run chỉ trả về kế hoạch. Thao tác đã bằng giá trị
+ * Bake = lập kế hoạch (danh sách thao tác) rồi chạy. Thao tác đã bằng giá trị
  * hiện tại trong scene thì bỏ, để scene chỉ đổi đúng chỗ cần.
  *
  * Thao tác: { op: 'remove', uuid } | { op: 'create', key, parent: ref, asset, name } | { op: 'order', parent: ref, items: [ref] }
@@ -563,7 +563,7 @@ async function plan(ctx, data, opts) {
 
 // ---------- chạy kế hoạch ----------
 
-function makeRunner(dry) {
+function makeRunner() {
     const keys = new Map(); // key -> uuid
     const trees = new Map();
     const dumps = new Map();
@@ -575,7 +575,7 @@ function makeRunner(dry) {
         if (!dumps.has(u)) dumps.set(u, await dump(u));
         return dumps.get(u);
     };
-    /** uuid của ref, null nếu là node sẽ tạo (dry run) hoặc không thấy. */
+    /** uuid của ref, null nếu không thấy. */
     const resolve = async ref => {
         const base = ref.uuid || keys.get(ref.key);
         if (!base) return null;
@@ -588,11 +588,10 @@ function makeRunner(dry) {
         keys,
         async run(op, log) {
             if (op.op === 'remove') {
-                if (!dry) await req('scene', 'remove-node', { uuid: op.uuid });
+                await req('scene', 'remove-node', { uuid: op.uuid });
                 return 'xoá';
             }
             if (op.op === 'create') {
-                if (dry) return 'tạo';
                 const parent = await resolve(op.parent);
                 const args = { parent, assetUuid: op.asset };
                 if (op.name) args.name = op.name;
@@ -604,7 +603,6 @@ function makeRunner(dry) {
                 return 'tạo';
             }
             if (op.op === 'order') {
-                if (dry) return 'xếp';
                 const parent = await resolve(op.parent);
                 const items = [];
                 for (const r of op.items) items.push(await resolve(r));
@@ -617,7 +615,6 @@ function makeRunner(dry) {
                 return 'xếp';
             }
             if (op.op === 'tint') {
-                if (dry) return 'tint';
                 const start = await resolve(op.node);
                 if (!start) return 'bỏ';
                 const list = flatten(await tree(start));
@@ -631,7 +628,6 @@ function makeRunner(dry) {
             if (op.op === 'set') {
                 const u = await resolve(op.node);
                 if (!u) {
-                    if (dry && op.node.key) return 'đặt';
                     log.push(`  ⚠ không thấy node ${op.node.rel || '(gốc)'} cho: ${op.what}`);
                     return 'bỏ';
                 }
@@ -649,10 +645,8 @@ function makeRunner(dry) {
                     if (e && e.type && op.type === 'Integer') type = e.type;
                 } else cur = d[op.prop] && d[op.prop].value;
                 if (!op.force && cur !== undefined && close(op.value, cur)) return 'giữ';
-                if (!dry) {
-                    await req('scene', 'set-property', { uuid: u, path: p, dump: { type, value: op.value } });
-                    dumps.delete(u);
-                }
+                await req('scene', 'set-property', { uuid: u, path: p, dump: { type, value: op.value } });
+                dumps.delete(u);
                 return 'đặt';
             }
             return 'bỏ';

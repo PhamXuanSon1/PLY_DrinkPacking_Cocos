@@ -951,8 +951,7 @@ exports.methods = {
     },
 
     /**
-     * Bake level vào scene đang mở. opts = { dryRun, levelUuid, levelName }.
-     * dryRun: chỉ trả về kế hoạch { ops: [{ what, act }], notes, counts }, không đụng scene.
+     * Bake level vào scene đang mở. opts = { levelUuid, levelName, save }.
      */
     async levelBake(data, opts) {
         opts = opts || {};
@@ -978,17 +977,13 @@ exports.methods = {
             const byUuid = new Map(Object.values(looks).map(x => [x.uuid, x]));
             const pool = cp ? cp.pool.map(u => byUuid.get(u)).filter(Boolean) : [];
             const p = await level.plan({ L, cat, board, sceneInfo, defaults, looks, pool }, data, opts);
-            const runner = level.makeRunner(!!opts.dryRun);
+            const runner = level.makeRunner();
             const counts = {};
-            const rows = [];
-            if (!opts.dryRun) {
-                mark = await sceneScript('undoMark');
-                undoId = await req('scene', 'begin-recording', p.watch).catch(() => null);
-            }
+            mark = await sceneScript('undoMark');
+            undoId = await req('scene', 'begin-recording', p.watch).catch(() => null);
             for (const op of p.ops) {
                 const act = await runner.run(op, log);
                 counts[act] = (counts[act] || 0) + 1;
-                if (act !== 'giữ') rows.push({ act, what: op.what || op.op });
             }
             if (undoId != null) {
                 const id = undoId;
@@ -996,8 +991,8 @@ exports.methods = {
                 await req('scene', 'end-recording', id).catch(() => {});
                 if (mark) await sceneScript('undoSquash', mark, id);
             }
-            if (!opts.dryRun && opts.save) await req('scene', 'save-scene');
-            return { ok: true, dryRun: !!opts.dryRun, rows, notes: p.notes, log, counts, seconds: (Date.now() - t0) / 1000, watched: p.watch.length };
+            if (opts.save) await req('scene', 'save-scene');
+            return { ok: true, notes: p.notes, log, counts, seconds: (Date.now() - t0) / 1000, watched: p.watch.length };
         } catch (e) {
             if (undoId != null) {
                 await req('scene', 'end-recording', undoId).catch(() => {});
