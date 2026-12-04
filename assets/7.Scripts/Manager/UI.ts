@@ -33,6 +33,8 @@ export class UI extends Component {
     pCam: Camera = null;
     @property(Node)
     hand: Node = null!;
+    @property({ type: Sprite, tooltip: 'Sprite bàn tay gợi ý (con của hand), reset màu trắng mỗi lần chạm' })
+    handSprite: Sprite | null = null;
     @property(Node)
     endcard: Node = null!;
     @property(Node)
@@ -295,8 +297,8 @@ export class UI extends Component {
         .call(() => {
             this.handTap(this.startHand);
             const hand = this.hand;
-            let child = this.hand.children[0].getComponentInChildren(Sprite)!;
-            child.color = new Color(255, 255, 255, 255);
+            const child = this.handSprite;
+            if (child) child.color = new Color(255, 255, 255, 255);
             // child.node.scale = v3(1, 1, 1).multiplyScalar(2);
             let pos = this.endHand.getWorldPosition();
             let delta = this.hand.worldPosition.clone().subtract(pos);

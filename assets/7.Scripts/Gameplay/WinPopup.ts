@@ -64,6 +64,9 @@ export class WinPopup extends Component {
     @property({ type: Node, tooltip: 'Nền tối (Graphics, tự vẽ)', group: GROUP.refs })
     dim: Node | null = null;
 
+    @property({ type: Graphics, tooltip: 'Graphics trên node dim, dùng vẽ nền tối phủ màn hình', group: GROUP.refs })
+    dimGraphics: Graphics | null = null;
+
     @property({ type: Node, tooltip: 'Tia sáng xoay sau logo', group: GROUP.refs })
     rays: Node | null = null;
 
@@ -75,6 +78,12 @@ export class WinPopup extends Component {
 
     @property({ type: Node, tooltip: 'Nút tải (có Animation thì phát sau khi nút bật ra)', group: GROUP.refs })
     button: Node | null = null;
+
+    @property({ type: Animation, tooltip: 'Animation nhún của nút tải (trên node button); trống = không nhún', group: GROUP.refs })
+    buttonAnim: Animation | null = null;
+
+    @property({ type: BlockInputEvents, tooltip: 'BlockInputEvents trên node popup: chặn chạm xuyên xuống game; trống = tự thêm lúc chạy', group: GROUP.refs })
+    blocker: BlockInputEvents | null = null;
 
     @property({ type: Node, tooltip: 'Lớp chứa tia lửa / pháo hoa sinh tạm', group: GROUP.refs })
     fxRoot: Node | null = null;
@@ -94,7 +103,7 @@ export class WinPopup extends Component {
     private shown = false;
 
     onLoad(): void {
-        this.getComponent(BlockInputEvents) ?? this.addComponent(BlockInputEvents);
+        this.blocker ??= this.addComponent(BlockInputEvents);
         this.drawDim();
         // Endcard đã hiện thì chạm bất kỳ đâu cũng mở store: Dim phủ toàn màn hình nhận mọi chạm
         // ngoài nút; nút có listener riêng (Dim không phải cha của nút nên không gọi trùng).
@@ -143,7 +152,7 @@ export class WinPopup extends Component {
 
         // Ruy băng → logo → nút lần lượt bật ra. Anim nhún của nút cũng đổi scale nên tạm dừng,
         // chờ nút bật ra xong mới phát.
-        const buttonAnim = this.button?.getComponent(Animation) ?? null;
+        const buttonAnim = this.buttonAnim;
         buttonAnim?.stop();
         this.popIn(this.levelComplete, 0.1);
         this.popIn(this.logo, 0.3);
@@ -258,7 +267,7 @@ export class WinPopup extends Component {
 
     /** Nền tối phủ toàn màn hình. */
     private drawDim(): void {
-        const g = this.dim?.getComponent(Graphics);
+        const g = this.dimGraphics;
         const ut = this.dim?.getComponent(UITransform);
         if (!g || !ut) return;
         g.clear();

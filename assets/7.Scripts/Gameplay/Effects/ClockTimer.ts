@@ -20,7 +20,7 @@ export class ClockTimer extends Component {
     private onComplete: (() => void) | null = null;
 
     protected onLoad(): void {
-        if (!this.fillSprite) this.fillSprite = this.getComponentInChildren(Sprite);
+        if (!this.fillSprite) console.error('[ClockTimer] chưa kéo fillSprite trong Inspector');
     }
 
     protected onDisable(): void {

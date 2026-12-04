@@ -27,6 +27,15 @@ export class IntroLogo extends Component {
     @property({ group: { name: 'Logos', id: 'intro' }, type: Node, tooltip: 'Logo dùng khi màn hình ngang (node có Sprite).' })
     public landscapeLogo: Node | null = null;
 
+    @property({ group: { name: 'Logos', id: 'intro' }, type: Sprite, tooltip: 'Sprite của logo dọc (trên node portraitLogo): ảnh logo bay' })
+    public portraitSprite: Sprite | null = null;
+
+    @property({ group: { name: 'Logos', id: 'intro' }, type: Sprite, tooltip: 'Sprite của logo ngang (trên node landscapeLogo): ảnh logo bay' })
+    public landscapeSprite: Sprite | null = null;
+
+    @property({ group: { name: 'Logos', id: 'intro' }, type: Canvas, tooltip: 'Canvas chứa intro: khung của nó = vùng màn hình thấy được (world)' })
+    public canvas: Canvas | null = null;
+
     // ---------- Background ----------
     @property({ group: { name: 'Background', id: 'intro', displayOrder: 1 }, tooltip: 'Phủ nền màu full màn hình lúc đầu rồi mờ dần.' })
     public useBackground: boolean = true;
@@ -83,6 +92,8 @@ export class IntroLogo extends Component {
 
     private flyer: Node | null = null;
     private bgNode: Node | null = null;
+    /** Sprite của nền màu tự tạo (CreateBackground) để đổi màu / cỡ */
+    private bgSprite: Sprite | null = null;
     private createdBackground = false;
     private playing = false;
     private pendingDone = 0;
@@ -118,7 +129,7 @@ export class IntroLogo extends Component {
     /** Plays the intro (can also be bound to an event). */
     public Play(): void {
         const logo = this.GetActiveLogo();
-        const sprite = logo?.getComponent(Sprite);
+        const sprite = logo === this.landscapeLogo ? this.landscapeSprite : this.portraitSprite;
         if (!logo || !sprite) {
             this.Finish(true);
             return;
@@ -267,8 +278,7 @@ export class IntroLogo extends Component {
         this.GetOpacity(bg).opacity = 255;
         bg.active = true;
         if (this.createdBackground) {
-            const sprite = bg.getComponent(Sprite);
-            if (sprite) sprite.color = this.backgroundColor;
+            if (this.bgSprite) this.bgSprite.color = this.backgroundColor;
             this.FitBackground();
         }
     }
@@ -280,6 +290,7 @@ export class IntroLogo extends Component {
         bg.setSiblingIndex(0);
         bg.addComponent(UITransform);
         const sprite = bg.addComponent(Sprite);
+        this.bgSprite = sprite;
         sprite.sizeMode = Sprite.SizeMode.CUSTOM;
         sprite.spriteFrame = IntroLogo.GetWhiteFrame();
         sprite.color = this.backgroundColor;
@@ -294,7 +305,7 @@ export class IntroLogo extends Component {
         const ws = this.node.worldScale;
         const margin = 1.1;
         bg.setWorldPosition(rect.x + rect.width / 2, rect.y + rect.height / 2, this.node.worldPosition.z);
-        bg.getComponent(UITransform)?.setContentSize(
+        this.bgSprite?.node.getComponent(UITransform)?.setContentSize(
             (rect.width / Math.max(0.0001, Math.abs(ws.x))) * margin,
             (rect.height / Math.max(0.0001, Math.abs(ws.y))) * margin,
         );
@@ -355,19 +366,9 @@ export class IntroLogo extends Component {
         return node.getComponent(UIOpacity) ?? node.addComponent(UIOpacity);
     }
 
-    private FindCanvas(from: Node): Node | null {
-        let node: Node | null = from;
-        while (node) {
-            if (node.getComponent(Canvas)) return node;
-            node = node.parent;
-        }
-        return null;
-    }
-
     /** The visible screen in world space (the canvas rect). */
     private GetScreenRect(from: Node): { x: number; y: number; width: number; height: number } {
-        const canvas = this.FindCanvas(from) ?? this.FindCanvas(this.node);
-        const transform = canvas?.getComponent(UITransform);
+        const transform = this.canvas ? this.canvas.node.getComponent(UITransform) : null;
         if (transform) {
             const box = transform.getBoundingBoxToWorld();
             return { x: box.x, y: box.y, width: box.width, height: box.height };

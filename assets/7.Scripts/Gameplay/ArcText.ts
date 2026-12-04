@@ -12,6 +12,9 @@ const { ccclass, property, executeInEditMode, requireComponent } = _decorator;
 @requireComponent(Label)
 @executeInEditMode
 export class ArcText extends Component {
+    @property({ type: Label, tooltip: 'Label mẫu trên cùng node: lấy nội dung / font / cỡ / màu, bị ẩn khi dựng cung chữ' })
+    label: Label | null = null;
+
     @property({ tooltip: 'Bán kính cung (px). Càng nhỏ càng cong; số dương = cong lên (giữa cao), số âm = cong xuống' })
     get radius(): number {
         return this._radius;
@@ -52,20 +55,20 @@ export class ArcText extends Component {
 
     onDisable(): void {
         this.clear();
-        const label = this.getComponent(Label);
+        const label = this.label;
         if (label) label.enabled = true;
     }
 
     /** Đổi nội dung lúc chạy rồi dựng lại cung chữ. */
     setText(text: string): void {
-        const label = this.getComponent(Label);
+        const label = this.label;
         if (!label) return;
         label.string = text;
         this.rebuild();
     }
 
     rebuild(): void {
-        const label = this.getComponent(Label);
+        const label = this.label;
         if (!label || !this.enabledInHierarchy) return;
         this.clear();
         label.enabled = false;

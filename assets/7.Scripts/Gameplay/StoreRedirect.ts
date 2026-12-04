@@ -19,8 +19,8 @@ const { ccclass, property } = _decorator;
  */
 @ccclass('StoreRedirect')
 export class StoreRedirect extends Component {
-    @property({ type: Node, tooltip: 'Node phát sự kiện màn chơi (GameEvents). Để trống = tự tìm node có Game trong scene' })
-    eventSource: Node | null = null;
+    @property({ type: Game, tooltip: 'Component Game của màn chơi: phát sự kiện màn chơi (GameEvents) trên node của nó và bị khoá thao tác khi ra store' })
+    game: Game | null = null;
 
     @property({ tooltip: 'Bật luật số click: click khối nguyên liệu đủ `clickLimit` lần thì khoá bàn chơi, click tiếp ở đâu cũng ra store' })
     useClickLimit = true;
@@ -78,11 +78,10 @@ export class StoreRedirect extends Component {
         game.canvas?.removeEventListener('pointerup', this.onAnyClick);
     }
 
-    /** eventSource trống thì tìm Game trong scene: Game phát sự kiện trên node của nó, không phải node này. */
+    /** Node nghe sự kiện: node của Game (Game phát sự kiện trên node của nó); chưa kéo Game thì nghe trên node này. */
     private resolveSource(): Node {
-        if (this.eventSource) return this.eventSource;
-        const nd = this.node.scene?.getComponentInChildren(Game);
-        return nd ? nd.node : this.node;
+        if (!this.game) console.error('[StoreRedirect] chưa kéo Game trong Inspector');
+        return this.game ? this.game.node : this.node;
     }
 
     private onLevelStart(): void {
@@ -115,8 +114,7 @@ export class StoreRedirect extends Component {
         if (!this.playing) return;
         this.playing = false;
         this.unscheduleAllCallbacks();
-        const nd = this.source?.getComponent(Game);
-        if (nd) nd.inputLocked = true;
+        if (this.game) this.game.inputLocked = true;
         // Bật ở lượt sau: arm() có thể chạy ngay trong lần thả tay của click thứ `clickLimit`,
         // không để chính `pointerup` của lần click đó mở store luôn.
         this.armTimer = setTimeout(() => { this.armTimer = null; this.armed = true; }, 0);
