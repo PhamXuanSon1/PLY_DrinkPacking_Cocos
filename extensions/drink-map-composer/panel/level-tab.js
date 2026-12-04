@@ -6,6 +6,7 @@
  *    sửa ở bảng Khách & món và bảng Nguyên liệu, lưu thành file level mới; sau khi lưu, mỗi thay đổi tự ghi
  *    vào file đó (chưa lưu thì bản nháp giữ trong panel). File gốc không bị sửa.
  *  - Áp dụng: bake level vào các node có sẵn của scene (lane, trạm, băng chuyền, khách, đơn, NDGame.levelData).
+ *    Bake thật chạy từ nút "Áp dụng vào scene" của panel (map -> level -> lưu scene).
  *    "Thử" = dry run: liệt kê thao tác sẽ làm, không đụng scene.
  */
 
@@ -694,17 +695,13 @@ module.exports = function createLevelTab(api) {
 
     function headSection() {
         const d = current();
-        const dry = el('ui-button', { text: 'Thử (dry run)', title: 'Liệt kê thao tác sẽ làm trên scene, không đổi gì' });
-        const go = el('ui-button', { type: 'primary', text: '▶ Áp dụng level', title: 'Bake level vào node của scene (lane, trạm, băng chuyền, khách, đơn, NDGame). Ctrl+Z một lần để hoàn tác. Không tự lưu scene.' });
-        if (!d || S.busy) {
-            dry.setAttribute('disabled', '');
-            go.setAttribute('disabled', '');
-        }
-        dry.addEventListener('confirm', () => bake(true));
-        go.addEventListener('confirm', () => bake(false));
+        const dry = el('ui-button', { text: 'Thử (dry run)', title: 'Liệt kê thao tác bake level sẽ làm trên scene, không đổi gì. Áp dụng thật bằng nút "▶ Áp dụng vào scene" ở trên cùng.' });
+        if (!d || S.busy) dry.setAttribute('disabled', '');
+        dry.addEventListener('confirm', () => bake());
         return el('div', { class: 'section-head' },
             el('h3', { text: 'Level' }),
-            el('span', { class: 'spacer' }), dry, go);
+            el('span', { class: 'hint', text: 'bake cùng map khi bấm "▶ Áp dụng vào scene"' }),
+            el('span', { class: 'spacer' }), dry);
     }
 
     function editSection() {
@@ -773,28 +770,36 @@ module.exports = function createLevelTab(api) {
 
     // ---------- bake ----------
 
-    async function bake(dry) {
+    /** Dry run: chỉ lập kế hoạch, không đụng scene. */
+    async function bake() {
         const d = current();
         if (!d || S.busy) return;
-        const opts = { levelUuid: S.draft.uuid, levelName: S.draft.name };
         S.busy = true;
         render();
         try {
-            status(dry ? 'Đang lập kế hoạch…' : 'Đang tính trước thao tác…');
-            const plan = await req('level-bake', d, Object.assign({ dryRun: true }, opts));
+            status('Đang lập kế hoạch…');
+            const plan = await req('level-bake', d, { dryRun: true, levelUuid: S.draft.uuid, levelName: S.draft.name });
             if (!plan.ok) return status('Lỗi: ' + plan.error, 'error');
             S.plan = plan;
             const c = plan.counts || {};
-            if (dry) return status(`Dry run: tạo ${c['tạo'] || 0}, xoá ${c['xoá'] || 0}, đặt ${c['đặt'] || 0} thuộc tính (giữ nguyên ${c['giữ'] || 0}). Scene chưa đổi.`, 'ok');
-            const nm = opts.levelName || 'bản nháp';
-            if (!(await confirmBox(`Áp dụng level "${nm}" vào scene: tạo ${c['tạo'] || 0} node, xoá ${c['xoá'] || 0} node, đặt ${c['đặt'] || 0} thuộc tính. Ctrl+Z một lần để hoàn tác. Scene không tự lưu.`, 'Áp dụng'))) return status('Đã huỷ.');
-            status(`Đang áp dụng level "${nm}"…`);
-            const r = await req('level-bake', d, opts);
-            if (!r.ok) return status('Lỗi: ' + r.error + ((r.log || []).length ? '\n' + r.log.join('\n') : ''), 'error');
-            S.plan = null;
-            const rc = r.counts || {};
-            const warn = (r.log || []).length;
-            status([`Đã bake level "${nm}": tạo ${rc['tạo'] || 0}, xoá ${rc['xoá'] || 0}, đặt ${rc['đặt'] || 0} thuộc tính sau ${r.seconds.toFixed(1)} s. Ctrl+Z một lần để hoàn tác; nhớ lưu scene.`].concat(r.notes || [], r.log || []).join('\n'), warn ? 'warn' : 'ok');
+            status(`Dry run: tạo ${c['tạo'] || 0}, xoá ${c['xoá'] || 0}, đặt ${c['đặt'] || 0} thuộc tính (giữ nguyên ${c['giữ'] || 0}). Scene chưa đổi.`, 'ok');
+        } finally {
+            S.busy = false;
+            render();
+        }
+    }
+
+    /** Bake thật, gọi từ nút "Áp dụng vào scene" sau khi map đã đặt xong. Bản nháp chưa có khách thì bỏ qua. */
+    async function applyToScene() {
+        const d = current();
+        if (!d || !(d.customers || []).length) return { ok: true, skipped: true };
+        if (S.busy) return { ok: false, error: 'tab Level đang bận' };
+        S.busy = true;
+        render();
+        try {
+            const r = await req('level-bake', d, { levelUuid: S.draft.uuid, levelName: S.draft.name });
+            if (r.ok) S.plan = null;
+            return Object.assign({ name: S.draft.name || 'bản nháp' }, r);
         } finally {
             S.busy = false;
             render();
@@ -825,6 +830,7 @@ module.exports = function createLevelTab(api) {
 
     return {
         init,
+        applyToScene,
         portrait,
         customers: looks,
         mount(container) {

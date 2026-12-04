@@ -19,7 +19,7 @@ exports.style = fs.readFileSync(path.join(__dirname, 'style.css'), 'utf8');
 exports.$ = {
     root: '#root', mapSelect: '#mapSelect', undo: '#undo', redo: '#redo', saved: '#saved',
     mapMenuBtn: '#mapMenuBtn', mapMenu: '#mapMenu', mapName: '#mapName', newFromScene: '#newFromScene', saveAs: '#saveAs', deleteMap: '#deleteMap',
-    readScene: '#readScene', rescan: '#rescan', diff: '#diff', problemCount: '#problemCount', saveScene: '#saveScene', apply: '#apply',
+    readScene: '#readScene', rescan: '#rescan', diff: '#diff', problemCount: '#problemCount', apply: '#apply',
     tabs: '#tabs', content: '#content', status: '#status',
 };
 
@@ -613,15 +613,34 @@ async function apply() {
     if (drops.length && !(await confirmBox(`Xoá ${drops.length} vị trí khỏi scene (map để trống): ${drops.map(s => s.label).join(', ')}?`, 'Xoá'))) return;
     busy = true;
     $.apply.setAttribute('disabled', '');
-    status(`Đang áp dụng map "${cur.name}"...`);
+    const out = [];
+    let warn = false;
     try {
-        const r = await req('apply', cur.sel, { save: !!$.saveScene.value, pool: cur.pool });
-        const text = (r.log || []).join('\n');
-        if (!r.ok) return status('Lỗi: ' + r.error + (text ? '\n' + text : ''), 'error');
+        // 1. map: đặt prefab vào Board
+        status(`Đang áp dụng map "${cur.name}"...`);
+        const r = await req('apply', cur.sel, { save: false, pool: cur.pool });
+        out.push(...(r.log || []));
+        if (!r.ok) return status('Lỗi map: ' + r.error + (out.length ? '\n' + out.join('\n') : ''), 'error');
+        // 2. level: bake bản nháp của tab Level vào các node vừa dựng
+        if (levelTab) {
+            status('Đang bake level...');
+            const lv = await levelTab.applyToScene();
+            if (lv.skipped) out.push('Level: bản nháp chưa có khách, bỏ qua bake.');
+            else if (!lv.ok) return status(out.concat('Lỗi level: ' + lv.error, ...(lv.log || [])).join('\n'), 'error');
+            else {
+                const c = lv.counts || {};
+                out.push(`Level "${lv.name}": tạo ${c['tạo'] || 0}, xoá ${c['xoá'] || 0}, đặt ${c['đặt'] || 0} thuộc tính.`, ...(lv.notes || []), ...(lv.log || []));
+                if ((lv.log || []).length) warn = true;
+            }
+        }
+        // 3. lưu scene
+        const sv = await Editor.Message.request('scene', 'save-scene').then(() => null, e => e.message);
+        out.push(sv ? '⚠ Không lưu được scene: ' + sv : 'Đã lưu scene.');
         try {
             await readScene();
         } catch (e) { /* vẫn hiện log */ }
-        status(text, text.includes('⚠') ? 'warn' : 'ok');
+        const text = out.join('\n');
+        status(text, warn || text.includes('⚠') ? 'warn' : 'ok');
     } finally {
         busy = false;
         render();
