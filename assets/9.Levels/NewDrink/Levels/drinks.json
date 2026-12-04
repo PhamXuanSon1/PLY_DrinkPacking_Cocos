@@ -1,5 +1,5 @@
 {
-  "toppings": ["IceCream", "Strawberry", "Cherry", "Lime", "Lemon", "Jasmine", "Coconut", "Pistachio", "CherryBlossom", "GummyBears", "Peach"],
+  "toppings": ["IceCream", "Strawberry", "Cherry", "Lime", "Lemon", "Jasmine", "Coconut", "Pistachio", "CherryBlossom", "GummyBears", "Peach", "Ice", "Blueberry", "Mint", "Banana", "Grape", "Berry", "Boba", "Cookie", "Kiwi"],
   "drinks": [
     {"cup": 0, "toppings": [4, 3, 0, 9]},
     {"cup": 1, "toppings": [3, 1, 0]},
@@ -10,6 +10,24 @@
     {"cup": 6, "toppings": [0, 10]},
     {"cup": 7, "toppings": [3, 4, 8]},
     {"cup": 8, "toppings": [5, 2]},
-    {"cup": 9, "toppings": [4, 5, 0, 10]}
+    {"cup": 9, "toppings": [4, 5, 0, 10]},
+    {"cup": 10, "toppings": [12, 11, 13]},
+    {"cup": 11, "toppings": [4, 14, 0, 5]},
+    {"cup": 12, "toppings": [3, 11, 13, 4]},
+    {"cup": 13, "toppings": [11, 13, 15, 4]},
+    {"cup": 14, "toppings": [11, 4, 16, 0]},
+    {"cup": 15, "toppings": [17, 0, 18, 2]},
+    {"cup": 16, "toppings": [0, 13, 5]},
+    {"cup": 17, "toppings": [19, 0, 16]},
+    {"cup": 18, "toppings": [11, 13, 15]},
+    {"cup": 19, "toppings": [11, 0, 16, 8]},
+    {"cup": 20, "toppings": [13, 5]},
+    {"cup": 21, "toppings": [11, 16, 5]},
+    {"cup": 22, "toppings": [17, 0, 11]},
+    {"cup": 23, "toppings": [11, 4, 3]},
+    {"cup": 24, "toppings": [11, 3, 13, 0]},
+    {"cup": 25, "toppings": [11, 3, 0]},
+    {"cup": 26, "toppings": [11, 1, 14, 0]},
+    {"cup": 27, "toppings": [11, 4, 10, 0]}
   ]
 }
