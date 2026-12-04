@@ -122,17 +122,18 @@ export function lerpColor(a: Color, b: Color, t: number, out = new Color()): Col
     return out;
 }
 
-/** Tìm node con theo đường dẫn tên ("Body/Tray"), null nếu thiếu. */
-export function child(n: Node | null, path: string): Node | null {
-    if (!n) return null;
-    let cur: Node | null = n;
-    for (const p of path.split('/')) { cur = cur ? cur.getChildByName(p) : null; if (!cur) return null; }
-    return cur;
-}
-
-/** Sprite trên node con theo đường dẫn tên ("Tile/Cup"), null nếu thiếu node hoặc node không có Sprite. */
-export function spriteAt(n: Node | null, path: string): Sprite | null {
-    return child(n, path)?.getComponent(Sprite) ?? null;
+/**
+ * Sprite tương ứng trong một bản clone: `sp` nằm trong cây `srcRoot`, `clone` = instantiate(srcRoot).
+ * Đi theo chỉ số con (sibling index) từ srcRoot xuống sp rồi lặp lại trên clone — không tìm theo tên.
+ * Dùng cho ghost / bản xem trước của Conveyor (clone một Slot rồi cần sprite ly bên trong bản clone).
+ */
+export function counterpart(sp: Sprite | null, srcRoot: Node, clone: Node): Sprite | null {
+    if (!sp) return null;
+    const idx: number[] = [];
+    for (let n: Node | null = sp.node; n && n !== srcRoot; n = n.parent) idx.unshift(n.getSiblingIndex());
+    let cur: Node | undefined = clone;
+    for (const i of idx) { cur = cur?.children[i]; if (!cur) return null; }
+    return cur.getComponent(Sprite);
 }
 
 /**

@@ -2,7 +2,8 @@ import { _decorator, CCObject, Color, Component, director, instantiate, Node, Sp
 import { EDITOR_NOT_IN_PREVIEW } from 'cc/env';
 import { DrinkDef } from './Data';
 import { kill, punchScale, quadOut, sineInOut, tw } from './Tw';
-import { lerpColor, opacityOf, setFrame, spriteAt, spriteCenterWorld, tintTree, U } from './Kit';
+import { counterpart, lerpColor, opacityOf, setFrame, spriteCenterWorld, tintTree, U } from './Kit';
+import { LevelSource } from './LevelSource';
 const { ccclass, property, executeInEditMode } = _decorator;
 
 /** Một nấc dịch băng đang chờ chạy: next = nội dung các ô sau khi dịch, onExit = gọi khi ly đầu rời băng. */
@@ -24,7 +25,7 @@ interface Step { next: (DrinkDef | null)[]; onExit: ((world: Vec3) => void) | nu
 @executeInEditMode
 export class Conveyor extends Component {
     @property({ type: [Node], tooltip: 'Các bệ ly Slot_0..3 theo thứ tự, ô 0 trên cùng (gần trạm); số phần tử = số ly hiện trên băng' }) tiles: Node[] = [];
-    @property({ tooltip: 'Đường dẫn tên tới sprite ly bên trong mỗi Slot (vd Tile/Cup); sai đường dẫn thì không hiện ly' }) cupPath = 'Tile/Cup';
+    @property({ type: [Sprite], tooltip: 'Sprite ly trong từng Slot (Slot_i/Tile/Cup), cùng thứ tự với tiles' }) cups: Sprite[] = [];
     @property({ type: Node, tooltip: 'Node hoạ tiết băng chuyền, cuộn dọc mỗi lần băng dịch (để trống = không cuộn)' }) belt: Node | null = null;
     @property({ tooltip: 'Chu kỳ lặp hoạ tiết belt (px CupConveyor): cuộn quá giá trị này thì quay vòng, phải khớp ảnh belt' }) beltPeriod = 1.0115 * U;
     @property({ tooltip: 'Thời gian (giây) băng dịch một nấc khi lấy ly đầu' }) slideDuration = 0.4;
@@ -38,8 +39,9 @@ export class Conveyor extends Component {
     @property({ tooltip: 'Tâm vùng chạm lệch so với gốc node ly (px local node ly), z bỏ qua' }) cupTapOffset = new Vec3(0, 0.7534 * U, 0);
     @property({ tooltip: 'Chỉ trong editor: hiện các ly sắp tới theo level trên Game. Không lưu vào scene, không ảnh hưởng game' })
     editorPreview = true;
+    @property({ type: LevelSource, tooltip: 'Chỉ trong editor: node Game để lấy level xem trước (kéo node Game vào). Không ảnh hưởng game' })
+    game: LevelSource | null = null;
 
-    private cups: Sprite[] = [];
     private queue: DrinkDef[] = [];
     private shown: (DrinkDef | null)[] = [];
     private display: (DrinkDef | null)[] = [];
@@ -56,6 +58,8 @@ export class Conveyor extends Component {
     private beltOffset = 0;
     private tmp = new Vec3();
     private ghost: Node | null = null;
+    /** sprite ly bên trong ghost (tương ứng cups[cuối] trong bản clone) */
+    private ghostCup: Sprite | null = null;
 
     /** Băng đang chạy animation dịch nấc. */
     get isMoving() { return this.moving; }
@@ -66,7 +70,6 @@ export class Conveyor extends Component {
     onLoad() {
         // trong editor (không phải preview) chỉ chạy phần xem trước, không đụng tới trạng thái game
         if (EDITOR_NOT_IN_PREVIEW) return;
-        this.cups = this.tiles.map(t => spriteAt(t, this.cupPath)!);
         this.tilePos = this.tiles.map(t => t.position.clone());
         this.tileScale = this.tiles.map(t => t.scale.clone());
         this.cupPos = this.cups.map(c => c.node.position.clone());
@@ -95,6 +98,7 @@ export class Conveyor extends Component {
         const g = instantiate(this.tiles[this.tiles.length - 1]);
         g.name = 'Ghost';
         g.active = false;
+        this.ghostCup = counterpart(this.cups[this.tiles.length - 1], this.tiles[this.tiles.length - 1], g);
         this.node.addChild(g);
         return g;
     }
@@ -165,7 +169,7 @@ export class Conveyor extends Component {
             ghost.active = true;
             // vẽ ghost ngay dưới bệ cuối (thứ tự vẽ) để không đè lên các bệ khác
             ghost.setSiblingIndex(this.tiles[last].getSiblingIndex());
-            const gc = spriteAt(ghost, this.cupPath);
+            const gc = this.ghostCup;
             if (gc) { this.setCup(gc, nd.cup); gc.node.active = true; }
             tintTree(ghost, this.backTint);
             ghost.setPosition(this.tilePos[last].x, this.tilePos[last].y - stepY, 0);
@@ -266,8 +270,6 @@ export class Conveyor extends Component {
 
     /** bản sao Slot đang hiện làm xem trước */
     private pvNodes: Node[] = [];
-    /** component Game tìm được trong scene (cache) */
-    private pvGame: any = null;
     /** ảnh chụp các giá trị đầu vào lần dựng trước, để biết khi nào cần dựng lại */
     private pvSeen: unknown[] = [];
     /** id của setInterval dò thay đổi */
@@ -292,29 +294,13 @@ export class Conveyor extends Component {
     /** Dựng lại khi level / config / số trạm đổi (Map Composer áp dụng level mới, sửa levelData tay...). */
     previewRefresh(force: boolean) {
         if (!EDITOR_NOT_IN_PREVIEW) return;
-        if (!this.pvGame || !this.pvGame.isValid) this.pvGame = this.findGame();
-        const g = this.pvGame;
+        const g = this.game;
         // so tham chiếu (===): đổi asset / mảng mới thì dựng lại; sửa giá trị bên trong cùng một object thì không nhận ra
-        const seen = [this.editorPreview, g, g?.levelData, g?.level, g?.drinks, g?.config, g?.config?.cups,
-            this.tiles.length, this.cupPath, this.stationCount(g)];
+        const seen = ([this.editorPreview, g] as unknown[]).concat(g ? g.previewDeps() : [],
+            [this.tiles.length, this.cups.length, g ? g.stationCount : 4]);
         if (!force && seen.length === this.pvSeen.length && seen.every((v, i) => v === this.pvSeen[i])) return;
         this.pvSeen = seen;
         this.previewBuild();
-    }
-
-    /** Game có levelData + makeLevel() (tìm theo hình dạng để không import vòng Game -> Board -> Conveyor). */
-    private findGame(): any {
-        const scene = director.getScene();
-        if (!scene) return null;
-        return scene.getComponentsInChildren(Component).find(c => typeof (c as any).makeLevel === 'function' && 'levelData' in c) ?? null;
-    }
-
-    /** Lúc vào game mỗi trạm lấy 1 ly đầu băng (Board.fillStations), nên băng bắt đầu từ ly thứ <số trạm>. */
-    private stationCount(g: any): number {
-        const mix = g?.board?.mix;
-        if (!mix) return 4;
-        if (mix.stations?.length) return mix.stations.length;
-        return (mix.node.children as Node[]).filter(c => !!c.getComponent('Station')).length || 4;
     }
 
     /** Xoá các bản sao xem trước rồi đăng ký lại uuid của Slot thật trong editor. */
@@ -361,13 +347,14 @@ export class Conveyor extends Component {
      */
     private previewBuild() {
         this.previewClear();
-        const g = this.pvGame;
+        const g = this.game;
         if (!this.editorPreview || !g) return;
         let lvl: { cups: { cup: number }[] } | null = null;
         try { lvl = g.makeLevel(); } catch (e) { console.warn('[Conveyor] preview: không dựng được level', e); }
         if (!lvl) return;
-        const cfg = g.config;
-        const skip = this.stationCount(g);
+        const cfg = g.levelConfig;
+        // lúc vào game mỗi trạm lấy 1 ly đầu băng (Board.fillStations), nên băng bắt đầu từ ly thứ <số trạm>
+        const skip = g.stationCount;
         // DontSave: không ghi vào file scene; EditorOnly: không vào bản build; HideInHierarchy + LockedInEditor:
         // không hiện trong Hierarchy, không click chọn được trong Scene view (tránh sửa nhầm node tạm)
         const flags = CCObject.Flags.DontSave | CCObject.Flags.EditorOnly | CCObject.Flags.HideInHierarchy | CCObject.Flags.LockedInEditor;
@@ -386,7 +373,7 @@ export class Conveyor extends Component {
             c.setParent(t.parent);
             c.setSiblingIndex(t.getSiblingIndex() + 1);
             c.active = true;
-            const sp = spriteAt(c, this.cupPath);
+            const sp = counterpart(this.cups[i], t, c);
             const def = cfg && cfg.cup ? cfg.cup(d.cup) : null;
             if (sp) {
                 setFrame(sp, def?.plain ?? null);
