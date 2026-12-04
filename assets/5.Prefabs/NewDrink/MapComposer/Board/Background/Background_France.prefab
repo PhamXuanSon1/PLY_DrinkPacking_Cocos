@@ -118,7 +118,7 @@
     "_lpos": {
       "__type__": "cc.Vec3",
       "x": 0,
-      "y": -71.848,
+      "y": -75.519,
       "z": 0
     },
     "_lrot": {
@@ -3425,10 +3425,10 @@
     "margin": 80,
     "direction": 2,
     "showGizmo": true,
-    "_id": "",
     "sprite": {
       "__id__": 143
-    }
+    },
+    "_id": ""
   },
   {
     "__type__": "cc.CompPrefabInfo",
