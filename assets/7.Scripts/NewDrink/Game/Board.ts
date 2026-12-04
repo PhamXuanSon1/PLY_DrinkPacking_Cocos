@@ -1,4 +1,4 @@
-import { _decorator, Color, Component, SpriteFrame, Vec3 } from 'cc';
+import { _decorator, Color, Component, instantiate, Node, SpriteFrame, Vec3 } from 'cc';
 import { DrinkDef, DrinkLevel, StationState, Tile } from './Data';
 import { Config } from './Config';
 import { Lanes, Unit } from './Lanes';
@@ -78,9 +78,37 @@ export class Board extends Component {
         this.tray!.init();
         this.conveyor!.pivotOf = c => { const d = cfg.cup(c); return d ? [d.plainPivot.x, d.plainPivot.y] : null; };
         this.conveyor!.init(level.cups, c => cfg.cup(c)?.plain ?? null);
+        this.prewarmCups(level);
         this.states = this.stations.map(() => new StationState());
         this.serve!.releaseHeld = () => this.releaseHeld();
         this.serve!.hasHeld = () => this.hasHeld;
+    }
+
+    /** Kho ly ẩn dùng chung cho mọi trạm, theo tên prefab (mỗi loại 1 ly). */
+    private cupCache = new Map<string, Node>();
+
+    /**
+     * Tạo trước (ẩn) đúng các loại ly có trong level, mỗi loại 1 ly trong kho chung của các trạm — không tạo mọi loại ly
+     * của game, cũng không nhân theo số trạm. Loại đã có trong kho (hoặc đang ở trạm) thì bỏ qua.
+     */
+    private prewarmCups(level: DrinkLevel) {
+        const cfg = this.config!;
+        for (const st of this.stations) st.useCache(this.cupCache);
+        const parent = this.stations[0]?.cupHolder;
+        if (!parent) return;
+        const inUse = new Set(this.stations.map(st => st.cupRoot?.name ?? ''));
+        const seen = new Set<number>();
+        for (const d of level.cups) {
+            if (seen.has(d.cup)) continue;
+            seen.add(d.cup);
+            const p = cfg.cup(d.cup)?.prefab;
+            const name = p?.data ? p.data.name : '';
+            if (!p || inUse.has(name) || this.cupCache.get(name)?.isValid) continue;
+            const n = instantiate(p);
+            n.active = false;
+            parent.addChild(n);
+            this.cupCache.set(name, n);
+        }
     }
 
     /** Lúc vào màn: mọi trạm nhận ly đầu băng chuyền ngay (không animation). */
@@ -96,6 +124,7 @@ export class Board extends Component {
         this.lanes!.conceal();
         this.tray!.init();
         this.conveyor!.init(more.cups, c => cfg.cup(c)?.plain ?? null);
+        this.prewarmCups(more);
         let end = 0, order = 0;
         // Duyệt phải -> trái: trạm phải nhất trượt trước (order 0), các trạm sau trễ thêm slideStagger.
         for (let s = this.stations.length - 1; s >= 0; s--) {

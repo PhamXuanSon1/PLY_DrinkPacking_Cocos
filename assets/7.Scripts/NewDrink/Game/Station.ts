@@ -51,12 +51,23 @@ export class Station extends Component {
         this.slots = this.view ? this.view.slots.slice() : [];
         this.checkScale = this.slots.map((_, i) => this.check(i)?.scale.x ?? 1);
         if (this.card) this.cardScale = this.card.scale.clone();
-        // Ly do Map Composer bake sẵn trong CupAnchor: cất vào kho theo tên prefab (ẩn), show() dùng lại thay vì instantiate.
+        // Ly Map Composer bake cho level đang dựng (chỉ ly của level, không bake sẵn mọi loại ly trong prefab):
+        // cất vào kho theo tên prefab (ẩn), show() dùng lại thay vì instantiate.
         if (this.holder) for (const c of this.holder.children.slice()) { c.active = false; this.cache.set(c.name, c); }
     }
 
-    /** Kho ly ẩn theo tên prefab (ly bake sẵn / ly đã dùng) để show() dùng lại, đỡ instantiate. */
+    /** Kho ly ẩn theo tên prefab (ly bake sẵn / ly đã dùng / ly tạo trước), mỗi tên 1 ly; Board cho các trạm dùng chung. */
     private cache = new Map<string, Node>();
+
+    /**
+     * Dùng chung kho ly với các trạm khác (Board gọi lúc dựng màn): ly trong kho riêng chuyển sang kho chung,
+     * trùng tên thì huỷ. show() lấy ly trong kho chung rồi chuyển vào CupAnchor của trạm này.
+     */
+    useCache(shared: Map<string, Node>) {
+        if (shared === this.cache) return;
+        this.cache.forEach((n, name) => { if (shared.has(name)) n.destroy(); else shared.set(name, n); });
+        this.cache = shared;
+    }
 
     /** Node CupAnchor chứa ly. */
     get cupHolder() { return this.holder; }
