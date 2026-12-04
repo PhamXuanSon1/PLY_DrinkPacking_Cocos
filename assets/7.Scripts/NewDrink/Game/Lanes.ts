@@ -1,4 +1,4 @@
-import { _decorator, Color, Component, instantiate, Label, Node, Prefab, Sprite, SpriteFrame, Tween, tween, UIOpacity, UITransform, Vec3 } from 'cc';
+import { _decorator, Color, Component, instantiate, Label, Mask, Node, Prefab, Sprite, SpriteFrame, Tween, tween, UIOpacity, UITransform, Vec3 } from 'cc';
 import { Tile } from './Data';
 import { backOut, kill, punchPosition, quadIn, quadOut, sineInOut, sineOut, tw } from './Tw';
 import { child, lerpColor, opacityOf, setFrame, spriteAt, spriteCenterWorld, tintSprite, U } from './Kit';
@@ -183,7 +183,7 @@ export class Block {
 /**
  * ToppingColumns (ToppingGrid gốc) cho prefab ToppingLanes: 4 lane băng chuyền dọc, khối 0 = khối trước (trên cùng).
  * Toạ độ local của lane = px lane (lane scale 0.7184). Khối nối nhau: gốc khối sau = đáy khối trước − spaceY − đỉnh khối sau.
- * Tối đa hiện các khối có đỉnh trên −viewDepth.
+ * Hiện mọi khối có đỉnh còn trong Mask bọc lane (khối cuối lộ một phần vẫn hiện); không có Mask thì cắt ở −viewDepth.
  */
 @ccclass('Lanes')
 export class Lanes extends Component {
@@ -193,7 +193,7 @@ export class Lanes extends Component {
     @property(Prefab) pack2Prefab: Prefab | null = null;
     @property(Prefab) pack3Prefab: Prefab | null = null;
     @property spaceY = 0.2388 * U;
-    @property viewDepth = 4.208196 * U;
+    @property({ tooltip: 'độ sâu hiện khối khi lane không nằm trong Mask (px lane)' }) viewDepth = 4.208196 * U;
     @property backTint = new Color(99, 100, 103, 255);
     @property scrollDuration = 0.4;
     @property enterFade = 0.6;
@@ -341,14 +341,26 @@ export class Lanes extends Component {
         return size >= 3 ? (this.pack3Prefab ?? this.pack2Prefab) : size === 2 ? (this.pack2Prefab ?? this.cellPrefab) : this.cellPrefab;
     }
 
+    /** Độ sâu thấy được của lane (px lane, dương): đáy Mask bọc lane quy về toạ độ lane; không có Mask thì viewDepth. */
+    visibleDepth(lane = 0): number {
+        const root = this.laneRoots[lane];
+        let m = root?.parent ?? null;
+        while (m && !m.getComponent(Mask)) m = m.parent;
+        const ui = m?.getComponent(UITransform);
+        if (!root || !ui) return this.viewDepth;
+        const w = ui.convertToWorldSpaceAR(new Vec3(0, -ui.height * ui.anchorY, 0));
+        const p = root.inverseTransformPoint(new Vec3(), w);
+        return Math.max(0, -p.y);
+    }
+
     /** Vị trí gốc từng khối của lane theo kích thước khối. */
-    private rowY(data: Unit[], views: Block[]): number[] {
+    private rowY(data: Unit[], views: Block[], depth: number): number[] {
         const ys: number[] = [];
         let prevBottom = 0;
         for (let r = 0; r < data.length; r++) {
             const ext = this.extents(data[r].tiles.length, views[r]);
             const y = r === 0 ? 0 : prevBottom - this.spaceY - ext.top;
-            if (r > 0 && y + ext.top < -this.viewDepth - 0.01) break;
+            if (r > 0 && y + ext.top < -depth - 0.01) break;
             ys.push(y);
             prevBottom = y + ext.bottom;
             if (r > 16) break;
@@ -376,7 +388,7 @@ export class Lanes extends Component {
         const views = this.shown[lane];
         // khối đã hiện mà khác kích thước dữ liệu (không xảy ra khi chỉ shift) thì làm lại
         for (let r = 0; r < views.length; r++) if (!data[r] || views[r].size !== data[r].tiles.length) { while (views.length > r) this.despawn(views.pop()!); break; }
-        const ys = this.rowY(data, views);
+        const ys = this.rowY(data, views, this.visibleDepth(lane));
         const n = Math.min(data.length, ys.length);
         while (views.length > n) this.despawn(views.pop()!);
         const had = views.length;
