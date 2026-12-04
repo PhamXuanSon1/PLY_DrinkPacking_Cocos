@@ -2663,14 +2663,58 @@
     "recipe": {
       "__id__": 55
     },
-    "cardBg": null,
+    "cardBg": {
+      "__id__": 46
+    },
     "spacing": 30.7,
     "badgeSize": 28.3,
     "cardPadding": 12,
     "iconFit": 30,
     "iconFitLarge": 34,
     "_count": 3,
-    "_id": ""
+    "_id": "",
+    "slots": [
+      {
+        "__id__": 56
+      },
+      {
+        "__id__": 72
+      },
+      {
+        "__id__": 88
+      },
+      {
+        "__id__": 104
+      }
+    ],
+    "icons": [
+      {
+        "__id__": 60
+      },
+      {
+        "__id__": 76
+      },
+      {
+        "__id__": 92
+      },
+      {
+        "__id__": 108
+      }
+    ],
+    "checks": [
+      {
+        "__id__": 63
+      },
+      {
+        "__id__": 79
+      },
+      {
+        "__id__": 95
+      },
+      {
+        "__id__": 111
+      }
+    ]
   },
   {
     "__type__": "cc.CompPrefabInfo",
@@ -2690,7 +2734,19 @@
     },
     "cardShowDuration": 0.25,
     "cardHideDuration": 0.15,
-    "_id": ""
+    "_id": "",
+    "view": {
+      "__id__": 125
+    },
+    "holder": {
+      "__id__": 9
+    },
+    "card": {
+      "__id__": 45
+    },
+    "plate": {
+      "__id__": 6
+    }
   },
   {
     "__type__": "cc.CompPrefabInfo",
@@ -2999,7 +3055,7 @@
   },
   {
     "__type__": "cc.PrefabInstance",
-    "fileId": "042cQGoT5BpopscZFdoyBM",
+    "fileId": "dNIC0oClgtSqmnbXo4jZ+H",
     "prefabRootNode": {
       "__id__": 1
     },
@@ -3111,7 +3167,7 @@
   },
   {
     "__type__": "cc.PrefabInstance",
-    "fileId": "2fcKDeldlOs40fPpU1HDzi",
+    "fileId": "G6dCrybnEC1/ybj1AKvFO5",
     "prefabRootNode": {
       "__id__": 1
     },
@@ -3223,7 +3279,7 @@
   },
   {
     "__type__": "cc.PrefabInstance",
-    "fileId": "55vDNS7CZFd6zPYCUxcsLW",
+    "fileId": "zpd/hyZiTZFtO3f34IQT1r",
     "prefabRootNode": {
       "__id__": 1
     },
@@ -3335,7 +3391,7 @@
   },
   {
     "__type__": "cc.PrefabInstance",
-    "fileId": "9dLVlvYG9H7JLFVizXcnYz",
+    "fileId": "bkA7NO8fJ09B8CgZMUQ6Yo",
     "prefabRootNode": {
       "__id__": 1
     },
@@ -5300,14 +5356,58 @@
     "recipe": {
       "__id__": 183
     },
-    "cardBg": null,
+    "cardBg": {
+      "__id__": 174
+    },
     "spacing": 30.7,
     "badgeSize": 28.3,
     "cardPadding": 12,
     "iconFit": 30,
     "iconFitLarge": 34,
     "_count": 3,
-    "_id": ""
+    "_id": "",
+    "slots": [
+      {
+        "__id__": 184
+      },
+      {
+        "__id__": 200
+      },
+      {
+        "__id__": 216
+      },
+      {
+        "__id__": 232
+      }
+    ],
+    "icons": [
+      {
+        "__id__": 188
+      },
+      {
+        "__id__": 204
+      },
+      {
+        "__id__": 220
+      },
+      {
+        "__id__": 236
+      }
+    ],
+    "checks": [
+      {
+        "__id__": 191
+      },
+      {
+        "__id__": 207
+      },
+      {
+        "__id__": 223
+      },
+      {
+        "__id__": 239
+      }
+    ]
   },
   {
     "__type__": "cc.CompPrefabInfo",
@@ -5327,7 +5427,19 @@
     },
     "cardShowDuration": 0.25,
     "cardHideDuration": 0.15,
-    "_id": ""
+    "_id": "",
+    "view": {
+      "__id__": 253
+    },
+    "holder": {
+      "__id__": 137
+    },
+    "card": {
+      "__id__": 173
+    },
+    "plate": {
+      "__id__": 134
+    }
   },
   {
     "__type__": "cc.CompPrefabInfo",
@@ -5636,7 +5748,7 @@
   },
   {
     "__type__": "cc.PrefabInstance",
-    "fileId": "042cQGoT5BpopscZFdoyBM",
+    "fileId": "5A8gSStXg8JOVNKPne49Hp",
     "prefabRootNode": {
       "__id__": 1
     },
@@ -5748,7 +5860,7 @@
   },
   {
     "__type__": "cc.PrefabInstance",
-    "fileId": "2fcKDeldlOs40fPpU1HDzi",
+    "fileId": "GgjGzqT6sLxBie7vtIAe2o",
     "prefabRootNode": {
       "__id__": 1
     },
@@ -5860,7 +5972,7 @@
   },
   {
     "__type__": "cc.PrefabInstance",
-    "fileId": "55vDNS7CZFd6zPYCUxcsLW",
+    "fileId": "ya9CTvSlibTOltG8ioxe/N",
     "prefabRootNode": {
       "__id__": 1
     },
@@ -5972,7 +6084,7 @@
   },
   {
     "__type__": "cc.PrefabInstance",
-    "fileId": "9dLVlvYG9H7JLFVizXcnYz",
+    "fileId": "FYrgQ/TeRVOv2IAe4b+oQK",
     "prefabRootNode": {
       "__id__": 1
     },
@@ -7937,14 +8049,58 @@
     "recipe": {
       "__id__": 311
     },
-    "cardBg": null,
+    "cardBg": {
+      "__id__": 302
+    },
     "spacing": 30.7,
     "badgeSize": 28.3,
     "cardPadding": 12,
     "iconFit": 30,
     "iconFitLarge": 34,
     "_count": 3,
-    "_id": ""
+    "_id": "",
+    "slots": [
+      {
+        "__id__": 312
+      },
+      {
+        "__id__": 328
+      },
+      {
+        "__id__": 344
+      },
+      {
+        "__id__": 360
+      }
+    ],
+    "icons": [
+      {
+        "__id__": 316
+      },
+      {
+        "__id__": 332
+      },
+      {
+        "__id__": 348
+      },
+      {
+        "__id__": 364
+      }
+    ],
+    "checks": [
+      {
+        "__id__": 319
+      },
+      {
+        "__id__": 335
+      },
+      {
+        "__id__": 351
+      },
+      {
+        "__id__": 367
+      }
+    ]
   },
   {
     "__type__": "cc.CompPrefabInfo",
@@ -7964,7 +8120,19 @@
     },
     "cardShowDuration": 0.25,
     "cardHideDuration": 0.15,
-    "_id": ""
+    "_id": "",
+    "view": {
+      "__id__": 381
+    },
+    "holder": {
+      "__id__": 265
+    },
+    "card": {
+      "__id__": 301
+    },
+    "plate": {
+      "__id__": 262
+    }
   },
   {
     "__type__": "cc.CompPrefabInfo",
@@ -8273,7 +8441,7 @@
   },
   {
     "__type__": "cc.PrefabInstance",
-    "fileId": "042cQGoT5BpopscZFdoyBM",
+    "fileId": "IAoVDutKZmp50IVGiewxtP",
     "prefabRootNode": {
       "__id__": 1
     },
@@ -8385,7 +8553,7 @@
   },
   {
     "__type__": "cc.PrefabInstance",
-    "fileId": "2fcKDeldlOs40fPpU1HDzi",
+    "fileId": "fJcstT7DkziyFG/+e6GZdI",
     "prefabRootNode": {
       "__id__": 1
     },
@@ -8497,7 +8665,7 @@
   },
   {
     "__type__": "cc.PrefabInstance",
-    "fileId": "55vDNS7CZFd6zPYCUxcsLW",
+    "fileId": "d1afNd71BLtW6Y4/o9HWMN",
     "prefabRootNode": {
       "__id__": 1
     },
@@ -8609,7 +8777,7 @@
   },
   {
     "__type__": "cc.PrefabInstance",
-    "fileId": "9dLVlvYG9H7JLFVizXcnYz",
+    "fileId": "PNYwvEvAuOyJOy5PuiA07P",
     "prefabRootNode": {
       "__id__": 1
     },
@@ -10574,14 +10742,58 @@
     "recipe": {
       "__id__": 439
     },
-    "cardBg": null,
+    "cardBg": {
+      "__id__": 430
+    },
     "spacing": 30.7,
     "badgeSize": 28.3,
     "cardPadding": 12,
     "iconFit": 30,
     "iconFitLarge": 34,
     "_count": 3,
-    "_id": ""
+    "_id": "",
+    "slots": [
+      {
+        "__id__": 440
+      },
+      {
+        "__id__": 456
+      },
+      {
+        "__id__": 472
+      },
+      {
+        "__id__": 488
+      }
+    ],
+    "icons": [
+      {
+        "__id__": 444
+      },
+      {
+        "__id__": 460
+      },
+      {
+        "__id__": 476
+      },
+      {
+        "__id__": 492
+      }
+    ],
+    "checks": [
+      {
+        "__id__": 447
+      },
+      {
+        "__id__": 463
+      },
+      {
+        "__id__": 479
+      },
+      {
+        "__id__": 495
+      }
+    ]
   },
   {
     "__type__": "cc.CompPrefabInfo",
@@ -10601,7 +10813,19 @@
     },
     "cardShowDuration": 0.25,
     "cardHideDuration": 0.15,
-    "_id": ""
+    "_id": "",
+    "view": {
+      "__id__": 509
+    },
+    "holder": {
+      "__id__": 393
+    },
+    "card": {
+      "__id__": 429
+    },
+    "plate": {
+      "__id__": 390
+    }
   },
   {
     "__type__": "cc.CompPrefabInfo",

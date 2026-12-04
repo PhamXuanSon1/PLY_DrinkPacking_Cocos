@@ -12,7 +12,7 @@ const { ccclass, property } = _decorator;
  */
 @ccclass('MixStations')
 export class MixStations extends Component {
-    @property({ type: [Station], tooltip: 'Trạm theo thứ tự trái → phải; trống = tự lấy các con có Station (luôn sắp lại theo X)' }) stations: Station[] = [];
+    @property({ type: [Station], tooltip: 'Các Station_0..3 theo thứ tự trái → phải (luôn sắp lại theo X khi chạy)' }) stations: Station[] = [];
     @property({ type: Node, tooltip: 'Bám theo node này (vd Counter): giữ nguyên khoảng cách Y lúc dựng trong editor; phải cùng node cha' }) followY: Node | null = null;
     @property({ tooltip: 'Trạm bắt đầu trượt từ ngoài mép trái màn hình thêm bấy nhiêu (px Board)' }) slideMargin = 100;
     @property({ tooltip: 'Thời gian một trạm trượt vào (giây, OutCubic)' }) slideDuration = 0.6;
@@ -22,9 +22,9 @@ export class MixStations extends Component {
     private offsetY = 0;
     private hasFollow = false;
 
-    /** Lấy danh sách trạm (nếu trống), sắp trái → phải, và ghi lại khoảng cách Y tới followY (chỉ khi cùng cha). */
+    /** Sắp danh sách trạm trái → phải, và ghi lại khoảng cách Y tới followY (chỉ khi cùng cha). */
     onLoad() {
-        if (this.stations.length === 0) this.stations = this.node.children.map(c => c.getComponent(Station)).filter(s => !!s) as Station[];
+        if (this.stations.length === 0) console.error('[MixStations] chưa kéo danh sách stations trong Inspector');
         this.stations.sort((a, b) => a.node.position.x - b.node.position.x);
         if (this.followY && this.followY.parent === this.node.parent) {
             this.offsetY = this.node.position.y - this.followY.position.y;

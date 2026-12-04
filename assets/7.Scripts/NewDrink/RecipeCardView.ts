@@ -22,8 +22,14 @@ export class RecipeCardView extends Component {
     @property({ type: Node, tooltip: 'Node chứa Slot_0..Slot_3' })
     recipe: Node | null = null;
 
-    @property({ type: Node, tooltip: 'Nền thẻ (Card/Bg) để đo bề rộng; trống = tự tìm Card/Bg' })
+    @property({ type: Node, tooltip: 'Nền thẻ (Card/Bg) để đo bề rộng chỗ xếp icon' })
     cardBg: Node | null = null;
+    @property({ type: [Node], tooltip: 'Các ô công thức Recipe/Slot_0..3 theo thứ tự' })
+    slots: Node[] = [];
+    @property({ type: [Sprite], tooltip: 'Sprite icon topping trong từng ô (Slot_i/Icon), cùng thứ tự với slots' })
+    icons: Sprite[] = [];
+    @property({ type: [Node], tooltip: 'Dấu tích trong từng ô (Slot_i/Check), cùng thứ tự với slots' })
+    checks: Node[] = [];
 
     @property({ type: CCFloat, tooltip: 'Khoảng cách tâm 2 ô topping (px, gốc 0.307 unit)' })
     spacing = 30.7;
@@ -59,8 +65,8 @@ export class RecipeCardView extends Component {
 
     /** Đổi icon theo thứ tự hiển thị (`pour`) và xếp lại thẻ. */
     setRecipe(icons: SpriteFrame[]): void {
-        this.slots().forEach((slot, i) => {
-            const sp = slot.getChildByName('Icon')?.getComponent(Sprite);
+        this.slots.forEach((slot, i) => {
+            const sp = this.icons[i];
             if (sp && icons[i]) sp.spriteFrame = icons[i];
             this.setDone(i, false);
         });
@@ -69,7 +75,7 @@ export class RecipeCardView extends Component {
 
     /** Bật / tắt dấu tích trên topping thứ `index`. */
     setDone(index: number, done: boolean): void {
-        const check = this.slots()[index]?.getChildByName('Check');
+        const check = this.checks[index];
         if (check) check.active = done;
     }
 
@@ -89,18 +95,19 @@ export class RecipeCardView extends Component {
             fit *= f;
         }
         if (n > 1) fit = Math.min(fit, spacing);
-        this.slots().forEach((slot, i) => {
+        this.slots.forEach((slot, i) => {
+            if (!slot) return;
             slot.active = i < n;
             if (i >= n) return;
             slot.setPosition((i - (n - 1) / 2) * spacing, slot.position.y, 0);
-            const icon = slot.getChildByName('Icon');
+            const icon = this.icons[i];
             if (icon) this.fit(icon, fit);
         });
     }
 
     /** Bề rộng dùng được trên thẻ, đổi về hệ toạ độ của node Recipe (px). 0 = không đo được. */
     private availWidth(): number {
-        const bg = this.cardBg ?? this.node.getChildByName('Card')?.getChildByName('Bg') ?? null;
+        const bg = this.cardBg;
         const ut = bg?.getComponent(UITransform);
         if (!bg || !ut || !this.recipe) return 0;
         const rs = Math.abs(this.recipe.worldScale.x) || 1;
@@ -108,14 +115,10 @@ export class RecipeCardView extends Component {
         return Math.max(0, w - 2 * this.cardPadding);
     }
 
-    /** Các node Slot_* trong `recipe`, theo thứ tự node con. */
-    private slots(): Node[] {
-        return this.recipe ? this.recipe.children.filter(c => c.name.startsWith('Slot_')) : [];
-    }
-
     /** Icon căn giữa ô, thu vừa `fit` px theo cạnh lớn nhất. */
-    private fit(icon: Node, fit: number): void {
-        const sf = icon.getComponent(Sprite)?.spriteFrame;
+    private fit(sp: Sprite, fit: number): void {
+        const icon = sp.node;
+        const sf = sp.spriteFrame;
         const ut = icon.getComponent(UITransform);
         if (!sf || !ut) return;
         const size = sf.originalSize;

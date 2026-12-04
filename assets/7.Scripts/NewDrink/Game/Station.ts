@@ -2,7 +2,7 @@ import { _decorator, Color, Component, instantiate, Node, Prefab, Sprite, Sprite
 import { Cup } from './Cup';
 import { RecipeCardView } from '../RecipeCardView';
 import { backIn, backOut, kill, punchScale, quadIn, quadOut, tw } from './Tw';
-import { opacityOf, spriteAt, spriteCenterWorld } from './Kit';
+import { opacityOf, spriteCenterWorld } from './Kit';
 const { ccclass, property } = _decorator;
 
 /** Tag tween của ô công thức (punch/squash) để dừng riêng mà không đụng tween bật/thu thẻ. */
@@ -29,12 +29,18 @@ export class Station extends Component {
     @property({ tooltip: 'Thời gian thẻ công thức bật lên khi ly mới vào trạm (giây, OutBack)' }) cardShowDuration = 0.25;
     @property({ tooltip: 'Thời gian thẻ công thức gập lại khi ly xong (giây, InBack)' }) cardHideDuration = 0.15;
 
+    @property({ type: RecipeCardView, tooltip: 'RecipeCardView trên cùng node: bố cục thẻ, giữ danh sách ô / icon / dấu tích' })
+    view: RecipeCardView | null = null;
+    @property({ type: Node, tooltip: 'Node CupAnchor: ly của trạm được đặt làm con node này' })
+    holder: Node | null = null;
+    @property({ type: Node, tooltip: 'Thẻ công thức (Card): bật lên khi ly mới vào, gập lại khi ly xong' })
+    card: Node | null = null;
+    @property({ type: Sprite, tooltip: 'Sprite đĩa của trạm (Base): dùng làm điểm đích khi ly bay vào trạm' })
+    plate: Sprite | null = null;
+
     /** Component Cup của ly đang ở trạm (null = trạm trống hoặc ly đã tách đi giao). */
     cupView: Cup | null = null;
-    private view: RecipeCardView | null = null;
-    private holder: Node | null = null;
-    private card: Node | null = null;
-    private plate: Sprite | null = null;
+    /** ô công thức (lấy từ view.slots) */
     private slots: Node[] = [];
     private checkScale: number[] = [];
     private count = 0;
@@ -42,13 +48,8 @@ export class Station extends Component {
     private slotScale = new Vec3(1, 1, 1);
 
     onLoad() {
-        this.view = this.getComponent(RecipeCardView);
-        this.holder = this.node.getChildByName('CupAnchor');
-        this.card = this.node.getChildByName('Card');
-        this.plate = spriteAt(this.node, 'Base');
-        const recipe = this.node.getChildByName('Recipe');
-        this.slots = recipe ? recipe.children.filter(c => c.name.startsWith('Slot_')) : [];
-        this.checkScale = this.slots.map(s => s.getChildByName('Check')?.scale.x ?? 1);
+        this.slots = this.view ? this.view.slots.slice() : [];
+        this.checkScale = this.slots.map((_, i) => this.check(i)?.scale.x ?? 1);
         if (this.card) this.cardScale = this.card.scale.clone();
         // Ly do Map Composer bake sẵn trong CupAnchor: cất vào kho theo tên prefab (ẩn), show() dùng lại thay vì instantiate.
         if (this.holder) for (const c of this.holder.children.slice()) { c.active = false; this.cache.set(c.name, c); }
@@ -75,8 +76,10 @@ export class Station extends Component {
             n.setScale(1, 1, 1);
             n.angle = 0;
             n.setPosition(0, 0, 0);
-            this.cupView = n.getComponent(Cup) ?? n.addComponent(Cup);
-            this.cupView.resetToppings();
+            // Cup gắn sẵn trên gốc prefab ly (refs kéo trong prefab)
+            this.cupView = n.getComponent(Cup);
+            if (this.cupView) this.cupView.resetToppings();
+            else console.error('[Station] prefab ly thiếu component Cup: ' + n.name);
         }
         this.setRecipe(icons);
     }
@@ -100,8 +103,8 @@ export class Station extends Component {
         for (let i = 0; i < this.slots.length; i++) this.setDone(i, false);
     }
 
-    private icon(i: number) { return spriteAt(this.slots[i], 'Icon'); }
-    private check(i: number) { return this.slots[i]?.getChildByName('Check') ?? null; }
+    private icon(i: number) { return this.view?.icons[i] ?? null; }
+    private check(i: number) { return this.view?.checks[i] ?? null; }
 
     /** Bật/tắt trạng thái "xong" của ô i ngay lập tức: icon xám + hiện dấu Check (không animation). */
     private setDone(i: number, on: boolean) {
