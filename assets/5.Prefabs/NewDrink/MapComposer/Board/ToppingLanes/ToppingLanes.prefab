@@ -1496,14 +1496,6 @@
       "__uuid__": "59057cdb-6395-444f-8dcc-7163c20ac6fb",
       "__expectedType__": "cc.Prefab"
     },
-    "pack2Prefab": {
-      "__uuid__": "c60550fa-a49d-4d25-921e-d3f24afdda5f",
-      "__expectedType__": "cc.Prefab"
-    },
-    "pack3Prefab": {
-      "__uuid__": "e9862354-892b-4dba-a436-bff265581185",
-      "__expectedType__": "cc.Prefab"
-    },
     "spaceY": 23.880000000000003,
     "viewDepth": 420.8196,
     "backTint": {
@@ -1524,7 +1516,8 @@
     "_id": "",
     "mask": {
       "__id__": 57
-    }
+    },
+    "maxPack": 3
   },
   {
     "__type__": "cc.CompPrefabInfo",

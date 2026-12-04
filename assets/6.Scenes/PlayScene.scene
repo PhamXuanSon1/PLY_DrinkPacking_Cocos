@@ -1700,14 +1700,6 @@
       "__uuid__": "59057cdb-6395-444f-8dcc-7163c20ac6fb",
       "__expectedType__": "cc.Prefab"
     },
-    "pack2Prefab": {
-      "__uuid__": "c60550fa-a49d-4d25-921e-d3f24afdda5f",
-      "__expectedType__": "cc.Prefab"
-    },
-    "pack3Prefab": {
-      "__uuid__": "e9862354-892b-4dba-a436-bff265581185",
-      "__expectedType__": "cc.Prefab"
-    },
     "coinPerTopping": 2,
     "noMoveLoseDelay": 1.5,
     "_id": "78QNBrSflEUq118s3oH/1Y"

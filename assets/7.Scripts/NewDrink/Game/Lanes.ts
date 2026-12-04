@@ -1,9 +1,9 @@
-import { _decorator, CCObject, Color, Component, director, instantiate, Label, Mask, Node, Prefab, Sprite, SpriteFrame, Tween, tween, UIOpacity, UITransform, Vec3 } from 'cc';
+import { _decorator, CCInteger, CCObject, Color, Component, director, instantiate, Label, Mask, Node, Prefab, Sprite, SpriteFrame, Tween, tween, UIOpacity, UITransform, Vec3 } from 'cc';
 import { EDITOR_NOT_IN_PREVIEW, PREVIEW } from 'cc/env';
 import { Tile } from './Data';
 import { backOut, kill, punchPosition, quadIn, quadOut, sineInOut, sineOut, tw } from './Tw';
 import { lerpColor, opacityOf, setFrame, spriteCenterWorld, tintSprite, U } from './Kit';
-import { LaneBlock as Block } from './LaneBlock';
+import { ToppingCell as Block } from './ToppingCell';
 import { LevelSource } from './LevelSource';
 const { ccclass, property, executeInEditMode } = _decorator;
 
@@ -40,9 +40,8 @@ export class Unit {
 export class Lanes extends Component {
     @property({ type: [Node], tooltip: 'Node gốc từng lane Lane_0..3 (trái -> phải); khối được tạo làm con các node này' }) laneRoots: Node[] = [];
     @property({ type: [Node], tooltip: 'Hoạ tiết băng chuyền belt_0..3 của từng lane, cuộn theo khi khối dịch (thiếu = không cuộn)' }) belts: Node[] = [];
-    @property({ type: Prefab, tooltip: 'Prefab ô topping đơn (ToppingCell) để tạo khối 1 ô' }) cellPrefab: Prefab | null = null;
-    @property({ type: Prefab, tooltip: 'Prefab khay pack 2 ô (ToppingPack2); để trống thì dùng cellPrefab' }) pack2Prefab: Prefab | null = null;
-    @property({ type: Prefab, tooltip: 'Prefab khay pack 3 ô (ToppingPack3); để trống thì dùng pack2Prefab' }) pack3Prefab: Prefab | null = null;
+    @property({ type: Prefab, tooltip: 'Prefab khối topping ToppingCell (dựng sẵn khay ô đơn + khay pack + các ô): dùng cho mọi khối 1..n ô' }) cellPrefab: Prefab | null = null;
+    @property({ type: CCInteger, min: 1, tooltip: 'Số ô tối đa ghép trong một khối pack (các ô liền nhau cùng pack id); không vượt quá số Slot dựng sẵn trong ToppingCell' }) maxPack = 3;
     @property({ type: Mask, tooltip: 'Mask bọc các lane (BeltMask): khối có đỉnh còn trong mép dưới Mask mới hiện; trống = cắt ở viewDepth' }) mask: Mask | null = null;
     @property({ tooltip: 'Khe hở dọc giữa hai khối liền nhau trong lane (px lane); tăng = khối thưa hơn' }) spaceY = 0.2388 * U;
     @property({ tooltip: 'Độ sâu hiện khối khi lane không nằm trong Mask (px lane); cũng là quãng trồi lên lúc mở màn' }) viewDepth = 4.208196 * U;
@@ -87,13 +86,13 @@ export class Lanes extends Component {
         for (const r of this.laneRoots) for (const c of r.children.slice()) c.destroy();
     }
 
-    /** Gom các ô liền nhau cùng pack id (>0) thành 1 khối (tối đa 3 ô / pack). */
-    static units(tiles: Tile[]): Unit[] {
+    /** Gom các ô liền nhau cùng pack id (>0) thành 1 khối (tối đa maxPack ô / pack). */
+    static units(tiles: Tile[], maxPack = 3): Unit[] {
         const out: Unit[] = [];
         for (let i = 0; i < tiles.length;) {
             const t = tiles[i];
             let n = 1;
-            if (t.pack > 0) while (i + n < tiles.length && tiles[i + n].pack === t.pack && n < 3) n++;
+            if (t.pack > 0) while (i + n < tiles.length && tiles[i + n].pack === t.pack && n < maxPack) n++;
             out.push(new Unit(tiles.slice(i, i + n).map(x => new Tile(x.topping, x.count, x.pack))));
             i += n;
         }
@@ -101,10 +100,10 @@ export class Lanes extends Component {
     }
 
     /** Chia grid level vào `cols` lane; level có nhiều cột hơn số lane thì dồn khối thừa vào lane ngắn nhất. */
-    static layout(grid: Tile[][], cols: number): Unit[][] {
+    static layout(grid: Tile[][], cols: number, maxPack = 3): Unit[][] {
         const lanes: Unit[][] = [];
-        for (let i = 0; i < cols; i++) lanes.push(Lanes.units(grid[i] ?? []));
-        for (let c = cols; c < grid.length; c++) for (const u of Lanes.units(grid[c])) {
+        for (let i = 0; i < cols; i++) lanes.push(Lanes.units(grid[i] ?? [], maxPack));
+        for (let c = cols; c < grid.length; c++) for (const u of Lanes.units(grid[c], maxPack)) {
             let best = 0;
             for (let l = 1; l < lanes.length; l++) if (lanes[l].length < lanes[best].length) best = l;
             lanes[best].push(u);
@@ -120,7 +119,7 @@ export class Lanes extends Component {
         this.iconOf = iconOf;
         for (const lane of this.shown) for (const c of lane) this.despawn(c);
         this.shown = this.laneRoots.map(() => []);
-        this.lanes = Lanes.layout(grid, this.columns);
+        this.lanes = Lanes.layout(grid, this.columns, this.packLimit);
         this.concealed = false;
         // warmed = false trong lúc dựng: instantiate lúc này là bình thường, không cảnh báo
         this.warmed = false;
@@ -145,7 +144,7 @@ export class Lanes extends Component {
                 const rest = units.slice(t);
                 const n = this.rowY(rest, [], depth).length;
                 const cnt = new Map<number, number>();
-                for (let r = 0; r < n; r++) { const k = Lanes.key(rest[r].tiles.length); cnt.set(k, (cnt.get(k) ?? 0) + 1); }
+                for (let r = 0; r < n; r++) { const k = this.key(rest[r].tiles.length); cnt.set(k, (cnt.get(k) ?? 0) + 1); }
                 cnt.forEach((v, k) => peak.set(k, Math.max(peak.get(k) ?? 0, v)));
             }
             peak.forEach((v, k) => need.set(k, (need.get(k) ?? 0) + v));
@@ -158,8 +157,14 @@ export class Lanes extends Component {
         });
     }
 
-    /** Khóa pool theo prefab thực dùng (khối > 3 ô dùng ToppingPack3). */
-    private static key(size: number) { return Math.min(3, Math.max(1, size)); }
+    /** Số ô tối đa một khối: maxPack, không quá số Slot dựng sẵn trong prefab ToppingCell. */
+    get packLimit(): number {
+        const cell = this.cellPrefab?.data?.getComponent(Block) as Block | null;
+        return Math.max(1, Math.min(Math.floor(this.maxPack), cell ? cell.maxSlots : 3));
+    }
+
+    /** Khóa pool theo số ô của khối (1..packLimit). */
+    private key(size: number) { return Math.min(this.packLimit, Math.max(1, size)); }
 
     /** Ẩn hết khối (trước màn mở đầu); rise() sẽ hiện lại. Khi đang ẩn, laneAt() luôn trả -1. */
     conceal() {
@@ -232,11 +237,6 @@ export class Lanes extends Component {
         if (!u) return;
         u.tiles[0].count -= use;
         this.sync(lane, false);
-    }
-
-    /** Prefab cho khối `size` ô: thiếu pack3 thì lùi về pack2, thiếu pack2 thì lùi về cell. */
-    private prefabFor(size: number): Prefab | null {
-        return size >= 3 ? (this.pack3Prefab ?? this.pack2Prefab) : size === 2 ? (this.pack2Prefab ?? this.cellPrefab) : this.cellPrefab;
     }
 
     /** Độ sâu thấy được của lane (px lane, dương): đáy Mask bọc lane quy về toạ độ lane; không có Mask thì viewDepth. */
@@ -383,7 +383,7 @@ export class Lanes extends Component {
 
     /** Pool khối rảnh của kích thước `size` (tạo mảng rỗng nếu chưa có). */
     private poolOf(size: number): Block[] {
-        const k = Lanes.key(size);
+        const k = this.key(size);
         let pool = this.pools.get(k);
         if (!pool) { pool = []; this.pools.set(k, pool); }
         return pool;
@@ -402,12 +402,11 @@ export class Lanes extends Component {
 
     /** Instantiate một khối mới từ prefab (node tắt, chưa có cha); thiếu prefab thì tạo node rỗng. */
     private create(size: number): Block {
-        const prefab = this.prefabFor(size);
-        const node = prefab ? instantiate(prefab) : new Node('Block');
+        const node = this.cellPrefab ? instantiate(this.cellPrefab) : new Node('Block');
         node.active = false;
-        // LaneBlock gắn sẵn trên gốc prefab khối (refs kéo trong prefab); node rỗng dự phòng thì gắn mới
+        // ToppingCell gắn sẵn trên gốc prefab khối (refs kéo trong prefab); node rỗng dự phòng thì gắn mới
         const b = node.getComponent(Block) ?? node.addComponent(Block);
-        b.setup(Lanes.key(size));
+        b.setup(this.key(size));
         return b;
     }
 
@@ -444,7 +443,7 @@ export class Lanes extends Component {
 
     /** Pool ghost của kích thước `size` (tạo mảng rỗng nếu chưa có). */
     private ghostPool(size: number): Node[] {
-        const k = Lanes.key(size);
+        const k = this.key(size);
         let pool = this.ghosts.get(k);
         if (!pool) { pool = []; this.ghosts.set(k, pool); }
         return pool;
@@ -452,11 +451,11 @@ export class Lanes extends Component {
 
     /** Khay rỗng dựng một lần từ prefab: tắt icon, viền và số. */
     private createGhost(size: number): Node {
-        const prefab = this.prefabFor(size);
-        const g = prefab ? instantiate(prefab) : new Node('Ghost');
+        const g = this.cellPrefab ? instantiate(this.cellPrefab) : new Node('Ghost');
         g.name = 'Ghost';
         const v = g.getComponent(Block);
         if (v) {
+            v.layout(this.key(size));
             for (const ic of v.icons) ic.node.active = false;
             if (v.glow) v.glow.active = false;
             if (v.badge) v.badge.active = false;
@@ -525,7 +524,7 @@ export class Lanes extends Component {
         const g = this.game;
         // so tham chiếu (===): đổi asset / mảng mới thì dựng lại; sửa giá trị bên trong cùng một object thì không nhận ra
         const seen = ([this.editorPreview, g] as unknown[]).concat(g ? g.previewDeps() : [],
-            [this.cellPrefab, this.pack2Prefab, this.pack3Prefab, this.laneRoots.length]);
+            [this.cellPrefab, this.maxPack, this.laneRoots.length]);
         if (!force && seen.length === this.pvSeen.length && seen.every((v, i) => v === this.pvSeen[i])) return;
         this.pvSeen = seen;
         this.previewBuild();
@@ -555,7 +554,7 @@ export class Lanes extends Component {
         // không hiện trong Hierarchy, không click chọn được trong Scene view. Phải gắn cho cả cây con (mark đệ quy)
         const flags = CCObject.Flags.DontSave | CCObject.Flags.EditorOnly | CCObject.Flags.HideInHierarchy | CCObject.Flags.LockedInEditor;
         const mark = (node: Node) => { node.hideFlags |= flags; for (const c of node.children) mark(c); };
-        const lanes = Lanes.layout(lvl.grid, this.columns);
+        const lanes = Lanes.layout(lvl.grid, this.columns, this.packLimit);
         for (let l = 0; l < this.columns; l++) {
             const root = this.laneRoots[l];
             if (!root) continue;

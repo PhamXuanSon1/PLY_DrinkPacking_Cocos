@@ -32,9 +32,7 @@ export class Config extends Component {
     @property({ type: JsonAsset, tooltip: 'drinks.json: danh sách topping + công thức từng món (cup + topping)' }) drinks: JsonAsset | null = null;
     @property({ type: [ToppingDef], tooltip: 'Bảng topping: id khớp drinks.json, icon, màu vệt bay' }) toppings: ToppingDef[] = [];
     @property({ type: [CupDef], tooltip: 'Bảng loại ly: ảnh ly trơn, ly thành phẩm, prefab ly đang pha theo chỉ số cup' }) cups: CupDef[] = [];
-    @property({ type: Prefab, tooltip: 'Prefab ô topping đơn trên lane (ToppingCell)' }) cellPrefab: Prefab | null = null;
-    @property({ type: Prefab, tooltip: 'Prefab khay pack 2 ô trên lane (ToppingPack2)' }) pack2Prefab: Prefab | null = null;
-    @property({ type: Prefab, tooltip: 'Prefab khay pack 3 ô trên lane (ToppingPack3)' }) pack3Prefab: Prefab | null = null;
+    @property({ type: Prefab, tooltip: 'Prefab khối topping trên lane (ToppingCell, dùng cho mọi khối 1..n ô)' }) cellPrefab: Prefab | null = null;
     @property({ tooltip: 'Số xu mỗi topping trong món: giá món = số topping × giá trị này' }) coinPerTopping = 2;
     @property({ tooltip: 'Chờ bao lâu (giây) sau khi hết nước đi rồi mới hiện màn thua "Out of move"' }) noMoveLoseDelay = 1.5;
 
