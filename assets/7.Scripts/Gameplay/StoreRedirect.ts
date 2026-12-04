@@ -1,7 +1,7 @@
 import { _decorator, Component, game, Node } from 'cc';
 import { ui } from '../Manager/UI';
 import { gc } from '../Tool/GameController';
-import { NDGame } from '../NewDrink/Game/NDGame';
+import { Game } from '../NewDrink/Game/Game';
 import { INGREDIENT_TAP_EVENT, LEVEL_LOSE_EVENT, LEVEL_START_EVENT, LEVEL_WIN_EVENT } from './GameEvents';
 const { ccclass, property } = _decorator;
 
@@ -13,13 +13,13 @@ const { ccclass, property } = _decorator;
  * - Thua: ra store sau `loseDelay` giây (để kịp nghe sound thua).
  * Sau khi đã ra store, mọi click tiếp theo đều mở lại store. Thắng thì tắt luật này (WinPopup tự lo CTA).
  *
- * Chỉ đếm click khối nguyên liệu bấm được (INGREDIENT_TAP_EVENT do NDGame phát lúc thả tay);
+ * Chỉ đếm click khối nguyên liệu bấm được (INGREDIENT_TAP_EVENT do Game phát lúc thả tay);
  * khối bị chặn, chỗ trống, ly không tính.
  * Store mở trong listener `pointerup` của canvas nên nằm trong thao tác người chơi (không bị chặn popup).
  */
 @ccclass('StoreRedirect')
 export class StoreRedirect extends Component {
-    @property({ type: Node, tooltip: 'Node phát sự kiện màn chơi (GameEvents). Để trống = tự tìm node có NDGame trong scene' })
+    @property({ type: Node, tooltip: 'Node phát sự kiện màn chơi (GameEvents). Để trống = tự tìm node có Game trong scene' })
     eventSource: Node | null = null;
 
     @property({ tooltip: 'Click khối nguyên liệu đủ số lần này thì khoá bàn chơi, click tiếp ở đâu cũng ra store (0 = tắt)' })
@@ -75,10 +75,10 @@ export class StoreRedirect extends Component {
         game.canvas?.removeEventListener('pointerup', this.onAnyClick);
     }
 
-    /** eventSource trống thì tìm NDGame trong scene: NDGame phát sự kiện trên node của nó, không phải node này. */
+    /** eventSource trống thì tìm Game trong scene: Game phát sự kiện trên node của nó, không phải node này. */
     private resolveSource(): Node {
         if (this.eventSource) return this.eventSource;
-        const nd = this.node.scene?.getComponentInChildren(NDGame);
+        const nd = this.node.scene?.getComponentInChildren(Game);
         return nd ? nd.node : this.node;
     }
 
@@ -112,7 +112,7 @@ export class StoreRedirect extends Component {
         if (!this.playing) return;
         this.playing = false;
         this.unscheduleAllCallbacks();
-        const nd = this.source?.getComponent(NDGame);
+        const nd = this.source?.getComponent(Game);
         if (nd) nd.inputLocked = true;
         // Bật ở lượt sau: arm() có thể chạy ngay trong lần thả tay của click thứ `clickLimit`,
         // không để chính `pointerup` của lần click đó mở store luôn.
@@ -128,7 +128,7 @@ export class StoreRedirect extends Component {
         this.playing = false;
         this.armed = false;
         this.redirected = true;
-        // Dừng game trước khi mở store: NDGame khoá thao tác, kể cả khi bấm Cancel ở hộp confirm của preview.
+        // Dừng game trước khi mở store: Game khoá thao tác, kể cả khi bấm Cancel ở hộp confirm của preview.
         gc?.stopGame();
         if (ui) ui.openStore();
         else gc?.redirectToStore();

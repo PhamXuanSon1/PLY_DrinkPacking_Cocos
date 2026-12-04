@@ -1,6 +1,6 @@
 import { _decorator, Color, Component, Node, Sprite, Tween, tween, UITransform, Vec3 } from 'cc';
-import { backOut, Ease, lerp, quadOut, sineIn, sineOut, tw } from './NDTw';
-import { lerpColor, tintTree } from './NDKit';
+import { backOut, Ease, lerp, quadOut, sineIn, sineOut, tw } from './Tw';
+import { lerpColor, tintTree } from './Kit';
 const { ccclass, property } = _decorator;
 
 export enum Mood { Normal, Happy, Angry }
@@ -10,13 +10,13 @@ const TAG_ANIM = 7201, TAG_WALK = 7202, TAG_TINT = 7203, TAG_MOOD = 7204;
  * CustomerVisual (port CustomerView) cho prefab Customer_* của project: body + faceNormal/faceHappy/faceAngry
  * (nối theo tên nếu chưa gán). Tint, thở idle, nhún khi nhận món / nói, bước đi.
  */
-@ccclass('NDCustomerView')
-export class NDCustomerView extends Component {
+@ccclass('CustomerView')
+export class CustomerView extends Component {
     @property(Sprite) body: Sprite | null = null;
     @property(Node) faceNormal: Node | null = null;
     @property(Node) faceHappy: Node | null = null;
     @property(Node) faceAngry: Node | null = null;
-    @property({ tooltip: 'giới tính cho giọng: 1 = nam, 2 = nữ, 0 = lấy theo customers.json của NDCustomers' }) gender = 0;
+    @property({ tooltip: 'giới tính cho giọng: 1 = nam, 2 = nữ, 0 = lấy theo customers.json của Customers' }) gender = 0;
     @property({ tooltip: 'tint cả người khi giận nếu prefab không có mặt giận riêng (faceAngry trùng faceNormal)' }) angryTint = new Color(255, 160, 150, 255);
     @property({ tooltip: 'luôn tint đỏ khi giận, kể cả khi có mặt giận riêng' }) angryTintAlways = false;
     @property angryTintDuration = 0.2;

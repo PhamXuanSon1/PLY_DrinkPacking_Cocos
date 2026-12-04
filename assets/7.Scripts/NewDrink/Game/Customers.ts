@@ -1,10 +1,10 @@
 import { _decorator, CCFloat, Color, Component, instantiate, JsonAsset, Node, Prefab, Sprite, SpriteFrame, Vec3 } from 'cc';
-import { DrinkDef } from './NDData';
-import { Mood, NDCustomerView } from './NDCustomerView';
+import { DrinkDef } from './Data';
+import { Mood, CustomerView } from './CustomerView';
 import { OrderPanelView } from '../OrderPanelView';
-import { NDFx } from './NDFx';
-import { quadOut, sineInOut, sineOut } from './NDTw';
-import { newNode, playHappyVoice, px2world, sfx, FxType } from './NDKit';
+import { Fx } from './Fx';
+import { quadOut, sineInOut, sineOut } from './Tw';
+import { newNode, playHappyVoice, px2world, sfx, FxType } from './Kit';
 const { ccclass, property } = _decorator;
 
 export const SpotRight = 0, SpotLeft = 1;
@@ -18,7 +18,7 @@ export class Active {
     served: boolean[];
     claimed: boolean[];
     values: number[];
-    constructor(public visual: NDCustomerView, public prefab: string, public orders: DrinkDef[]) {
+    constructor(public visual: CustomerView, public prefab: string, public orders: DrinkDef[]) {
         this.served = orders.map(() => false);
         this.claimed = orders.map(() => false);
         this.values = orders.map(() => 0);
@@ -37,14 +37,14 @@ export interface Claim { customer: Active; index: number; drink: DrinkDef; }
  * (vẽ dưới 2 bong bóng order). Khách đặt sẵn trong các chỗ đứng (Map Composer bake) được nhận làm khách đầu tiên,
  * thiếu mới instantiate prefab.
  */
-@ccclass('NDCustomers')
-export class NDCustomers extends Component {
+@ccclass('Customers')
+export class Customers extends Component {
     @property({ type: [Prefab], tooltip: 'các prefab khách (Customer_*) để random (Map Composer: Khách random)' }) prefabs: Prefab[] = [];
     @property({ type: [Prefab], tooltip: 'khách level chỉ định nhưng không có trong danh sách random (Bake level tự điền, không random)' }) levelPrefabs: Prefab[] = [];
     @property({ type: [Node], tooltip: 'chỗ đứng theo thứ tự Right, Left, Wait_1, Wait_2' }) spots: Node[] = [];
     @property(OrderPanelView) panelRight: OrderPanelView | null = null;
     @property(OrderPanelView) panelLeft: OrderPanelView | null = null;
-    @property(NDFx) fx: NDFx | null = null;
+    @property(Fx) fx: Fx | null = null;
     @property({ type: JsonAsset, tooltip: 'customers.json (giới tính từng khách -> giọng vui / giận)' }) customerData: JsonAsset | null = null;
     @property({ type: [CCFloat], tooltip: 'độ sáng từng chỗ (game gốc: 1, 1, 0.82, 0.70)' }) anchorTints: number[] = [1, 1, 0.82, 0.7];
     @property({ tooltip: 'chỗ chờ tối thêm (gốc 0.85)' }) queueDarken = 0.85;
@@ -67,7 +67,7 @@ export class NDCustomers extends Component {
     onAllDone: () => void = () => { };
     running: () => boolean = () => true;
     fullOf: (d: DrinkDef) => SpriteFrame | null = () => null;
-    /** mép phải màn hình (world x), NDGame gán theo camera */
+    /** mép phải màn hình (world x), Game gán theo camera */
     rightEdge: () => number = () => 1e4;
 
     slots: (Active | null)[] = [null, null, null, null];
@@ -108,9 +108,9 @@ export class NDCustomers extends Component {
         // khách đặt sẵn trong chỗ đứng: nhận làm khách đầu tiên theo đúng chỗ
         for (const s of this.spots) {
             for (const c of s.children.slice()) {
-                if (!c.getComponent(NDCustomerView) && !c.getComponentInChildren(Sprite)) continue;
+                if (!c.getComponent(CustomerView) && !c.getComponentInChildren(Sprite)) continue;
                 for (const sp of c.getComponentsInChildren(Sprite)) sp.color = Color.WHITE; // bỏ tint editor, runtime tự tint
-                if (!c.getComponent(NDCustomerView)) c.addComponent(NDCustomerView);
+                if (!c.getComponent(CustomerView)) c.addComponent(CustomerView);
                 c.setParent(this.crowd, false);
                 c.active = false;
                 this.baked.push(c);
@@ -188,7 +188,7 @@ export class NDCustomers extends Component {
             }
         }
         node.setParent(this.crowd);
-        const v = node.getComponent(NDCustomerView) ?? node.addComponent(NDCustomerView);
+        const v = node.getComponent(CustomerView) ?? node.addComponent(CustomerView);
         const a = new Active(v, node.name, orders);
         this.busy.push(a);
         return a;
@@ -392,7 +392,7 @@ export class NDCustomers extends Component {
         this.fillTail();
     }
 
-    /** Cho NDChat: nhún giục + đổi mặt. */
+    /** Cho Chat: nhún giục + đổi mặt. */
     speak(a: Active, angry: boolean, beats: number, squash: number, beatDuration: number) {
         if (angry) a.visual.setMood(Mood.Angry);
         a.visual.playUrge(beats, squash, beatDuration);
@@ -400,7 +400,7 @@ export class NDCustomers extends Component {
 
     private genders: Map<string, number> | null = null;
 
-    /** Giới tính khách (1 nam, 2 nữ, 0 không rõ): NDCustomerView.gender, không có thì tra customers.json theo tên prefab. */
+    /** Giới tính khách (1 nam, 2 nữ, 0 không rõ): CustomerView.gender, không có thì tra customers.json theo tên prefab. */
     genderOf(a: Active): number {
         if (a.visual.gender > 0) return a.visual.gender;
         if (!this.genders) {

@@ -4542,7 +4542,7 @@
     "_id": "78QNBrSflEUq118s3oH/1Y"
   },
   {
-    "__type__": "NDToppingDef",
+    "__type__": "ToppingDef",
     "id": "IceCream",
     "icon": {
       "__uuid__": "4e0d1a7d-081b-4cf7-b840-cffc0aa24c81@f9941",
@@ -4557,7 +4557,7 @@
     }
   },
   {
-    "__type__": "NDToppingDef",
+    "__type__": "ToppingDef",
     "id": "Strawberry",
     "icon": {
       "__uuid__": "5195220c-26b0-4954-b194-a9638cc1fb56@f9941",
@@ -4572,7 +4572,7 @@
     }
   },
   {
-    "__type__": "NDToppingDef",
+    "__type__": "ToppingDef",
     "id": "Cherry",
     "icon": {
       "__uuid__": "66b14986-161c-45cc-89f5-b240e0f19163@f9941",
@@ -4587,7 +4587,7 @@
     }
   },
   {
-    "__type__": "NDToppingDef",
+    "__type__": "ToppingDef",
     "id": "Lime",
     "icon": {
       "__uuid__": "49d4c657-1249-4582-9501-ac8a8c258d56@f9941",
@@ -4602,7 +4602,7 @@
     }
   },
   {
-    "__type__": "NDToppingDef",
+    "__type__": "ToppingDef",
     "id": "Lemon",
     "icon": {
       "__uuid__": "4c85ea3c-42d5-443b-87fb-59b6e96d7477@f9941",
@@ -4617,7 +4617,7 @@
     }
   },
   {
-    "__type__": "NDToppingDef",
+    "__type__": "ToppingDef",
     "id": "Jasmine",
     "icon": {
       "__uuid__": "69870ad9-e850-419e-b8dc-fed63946a26e@f9941",
@@ -4632,7 +4632,7 @@
     }
   },
   {
-    "__type__": "NDToppingDef",
+    "__type__": "ToppingDef",
     "id": "Coconut",
     "icon": {
       "__uuid__": "52882fca-22ff-4120-ba3f-844f74f4313c@f9941",
@@ -4647,7 +4647,7 @@
     }
   },
   {
-    "__type__": "NDToppingDef",
+    "__type__": "ToppingDef",
     "id": "Pistachio",
     "icon": {
       "__uuid__": "a72268a5-5dc2-41ff-a748-67c4cf940b71@f9941",
@@ -4662,7 +4662,7 @@
     }
   },
   {
-    "__type__": "NDToppingDef",
+    "__type__": "ToppingDef",
     "id": "CherryBlossom",
     "icon": {
       "__uuid__": "233796e4-114b-4621-b9cb-17d661995a96@f9941",
@@ -4677,7 +4677,7 @@
     }
   },
   {
-    "__type__": "NDToppingDef",
+    "__type__": "ToppingDef",
     "id": "GummyBears",
     "icon": {
       "__uuid__": "de3015a5-ed25-419e-a439-661e0e9c3b47@f9941",
@@ -4692,7 +4692,7 @@
     }
   },
   {
-    "__type__": "NDToppingDef",
+    "__type__": "ToppingDef",
     "id": "Peach",
     "icon": {
       "__uuid__": "3aa0009d-2328-4eeb-8940-8242ffa199b3@f9941",
@@ -4707,7 +4707,7 @@
     }
   },
   {
-    "__type__": "NDCupDef",
+    "__type__": "CupDef",
     "cup": 0,
     "plain": {
       "__uuid__": "df3efe04-c756-4e0e-9e55-1db3516ab69f@f9941",
@@ -4728,7 +4728,7 @@
     }
   },
   {
-    "__type__": "NDCupDef",
+    "__type__": "CupDef",
     "cup": 1,
     "plain": {
       "__uuid__": "96405296-0d55-4a7b-855e-354c9079e7e4@f9941",
@@ -4749,7 +4749,7 @@
     }
   },
   {
-    "__type__": "NDCupDef",
+    "__type__": "CupDef",
     "cup": 2,
     "plain": {
       "__uuid__": "29c7b819-59be-41a2-9856-2ab152656dcc@f9941",
@@ -4770,7 +4770,7 @@
     }
   },
   {
-    "__type__": "NDCupDef",
+    "__type__": "CupDef",
     "cup": 3,
     "plain": {
       "__uuid__": "c02c3055-364a-4fcc-a1f0-485a2eebd689@f9941",
@@ -4791,7 +4791,7 @@
     }
   },
   {
-    "__type__": "NDCupDef",
+    "__type__": "CupDef",
     "cup": 4,
     "plain": {
       "__uuid__": "e082d227-653d-4e18-bd57-c1004e929d34@f9941",
@@ -4812,7 +4812,7 @@
     }
   },
   {
-    "__type__": "NDCupDef",
+    "__type__": "CupDef",
     "cup": 5,
     "plain": {
       "__uuid__": "db918ed0-1246-4a44-ad4b-ee566cf5c9e4@f9941",
@@ -4833,7 +4833,7 @@
     }
   },
   {
-    "__type__": "NDCupDef",
+    "__type__": "CupDef",
     "cup": 6,
     "plain": {
       "__uuid__": "1ef91781-0266-4b95-ba70-60ef5aae6cbd@f9941",
@@ -4854,7 +4854,7 @@
     }
   },
   {
-    "__type__": "NDCupDef",
+    "__type__": "CupDef",
     "cup": 7,
     "plain": {
       "__uuid__": "b99dabbf-f2bc-43ad-a098-0eb90fbb34a3@f9941",
@@ -4875,7 +4875,7 @@
     }
   },
   {
-    "__type__": "NDCupDef",
+    "__type__": "CupDef",
     "cup": 8,
     "plain": {
       "__uuid__": "cd25fc24-688e-45f2-8f04-235b8c42b535@f9941",
@@ -4896,7 +4896,7 @@
     }
   },
   {
-    "__type__": "NDCupDef",
+    "__type__": "CupDef",
     "cup": 9,
     "plain": {
       "__uuid__": "8727ef76-c132-4696-8022-102c658c572a@f9941",

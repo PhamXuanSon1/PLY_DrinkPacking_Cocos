@@ -72,7 +72,7 @@ function relOf(root, n) {
     return segs.join('/');
 }
 
-/** Số đo một prefab khối topping giống NDBlock (gốc khối, đỉnh / đáy khay, icon mẫu, màu gốc sprite). */
+/** Số đo một prefab khối topping giống Block (gốc khối, đỉnh / đáy khay, icon mẫu, màu gốc sprite). */
 function measureBlock(node, size) {
     const cc = ccMod();
     const body = node.getChildByName('Body') || node;
@@ -135,12 +135,12 @@ exports.methods.levelContext = async function (blockUuids) {
             out.errors.push(`prefab ${size}: ${e.message || e}`);
         }
     }
-    const lanes = findComp('NDLanes');
+    const lanes = findComp('Lanes');
     if (lanes) {
         const t = lanes.backTint;
         out.lanes = { spaceY: lanes.spaceY, viewDepth: lanes.viewDepth, backTint: t ? { r: t.r, g: t.g, b: t.b, a: t.a } : null };
     }
-    const game = findComp('NDGame');
+    const game = findComp('Game');
     if (game) out.game = game.node.uuid;
     return out;
 };

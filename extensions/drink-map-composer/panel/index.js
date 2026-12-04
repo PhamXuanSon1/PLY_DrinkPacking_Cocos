@@ -31,7 +31,7 @@ let hasBoard = false;
 let canBuild = true;
 let boardParent = '';
 let noAnchor = new Set();
-/** NDCustomers.prefabs đang có trong scene (uuid[]), null = không có component */
+/** Customers.prefabs đang có trong scene (uuid[]), null = không có component */
 let scenePool = null;
 /** file map trong thư mục Maps: [{ file, name }] */
 let maps = [];
@@ -281,7 +281,7 @@ function groupCardWrap(g, body) {
         el('table', { class: 'grid' }, body));
 }
 
-// ---------- khách random (NDCustomers.prefabs) ----------
+// ---------- khách random (Customers.prefabs) ----------
 
 const customerPrefabs = () => cat.prefabs.filter(p => p.kind === 'Customer').sort((a, b) => a.name.localeCompare(b.name));
 
@@ -322,13 +322,13 @@ function poolCard() {
     if (!cur.pool) mark = ['m-same', 'Map chưa có danh sách: Áp dụng giữ nguyên danh sách trong scene'];
     else if (!pool.length) mark = ['m-del', 'Chưa chọn khách nào'];
     else if (!hasBoard) mark = ['', ''];
-    else if (!scenePool) mark = ['m-del', 'Scene không có NDCustomers'];
-    else mark = poolDiffers() ? ['m-swap', '● khác scene: Áp dụng sẽ ghi vào NDCustomers'] : ['m-same', '✓ scene'];
+    else if (!scenePool) mark = ['m-del', 'Scene không có Customers'];
+    else mark = poolDiffers() ? ['m-swap', '● khác scene: Áp dụng sẽ ghi vào Customers'] : ['m-same', '✓ scene'];
     return el('div', { class: 'sub-card' },
         el('div', { class: 'sub-head' }, el('b', { text: 'Khách random' }), el('span', { class: 'scope map', text: 'MAP · ' + cur.name }),
             el('span', { class: 'spacer' }), el('span', { class: 'hint', text: `${pool.length}/${all.length} khách` })),
         el('div', { class: 'pool-body' },
-            el('span', { class: 'hint', text: 'Khách mới vào sẽ random trong các khách được chọn (NDCustomers.prefabs).' }),
+            el('span', { class: 'hint', text: 'Khách mới vào sẽ random trong các khách được chọn (Customers.prefabs).' }),
             chips, quick, el('span', { class: 'mark ' + mark[0], text: mark[1] })));
 }
 

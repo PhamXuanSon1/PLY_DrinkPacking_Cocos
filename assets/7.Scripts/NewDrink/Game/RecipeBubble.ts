@@ -1,6 +1,6 @@
 import { _decorator, CCFloat, Color, Component, Node, Sprite, SpriteFrame, tween, UITransform, Vec3 } from 'cc';
-import { backIn, backOut, kill } from './NDTw';
-import { fitCentered, makeSprite, newNode, U } from './NDKit';
+import { backIn, backOut, kill } from './Tw';
+import { fitCentered, makeSprite, newNode, U } from './Kit';
 const { ccclass, property } = _decorator;
 
 interface Slot { node: Node; badge: Sprite | null; icon: Sprite; }
@@ -10,8 +10,8 @@ interface Slot { node: Node; badge: Sprite | null; icon: Sprite; }
  * Đặt node này trong không gian Board (cùng cha / cùng tỉ lệ với băng chuyền). Số liệu theo port, đơn vị px (1 unit = 100 px).
  * Node con (Bg/gfx sliced, Slots/Slot_i: Badge + Icon) tự tạo khi chạy.
  */
-@ccclass('NDRecipeBubble')
-export class NDRecipeBubble extends Component {
+@ccclass('RecipeBubble')
+export class RecipeBubble extends Component {
     @property({ type: SpriteFrame, tooltip: 'Nền bong bóng (BadgetUnder, sliced)' }) bgFrame: SpriteFrame | null = null;
     @property({ type: SpriteFrame, tooltip: 'Đế tròn dưới mỗi icon (BadgetSlot)' }) badgeFrame: SpriteFrame | null = null;
     @property({ tooltip: 'Pixel ảnh nền trên 1 unit (port 215): nền vẽ với scale U / bgPpu' }) bgPpu = 215;

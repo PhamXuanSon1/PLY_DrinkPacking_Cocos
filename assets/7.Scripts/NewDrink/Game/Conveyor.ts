@@ -1,14 +1,14 @@
 import { _decorator, Color, Component, instantiate, Node, Sprite, SpriteFrame, tween, UITransform, Vec3 } from 'cc';
-import { DrinkDef } from './NDData';
-import { kill, punchScale, quadOut, sineInOut, tw } from './NDTw';
-import { lerpColor, opacityOf, setFrame, spriteAt, spriteCenterWorld, tintTree, U } from './NDKit';
+import { DrinkDef } from './Data';
+import { kill, punchScale, quadOut, sineInOut, tw } from './Tw';
+import { lerpColor, opacityOf, setFrame, spriteAt, spriteCenterWorld, tintTree, U } from './Kit';
 const { ccclass, property } = _decorator;
 
 interface Step { next: (DrinkDef | null)[]; onExit: ((world: Vec3) => void) | null; }
 
 /** CupConveyor (port): băng chuyền dọc bên trái, hiện 4 ly trơn sắp tới (ô 0 trên cùng, gần trạm). */
-@ccclass('NDConveyor')
-export class NDConveyor extends Component {
+@ccclass('Conveyor')
+export class Conveyor extends Component {
     @property({ type: [Node], tooltip: 'Slot_0..3 (bệ ly di chuyển), ô 0 trên cùng' }) tiles: Node[] = [];
     @property({ tooltip: 'đường dẫn sprite ly trong bệ' }) cupPath = 'Tile/Cup';
     @property(Node) belt: Node | null = null;

@@ -2,8 +2,8 @@
 
 /**
  * Level cho Drink Map Composer: đọc / lưu file level JSON (9.Levels/NewDrink/Levels) và BAKE level vào các node
- * có sẵn của scene đang mở (editor-time). Runtime không dựng màn: NDLanes / NDStation / NDCustomers nhận các node
- * đã bake, NDGame đọc `levelData`.
+ * có sẵn của scene đang mở (editor-time). Runtime không dựng màn: Lanes / Station / Customers nhận các node
+ * đã bake, Game đọc `levelData`.
  *
  * Bake = lập kế hoạch (danh sách thao tác) rồi chạy. Thao tác đã bằng giá trị
  * hiện tại trong scene thì bỏ, để scene chỉ đổi đúng chỗ cần.
@@ -167,7 +167,7 @@ function normalize(j) {
     return o;
 }
 
-/** Khối của lane như NDLanes.units: ô liền nhau cùng pack > 0 (tối đa 3) = 1 khối. */
+/** Khối của lane như Lanes.units: ô liền nhau cùng pack > 0 (tối đa 3) = 1 khối. */
 function units(tiles) {
     const out = [];
     for (let i = 0; i < tiles.length;) {
@@ -180,7 +180,7 @@ function units(tiles) {
     return out;
 }
 
-/** Như NDLanes.init: cột thừa (level 5 cột) dồn vào lane ngắn nhất. */
+/** Như Lanes.init: cột thừa (level 5 cột) dồn vào lane ngắn nhất. */
 function laneUnits(grid, lanes) {
     const out = [];
     for (let i = 0; i < lanes; i++) out.push(units(grid[i] || []));
@@ -368,7 +368,7 @@ async function plan(ctx, data, opts) {
                 if (x.key) ops.push({ op: 'create', key: x.key, parent: { uuid: lane.uuid }, asset: x.asset, name: `Block_${r}`, what: `${lane.name}/Block_${r} (${['', 'ToppingCell', 'ToppingPack2', 'ToppingPack3'][x.size]})` });
             });
             if (refs.length) ops.push({ op: 'order', parent: { uuid: lane.uuid }, items: refs.map(x => (x.key ? { key: x.key } : { uuid: x.uuid })), what: `${lane.name}: thứ tự khối` });
-            // vị trí như NDLanes.rowY (khối ngoài tầm nhìn vẫn bake nhưng tắt)
+            // vị trí như Lanes.rowY (khối ngoài tầm nhìn vẫn bake nhưng tắt)
             let prevBottom = 0;
             list.forEach((u, r) => {
                 const size = Math.min(3, u.length);
@@ -463,7 +463,7 @@ async function plan(ctx, data, opts) {
     if (!area) notes.push(`⚠ Không thấy ${cfg.customerArea} trong Board: bỏ qua khách.`);
     else {
         const n = lvl.customers.length;
-        // Đơn level để trống khách: chọn trong danh sách khách random của map (NDCustomers.prefabs trong scene).
+        // Đơn level để trống khách: chọn trong danh sách khách random của map (Customers.prefabs trong scene).
         // Xáo theo hash dữ liệu level để xem trước và bake thật ra cùng kết quả; không trùng khách giữa các chỗ.
         const pool = (ctx.pool || []).slice();
         let seed = 0;
@@ -523,7 +523,7 @@ async function plan(ctx, data, opts) {
                 for (const c of kids) ops.push({ op: 'remove', uuid: c.uuid, what: `${s.label || s.id}: bỏ ${c.name} (level có ${n} khách)` });
             }
         }
-        // khách level chỉ định mà không nằm trong danh sách random -> NDCustomers.levelPrefabs (runtime mới tạo được)
+        // khách level chỉ định mà không nằm trong danh sách random -> Customers.levelPrefabs (runtime mới tạo được)
         if (ctx.looks) {
             const extra = [];
             for (const lk of new Set((lvl.looks || []).filter(Boolean))) {
@@ -532,7 +532,7 @@ async function plan(ctx, data, opts) {
             }
             watch.add(area.uuid);
             set({ uuid: area.uuid, rel: '' }, 'levelPrefabs', 'cc.Prefab', extra.map(p => ({ type: 'cc.Prefab', value: { uuid: p.uuid } })),
-                { comp: 'NDCustomers', force: true, what: `Khách level ngoài danh sách random: ${extra.length ? extra.map(p => p.name).join(', ') : 'không có'}` });
+                { comp: 'Customers', force: true, what: `Khách level ngoài danh sách random: ${extra.length ? extra.map(p => p.name).join(', ') : 'không có'}` });
         }
         const sides = [['right', 0], ['left', 1]];
         for (const [side, ci] of sides) {
@@ -551,12 +551,12 @@ async function plan(ctx, data, opts) {
         }
     }
 
-    // ----- NDGame -----
-    if (!sceneInfo.game) notes.push('Scene không có component NDGame: không ghi levelData.');
+    // ----- Game -----
+    if (!sceneInfo.game) notes.push('Scene không có component Game: không ghi levelData.');
     else {
         watch.add(sceneInfo.game);
-        set({ uuid: sceneInfo.game, rel: '' }, 'levelData', 'String', JSON.stringify(normalizeForSave(lvl)), { comp: 'NDGame', what: 'NDGame.levelData' });
-        if (opts && opts.levelUuid) set({ uuid: sceneInfo.game, rel: '' }, 'level', 'cc.JsonAsset', { uuid: opts.levelUuid }, { comp: 'NDGame', what: 'NDGame.level = ' + (opts.levelName || opts.levelUuid) });
+        set({ uuid: sceneInfo.game, rel: '' }, 'levelData', 'String', JSON.stringify(normalizeForSave(lvl)), { comp: 'Game', what: 'Game.levelData' });
+        if (opts && opts.levelUuid) set({ uuid: sceneInfo.game, rel: '' }, 'level', 'cc.JsonAsset', { uuid: opts.levelUuid }, { comp: 'Game', what: 'Game.level = ' + (opts.levelName || opts.levelUuid) });
     }
     return { ops, notes, watch: [...watch] };
 }

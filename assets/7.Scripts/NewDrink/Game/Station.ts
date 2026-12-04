@@ -1,8 +1,8 @@
 import { _decorator, Color, Component, instantiate, Node, Prefab, Sprite, SpriteFrame, Tween, tween, Vec3 } from 'cc';
-import { NDCup } from './NDCup';
+import { Cup } from './Cup';
 import { RecipeCardView } from '../RecipeCardView';
-import { backIn, backOut, kill, punchScale, quadIn, quadOut, tw } from './NDTw';
-import { opacityOf, spriteAt, spriteCenterWorld } from './NDKit';
+import { backIn, backOut, kill, punchScale, quadIn, quadOut, tw } from './Tw';
+import { opacityOf, spriteAt, spriteCenterWorld } from './Kit';
 const { ccclass, property } = _decorator;
 
 const TAG_SLOT = 7401;
@@ -19,12 +19,12 @@ const C = {
  * DrinkStationView (port DrinkStation) trên prefab Station của project: Base (đĩa), CupAnchor (ly), Card (thẻ),
  * Recipe/Slot_0..3 (Icon + Check). Bố cục thẻ do RecipeCardView lo; script này lo logic + hiệu ứng.
  */
-@ccclass('NDStation')
-export class NDStation extends Component {
+@ccclass('Station')
+export class Station extends Component {
     @property cardShowDuration = 0.25;
     @property cardHideDuration = 0.15;
 
-    cupView: NDCup | null = null;
+    cupView: Cup | null = null;
     private view: RecipeCardView | null = null;
     private holder: Node | null = null;
     private card: Node | null = null;
@@ -63,7 +63,7 @@ export class NDStation extends Component {
             n.setScale(1, 1, 1);
             n.angle = 0;
             n.setPosition(0, 0, 0);
-            this.cupView = n.getComponent(NDCup) ?? n.addComponent(NDCup);
+            this.cupView = n.getComponent(Cup) ?? n.addComponent(Cup);
             this.cupView.resetToppings();
         }
         this.setRecipe(icons);
@@ -186,7 +186,7 @@ export class NDStation extends Component {
     get cupRoot(): Node | null { return this.cupView ? this.cupView.node : null; }
 
     /** Tách ly khỏi trạm (giữ transform world), trả về cho hiệu ứng pop. */
-    detachCup(): NDCup | null {
+    detachCup(): Cup | null {
         const v = this.cupView;
         this.cupView = null;
         if (v) { Tween.stopAllByTarget(v.node); v.node.setScale(1, 1, 1); v.node.angle = 0; }

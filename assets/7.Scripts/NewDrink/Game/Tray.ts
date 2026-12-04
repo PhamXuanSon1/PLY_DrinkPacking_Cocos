@@ -1,11 +1,11 @@
 import { _decorator, Component, Node, Sprite, SpriteFrame, tween, Vec3 } from 'cc';
-import { kill, punchScale, quadOut } from './NDTw';
-import { makeSprite, setFrame, spriteCenterWorld, U } from './NDKit';
+import { kill, punchScale, quadOut } from './Tw';
+import { makeSprite, setFrame, spriteCenterWorld, U } from './Kit';
 const { ccclass, property } = _decorator;
 
 /** ToppingTray (port): khay chờ 6 ô, topping dư bay vào ô trống trái nhất, tự đổ vào ly cần nó (DrinkBoard.drainTray). */
-@ccclass('NDTray')
-export class NDTray extends Component {
+@ccclass('Tray')
+export class Tray extends Component {
     @property({ type: [Node], tooltip: 'Slot_0..5 (gốc icon, pivot đáy)' }) slots: Node[] = [];
     @property({ tooltip: 'cạnh lớn icon (px Board)' }) iconSize = 0.53323203 * U;
     @property landPunch = 0.25;

@@ -1,6 +1,6 @@
 import { _decorator, Component, Node, Sprite, Tween, tween, Vec3 } from 'cc';
-import { backOut, kill, lerp, punchScale, quadOut, sineIn, sineInOut, sineOut, tw } from './NDTw';
-import { spriteAt } from './NDKit';
+import { backOut, kill, lerp, punchScale, quadOut, sineIn, sineInOut, sineOut, tw } from './Tw';
+import { spriteAt } from './Kit';
 const { ccclass, property } = _decorator;
 
 const TAG_ANTICIPATE = 7101, TAG_SQUASH = 7100;
@@ -8,10 +8,10 @@ const TAG_ANTICIPATE = 7101, TAG_SQUASH = 7100;
 /**
  * DemoCupView (port CupView) cho prefab ly Cup_drink_7X của project này. Tự nối theo tên node:
  * Base (ly trơn), Done (ly thành phẩm), Mouth (miệng ly), Toppings/T_<id> (lớp topping), Toppings/Deco.
- * Gắn lúc chạy (NDStation.show) nên không cần sửa prefab.
+ * Gắn lúc chạy (Station.show) nên không cần sửa prefab.
  */
-@ccclass('NDCup')
-export class NDCup extends Component {
+@ccclass('Cup')
+export class Cup extends Component {
     @property squash = 0.08;
     @property squashDuration = 0.25;
     @property layerPopDuration = 0.3;

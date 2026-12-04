@@ -1,7 +1,7 @@
 import { _decorator, Color, Component, instantiate, Label, Node, Prefab, Sprite, SpriteFrame, Tween, tween, UIOpacity, UITransform, Vec3 } from 'cc';
-import { Tile } from './NDData';
-import { backOut, kill, punchPosition, quadIn, quadOut, sineInOut, sineOut, tw } from './NDTw';
-import { child, lerpColor, opacityOf, setFrame, spriteAt, spriteCenterWorld, tintSprite, U } from './NDKit';
+import { Tile } from './Data';
+import { backOut, kill, punchPosition, quadIn, quadOut, sineInOut, sineOut, tw } from './Tw';
+import { child, lerpColor, opacityOf, setFrame, spriteAt, spriteCenterWorld, tintSprite, U } from './Kit';
 const { ccclass, property } = _decorator;
 
 const TAG_MOVE = 7301, TAG_TINT = 7302, TAG_PRESS = 7311;
@@ -22,7 +22,7 @@ const CELL = {
  * View một khối (instance prefab ToppingCell / ToppingPack2 / ToppingPack3 của ItemSetup), nối theo tên node.
  * Ô đơn: Glow, Visual, Inner, Topping, Front, Count/Text. Pack: Body/{Glow, Tray, Slot_i/Topping, Front}.
  */
-export class NDBlock {
+export class Block {
     node: Node;
     glow: Node | null;
     icons: Sprite[] = [];
@@ -185,8 +185,8 @@ export class NDBlock {
  * Toạ độ local của lane = px lane (lane scale 0.7184). Khối nối nhau: gốc khối sau = đáy khối trước − spaceY − đỉnh khối sau.
  * Tối đa hiện các khối có đỉnh trên −viewDepth.
  */
-@ccclass('NDLanes')
-export class NDLanes extends Component {
+@ccclass('Lanes')
+export class Lanes extends Component {
     @property({ type: [Node], tooltip: 'Lane_0..3 (gốc khối)' }) laneRoots: Node[] = [];
     @property({ type: [Node], tooltip: 'belt_0..3 (hoạ tiết băng chuyền cuộn theo)' }) belts: Node[] = [];
     @property(Prefab) cellPrefab: Prefab | null = null;
@@ -205,8 +205,8 @@ export class NDLanes extends Component {
     @property({ tooltip: 'scale lane so với ToppingLanes' }) laneScale = 0.7184;
 
     private lanes: Unit[][] = [];
-    private shown: NDBlock[][] = [];
-    private pools = new Map<number, NDBlock[]>();
+    private shown: Block[][] = [];
+    private pools = new Map<number, Block[]>();
     private concealed = false;
     private iconOf: (id: string) => SpriteFrame | null = () => null;
     private beltOffset: number[] = [];
@@ -224,13 +224,13 @@ export class NDLanes extends Component {
         const bt = this.backTint;
         const near = (c: Color) => Math.abs(c.r - bt.r) < 3 && Math.abs(c.g - bt.g) < 3 && Math.abs(c.b - bt.b) < 3;
         this.baked = this.laneRoots.map(r => r.children.filter(c => c.active || c.name.startsWith('Block')).map(c => {
-            // khối sau được bake với màu tối (backTint): đưa về màu gốc trước khi NDBlock ghi nhớ màu nền
+            // khối sau được bake với màu tối (backTint): đưa về màu gốc trước khi Block ghi nhớ màu nền
             for (const sp of c.getComponentsInChildren(Sprite)) if (near(sp.color)) sp.color = Color.WHITE;
-            return new NDBlock(c, NDLanes.sizeOf(c));
+            return new Block(c, Lanes.sizeOf(c));
         }));
     }
 
-    private baked: NDBlock[][] = [];
+    private baked: Block[][] = [];
 
     /** Kích thước khối theo cấu trúc prefab: Body/Slot_i (pack) hoặc ô đơn. */
     static sizeOf(n: Node): number {
@@ -257,9 +257,9 @@ export class NDLanes extends Component {
         this.iconOf = iconOf;
         for (const lane of this.shown) for (const c of lane) this.despawn(c);
         this.shown = this.laneRoots.map(() => []);
-        this.lanes = this.laneRoots.map((_, i) => NDLanes.units(grid[i] ?? []));
+        this.lanes = this.laneRoots.map((_, i) => Lanes.units(grid[i] ?? []));
         // Level có nhiều cột hơn số lane: dồn khối thừa vào lane ngắn nhất.
-        for (let c = this.columns; c < grid.length; c++) for (const u of NDLanes.units(grid[c])) this.lanes[this.shortest()].push(u);
+        for (let c = this.columns; c < grid.length; c++) for (const u of Lanes.units(grid[c])) this.lanes[this.shortest()].push(u);
         this.concealed = false;
         for (let l = 0; l < this.columns; l++) this.sync(l, false);
         // khối bake dư (level đổi mà chưa bake lại) cất vào pool
@@ -296,7 +296,7 @@ export class NDLanes extends Component {
     }
 
     front(lane: number): Unit | null { return this.lanes[lane]?.[0] ?? null; }
-    frontCell(lane: number): NDBlock | null { return this.shown[lane]?.[0] ?? null; }
+    frontCell(lane: number): Block | null { return this.shown[lane]?.[0] ?? null; }
     hasTiles() { return this.lanes.some(l => l.length > 0); }
 
     slotOf(id: string): number {
@@ -342,7 +342,7 @@ export class NDLanes extends Component {
     }
 
     /** Vị trí gốc từng khối của lane theo kích thước khối. */
-    private rowY(data: Unit[], views: NDBlock[]): number[] {
+    private rowY(data: Unit[], views: Block[]): number[] {
         const ys: number[] = [];
         let prevBottom = 0;
         for (let r = 0; r < data.length; r++) {
@@ -357,7 +357,7 @@ export class NDLanes extends Component {
     }
 
     private ext = new Map<number, { top: number; bottom: number }>();
-    private extents(size: number, view?: NDBlock) {
+    private extents(size: number, view?: Block) {
         if (view && view.size === size) return { top: view.top, bottom: view.bottom };
         let e = this.ext.get(size);
         if (!e) {
@@ -428,13 +428,13 @@ export class NDLanes extends Component {
         if (scroll && delta > 0) this.scrollBelt(lane, delta * this.laneScale, this.scrollDuration);
     }
 
-    private place(c: NDBlock, y: number) {
+    private place(c: Block, y: number) {
         Tween.stopAllByTag(TAG_MOVE, c.node);
         c.moving = false;
         c.node.setPosition(0, y, 0);
     }
 
-    private moveTo(c: NDBlock, y: number, dur: number) {
+    private moveTo(c: Block, y: number, dur: number) {
         Tween.stopAllByTag(TAG_MOVE, c.node);
         c.moving = true;
         tween(c.node).to(dur, { position: new Vec3(0, y, 0) }, { easing: sineInOut }).call(() => { c.moving = false; }).tag(TAG_MOVE).start();
@@ -455,15 +455,15 @@ export class NDLanes extends Component {
         }, sineInOut).start();
     }
 
-    private make(size: number): NDBlock {
+    private make(size: number): Block {
         const pool = this.pools.get(size);
         if (pool && pool.length) return pool.pop()!;
         const prefab = this.prefabFor(size);
         const node = prefab ? instantiate(prefab) : new Node('Block');
-        return new NDBlock(node, size);
+        return new Block(node, size);
     }
 
-    private release(b: NDBlock) {
+    private release(b: Block) {
         kill(b.node);
         b.node.removeFromParent();
         b.node.active = false;
@@ -472,7 +472,7 @@ export class NDLanes extends Component {
         pool.push(b);
     }
 
-    private spawn(lane: number, size: number): NDBlock {
+    private spawn(lane: number, size: number): Block {
         const pre = this.baked[lane];
         const at = pre ? pre.findIndex(x => x.size === size) : -1;
         const b = at >= 0 ? pre.splice(at, 1)[0] : this.make(size);
@@ -481,5 +481,5 @@ export class NDLanes extends Component {
         return b;
     }
 
-    private despawn(c: NDBlock) { this.release(c); }
+    private despawn(c: Block) { this.release(c); }
 }

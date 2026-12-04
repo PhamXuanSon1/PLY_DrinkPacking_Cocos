@@ -1,38 +1,38 @@
 import { _decorator, Color, Component, SpriteFrame, Vec3 } from 'cc';
-import { DrinkDef, DrinkLevel, StationState, Tile } from './NDData';
-import { NDConfig } from './NDConfig';
-import { NDLanes, Unit } from './NDLanes';
-import { NDTray } from './NDTray';
-import { NDConveyor } from './NDConveyor';
-import { NDMixStations } from './NDMixStations';
-import { NDStation } from './NDStation';
-import { NDFx } from './NDFx';
-import { NDServe } from './NDServe';
-import { NDCustomers } from './NDCustomers';
-import { NDRecipeBubble } from './NDRecipeBubble';
-import { px2world, sfx, FxType } from './NDKit';
+import { DrinkDef, DrinkLevel, StationState, Tile } from './Data';
+import { Config } from './Config';
+import { Lanes, Unit } from './Lanes';
+import { Tray } from './Tray';
+import { Conveyor } from './Conveyor';
+import { MixStations } from './MixStations';
+import { Station } from './Station';
+import { Fx } from './Fx';
+import { Serve } from './Serve';
+import { Customers } from './Customers';
+import { RecipeBubble } from './RecipeBubble';
+import { px2world, sfx, FxType } from './Kit';
 const { ccclass, property } = _decorator;
 
 interface Target { s: number; j: number; }
 
-export const ND_BOARD_ACTION_EVENT = 'nd-board-action';
+export const BOARD_ACTION_EVENT = 'nd-board-action';
 
 /**
  * DemoBoard (port DrinkBoard, chế độ lane): chạm khối đầu lane -> topping bay vào mọi ly cần nó, dư vào khay;
  * ly đủ -> giao khách / đỗ quầy, trạm nhận ly kế tiếp từ băng chuyền.
  * Pack (2–3 ô cùng khay): chỉ lấy được khi toàn bộ topping có chỗ (PackReady gốc), lấy cả khay một lần (TapPack).
  */
-@ccclass('NDBoard')
-export class NDBoard extends Component {
-    @property(NDConfig) config: NDConfig | null = null;
-    @property(NDLanes) lanes: NDLanes | null = null;
-    @property(NDTray) tray: NDTray | null = null;
-    @property(NDConveyor) conveyor: NDConveyor | null = null;
-    @property(NDMixStations) mix: NDMixStations | null = null;
-    @property(NDFx) fx: NDFx | null = null;
-    @property(NDServe) serve: NDServe | null = null;
-    @property(NDCustomers) customers: NDCustomers | null = null;
-    @property({ type: NDRecipeBubble, tooltip: 'Bong bóng công thức khi chạm ly trên băng chuyền' }) recipeBubble: NDRecipeBubble | null = null;
+@ccclass('Board')
+export class Board extends Component {
+    @property(Config) config: Config | null = null;
+    @property(Lanes) lanes: Lanes | null = null;
+    @property(Tray) tray: Tray | null = null;
+    @property(Conveyor) conveyor: Conveyor | null = null;
+    @property(MixStations) mix: MixStations | null = null;
+    @property(Fx) fx: Fx | null = null;
+    @property(Serve) serve: Serve | null = null;
+    @property(Customers) customers: Customers | null = null;
+    @property({ type: RecipeBubble, tooltip: 'Bong bóng công thức khi chạm ly trên băng chuyền' }) recipeBubble: RecipeBubble | null = null;
     @property recipePopStagger = 0.06;
     @property recipePopDuration = 0.28;
     @property cardOutStagger = 0.04;
@@ -48,7 +48,7 @@ export class NDBoard extends Component {
     private trayFlights = 0;
     private draining = false;
 
-    get stations(): NDStation[] { return this.mix ? this.mix.stations : []; }
+    get stations(): Station[] { return this.mix ? this.mix.stations : []; }
     get ready() { return this.states.length > 0; }
 
     private icon(id: string): SpriteFrame | null { return this.config!.icon(id); }
@@ -149,7 +149,7 @@ export class NDBoard extends Component {
         cv.bounce(cup);
         sfx(FxType.Click);
         this.recipeBubble?.show(target, drink.toppings.map(id => this.icon(id)));
-        this.node.emit(ND_BOARD_ACTION_EVENT);
+        this.node.emit(BOARD_ACTION_EVENT);
     }
 
     /** PackReady: tổng phần không có ly nhận ≤ chỗ trống khay. */
@@ -204,7 +204,7 @@ export class NDBoard extends Component {
         sfx(FxType.TapTopping);
         this.refreshBoard();
         this.onTapped(lane);
-        this.node.emit(ND_BOARD_ACTION_EVENT);
+        this.node.emit(BOARD_ACTION_EVENT);
     }
 
     private tapLane(lane: number) {
@@ -232,7 +232,7 @@ export class NDBoard extends Component {
         sfx(FxType.TapTopping);
         this.refreshBoard();
         this.onTapped(lane);
-        this.node.emit(ND_BOARD_ACTION_EVENT);
+        this.node.emit(BOARD_ACTION_EVENT);
     }
 
     private fill(station: number, id: string, order: number, j: number, from: Vec3, scale: number) {

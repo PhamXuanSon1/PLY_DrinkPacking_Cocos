@@ -1,11 +1,11 @@
 import { _decorator, Component, Node, Sprite, Tween, UITransform, Vec3 } from 'cc';
-import { DrinkDef } from './NDData';
-import { newNode, px2world, U } from './NDKit';
+import { DrinkDef } from './Data';
+import { newNode, px2world, U } from './Kit';
 const { ccclass, property } = _decorator;
 
 /** ServeQueue (port): quầy gỗ 4 ô, ly xong chưa có khách nhận thì đỗ ở ô trống trái nhất. */
-@ccclass('NDServeQueue')
-export class NDServeQueue extends Component {
+@ccclass('ServeQueue')
+export class ServeQueue extends Component {
     @property({ type: [Sprite], tooltip: 'sprite ServeSlot của từng ô (Slot_0..3)' }) slots: Sprite[] = [];
     @property({ type: Node, tooltip: 'node chứa ly đang đỗ (vẽ trên ô); trống = tự tạo "Park"' }) parkRoot: Node | null = null;
     @property({ tooltip: 'chiều cao ly đỗ (px Board)' }) drinkHeightPx = 0.7 * U;

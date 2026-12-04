@@ -1,10 +1,10 @@
 import { _decorator, Camera, Color, Component, Material, MotionStreak, Node, SpriteFrame, Texture2D, tween, UITransform, Vec3, view } from 'cc';
-import { backOut, clamp01, cubicOut, jump, kill, lerp, punchScale, quadIn, quadOut, sineOut, tw } from './NDTw';
-import { makeSprite, newNode, setAlpha, sfx, FxType, spriteCenterWorld, U } from './NDKit';
-import { heartsFx, HitStop, puffFx, splashFx, starBurst, twinkleFx } from './NDFxPresets';
-import { FxBounds, NDDoneWords } from './NDDoneWords';
-import { NDComboEdge } from './NDComboEdge';
-import { NDCup } from './NDCup';
+import { backOut, clamp01, cubicOut, jump, kill, lerp, punchScale, quadIn, quadOut, sineOut, tw } from './Tw';
+import { makeSprite, newNode, setAlpha, sfx, FxType, spriteCenterWorld, U } from './Kit';
+import { heartsFx, HitStop, puffFx, splashFx, starBurst, twinkleFx } from './FxPresets';
+import { FxBounds, DoneWords } from './DoneWords';
+import { ComboEdge } from './ComboEdge';
+import { Cup } from './Cup';
 const { ccclass, property } = _decorator;
 
 interface TwinkleTrail { node: Node; last: Vec3; acc: number; }
@@ -15,10 +15,10 @@ interface TwinkleTrail { node: Node; last: Vec3; acc: number; }
  * ly giao khách có vệt hồng lấp lánh, tim khi khách nhận đủ món.
  * Node này nằm dưới Board (cùng hệ px), vẽ trên bàn chơi. Hằng số khoảng cách = unit gốc × U.
  */
-@ccclass('NDFx')
-export class NDFx extends Component {
-    @property(NDDoneWords) words: NDDoneWords | null = null;
-    @property(NDComboEdge) combo: NDComboEdge | null = null;
+@ccclass('Fx')
+export class Fx extends Component {
+    @property(DoneWords) words: DoneWords | null = null;
+    @property(ComboEdge) combo: ComboEdge | null = null;
     @property({ type: Camera, tooltip: 'camera vẽ bàn chơi (tính mép màn cho chữ khen / viền combo)' }) camera: Camera | null = null;
     @property({ type: Material, tooltip: 'SpriteSolid.mtl (flash trắng theo alpha ly)' }) solidMaterial: Material | null = null;
     @property(SpriteFrame) ribbon: SpriteFrame | null = null;
@@ -253,7 +253,7 @@ export class NDFx extends Component {
         if (this.sparkle) twinkleFx(this.node, this.local(atWorld), this.sparkle);
     }
 
-    // ---------------------------------------------------------------- hạt (NDFxPresets)
+    // ---------------------------------------------------------------- hạt (FxPresets)
     /** P_ToppingSplash ở miệng ly. */
     splash(atWorld: Vec3, tint: Color) { splashFx(this.node, this.local(atWorld), tint, this.droplet, this.dot); }
 
@@ -292,14 +292,14 @@ export class NDFx extends Component {
     }
 
     // ---------------------------------------------------------------- ly hoàn thành
-    /** PlayCupDone: chữ khen + combo (NDDoneWords), viền combo sau 0.3 s. */
+    /** PlayCupDone: chữ khen + combo (DoneWords), viền combo sau 0.3 s. */
     playCupDone(centerWorld: Vec3, color: Color) {
         const c = this.words ? this.words.play(centerWorld) : 0;
         if (c > 0 && this.combo) this.scheduleOnce(() => this.combo!.play(c, color), this.comboFxDelay);
     }
 
     /** PlayCompletePop: ly đủ topping bật lên, đổi sang ly thành phẩm, flash/glow/ring/burst, rồi trả node Fly để giao. */
-    playCompletePop(cup: NDCup, onCardOut: () => void, onDone: (fly: Node) => void) {
+    playCompletePop(cup: Cup, onCardOut: () => void, onDone: (fly: Node) => void) {
         const cn = cup.node;
         const pop = newNode(this.node, 'Pop');
         pop.setWorldPosition(cn.getWorldPosition());
@@ -325,7 +325,7 @@ export class NDFx extends Component {
             .start();
     }
 
-    private reveal(cup: NDCup, pop: Node, onCardOut: () => void) {
+    private reveal(cup: Cup, pop: Node, onCardOut: () => void) {
         cup.showDone();
         const now = this.time;
         // NextChain: cộng dồn khi ly xong cách ly trước ≤ chainWindow, ngược lại về 0.

@@ -1,17 +1,17 @@
 import { _decorator, Component, Node, tween, Vec3 } from 'cc';
-import { NDStation } from './NDStation';
-import { cubicOut, kill } from './NDTw';
-import { px2world } from './NDKit';
+import { Station } from './Station';
+import { cubicOut, kill } from './Tw';
+import { px2world } from './Kit';
 const { ccclass, property } = _decorator;
 
 /**
- * MixStations: một prefab chứa cả 4 trạm pha (Station_0..3, mỗi trạm có NDStation + RecipeCardView).
+ * MixStations: một prefab chứa cả 4 trạm pha (Station_0..3, mỗi trạm có Station + RecipeCardView).
  * Gom logic chung của dãy trạm: danh sách trạm theo thứ tự trái→phải, trượt trạm vào từ mép trái (LoadMore gốc),
  * và tuỳ chọn bám theo mép dưới quầy (Counter) để dãy đĩa luôn nằm ngay dưới quầy dù tỉ lệ màn hình đổi.
  */
-@ccclass('NDMixStations')
-export class NDMixStations extends Component {
-    @property({ type: [NDStation], tooltip: 'trạm theo thứ tự trái → phải; trống = tự lấy các con có NDStation' }) stations: NDStation[] = [];
+@ccclass('MixStations')
+export class MixStations extends Component {
+    @property({ type: [Station], tooltip: 'trạm theo thứ tự trái → phải; trống = tự lấy các con có Station' }) stations: Station[] = [];
     @property({ type: Node, tooltip: 'bám theo node này (vd Counter): giữ nguyên khoảng cách Y lúc dựng trong editor' }) followY: Node | null = null;
     @property slideMargin = 100;
     @property slideDuration = 0.6;
@@ -21,7 +21,7 @@ export class NDMixStations extends Component {
     private hasFollow = false;
 
     onLoad() {
-        if (this.stations.length === 0) this.stations = this.node.children.map(c => c.getComponent(NDStation)).filter(s => !!s) as NDStation[];
+        if (this.stations.length === 0) this.stations = this.node.children.map(c => c.getComponent(Station)).filter(s => !!s) as Station[];
         this.stations.sort((a, b) => a.node.position.x - b.node.position.x);
         if (this.followY && this.followY.parent === this.node.parent) {
             this.offsetY = this.node.position.y - this.followY.position.y;

@@ -1,15 +1,15 @@
 import { _decorator, Camera, Component, EventTouch, Input, input, JsonAsset, Node, Vec3, view } from 'cc';
-import { buildLevel, DrinkBookJson, DrinkLevel, LevelJson } from './NDData';
-import { NDConfig } from './NDConfig';
-import { NDBoard } from './NDBoard';
-import { NDConveyor } from './NDConveyor';
-import { NDLanes } from './NDLanes';
-import { NDMixStations } from './NDMixStations';
-import { NDServe } from './NDServe';
-import { NDServeQueue } from './NDServeQueue';
-import { NDTray } from './NDTray';
-import { NDCustomers } from './NDCustomers';
-import { Space } from './NDKit';
+import { buildLevel, DrinkBookJson, DrinkLevel, LevelJson } from './Data';
+import { Config } from './Config';
+import { Board } from './Board';
+import { Conveyor } from './Conveyor';
+import { Lanes } from './Lanes';
+import { MixStations } from './MixStations';
+import { Serve } from './Serve';
+import { ServeQueue } from './ServeQueue';
+import { Tray } from './Tray';
+import { Customers } from './Customers';
+import { Space } from './Kit';
 import { INGREDIENT_TAP_EVENT, LEVEL_LOSE_EVENT, LEVEL_START_EVENT, LEVEL_WIN_EVENT } from '../../Gameplay/GameEvents';
 import { ui } from '../../Manager/UI';
 import { gc } from '../../Tool/GameController';
@@ -21,15 +21,15 @@ const { ccclass, property } = _decorator;
  * Dữ liệu level: `levelData` (JSON do composer bake, ưu tiên) hoặc `level` (JsonAsset trong 9.Levels/NewDrink/Levels).
  * Thắng: phát LEVEL_WIN_EVENT trên node này (WinPopup nghe) + ui.onWin nếu có.
  */
-@ccclass('NDGame')
-export class NDGame extends Component {
+@ccclass('Game')
+export class Game extends Component {
     @property({ type: JsonAsset, tooltip: 'level_xxx.json (dùng khi levelData trống)' }) level: JsonAsset | null = null;
     @property({ multiline: true, tooltip: 'JSON level do Map Composer bake (ưu tiên hơn `level`)' }) levelData = '';
-    @property({ type: JsonAsset, tooltip: 'drinks.json (trống = lấy từ NDConfig)' }) drinks: JsonAsset | null = null;
-    @property(NDConfig) config: NDConfig | null = null;
-    @property(NDBoard) board: NDBoard | null = null;
-    @property(NDServe) serve: NDServe | null = null;
-    @property(NDCustomers) customers: NDCustomers | null = null;
+    @property({ type: JsonAsset, tooltip: 'drinks.json (trống = lấy từ Config)' }) drinks: JsonAsset | null = null;
+    @property(Config) config: Config | null = null;
+    @property(Board) board: Board | null = null;
+    @property(Serve) serve: Serve | null = null;
+    @property(Customers) customers: Customers | null = null;
     @property({ type: Node, tooltip: 'Board (hệ px bàn chơi)' }) boardSpace: Node | null = null;
     @property({ type: Camera, tooltip: 'camera vẽ bàn chơi (đổi toạ độ chạm sang world)' }) camera: Camera | null = null;
     @property({ tooltip: 'tắt thua khi kẹt (như tutorial gốc)' }) disableLose = false;
@@ -49,7 +49,7 @@ export class NDGame extends Component {
         if (!book) return null;
         let json: LevelJson | null = null;
         if (this.levelData && this.levelData.trim()) {
-            try { json = JSON.parse(this.levelData); } catch (e) { console.warn('[NDGame] levelData lỗi JSON', e); }
+            try { json = JSON.parse(this.levelData); } catch (e) { console.warn('[Game] levelData lỗi JSON', e); }
         }
         if (!json && this.level) json = this.level.json as LevelJson;
         if (!json) return null;
@@ -60,8 +60,8 @@ export class NDGame extends Component {
         const { board, serve } = this;
         Space.board = this.boardSpace ?? board?.node ?? null;
         const lvl = this.makeLevel();
-        if (!lvl) { console.warn('[NDGame] chưa có dữ liệu level'); return; }
-        if (!board || !serve) { console.error('[NDGame] Thiếu NDBoard hoặc NDServe trên Game'); return; }
+        if (!lvl) { console.warn('[Game] chưa có dữ liệu level'); return; }
+        if (!board || !serve) { console.error('[Game] Thiếu Board hoặc Serve trên Game'); return; }
         const cust = this.resolveBoardLinks(board, serve);
         if (!cust) return;
         board.checkMoves = () => this.checkMoves();
@@ -82,29 +82,29 @@ export class NDGame extends Component {
         this.node.emit(LEVEL_START_EVENT);
     }
 
-    private resolveBoardLinks(board: NDBoard, serve: NDServe): NDCustomers | null {
+    private resolveBoardLinks(board: Board, serve: Serve): Customers | null {
         // Cocos có thể làm rơi liên kết từ Game tới prefab con khi lưu scene.
         const root = this.boardSpace ?? board.node.parent ?? board.node;
-        const customers = this.customers ?? board.customers ?? serve.customers ?? root.getComponentInChildren(NDCustomers);
+        const customers = this.customers ?? board.customers ?? serve.customers ?? root.getComponentInChildren(Customers);
         this.customers ??= customers;
         board.customers ??= customers;
         serve.customers ??= customers;
-        board.lanes ??= root.getComponentInChildren(NDLanes);
-        board.tray ??= root.getComponentInChildren(NDTray);
-        board.conveyor ??= root.getComponentInChildren(NDConveyor);
-        board.mix ??= root.getComponentInChildren(NDMixStations);
-        serve.queue ??= root.getComponentInChildren(NDServeQueue);
+        board.lanes ??= root.getComponentInChildren(Lanes);
+        board.tray ??= root.getComponentInChildren(Tray);
+        board.conveyor ??= root.getComponentInChildren(Conveyor);
+        board.mix ??= root.getComponentInChildren(MixStations);
+        serve.queue ??= root.getComponentInChildren(ServeQueue);
 
         const missing = Object.entries({
-            NDCustomers: customers,
-            NDLanes: board.lanes,
-            NDTray: board.tray,
-            NDConveyor: board.conveyor,
-            NDMixStations: board.mix,
-            NDServeQueue: serve.queue,
+            Customers: customers,
+            Lanes: board.lanes,
+            Tray: board.tray,
+            Conveyor: board.conveyor,
+            MixStations: board.mix,
+            ServeQueue: serve.queue,
         }).filter(([, component]) => !component).map(([name]) => name);
         if (missing.length) {
-            console.error('[NDGame] Thiếu component trong ' + root.name + ': ' + missing.join(', '));
+            console.error('[Game] Thiếu component trong ' + root.name + ': ' + missing.join(', '));
             return null;
         }
         return customers;

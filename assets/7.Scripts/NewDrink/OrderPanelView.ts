@@ -1,6 +1,6 @@
 import { _decorator, CCFloat, CCInteger, Color, Component, Node, Sprite, SpriteFrame, Tween, tween, UITransform, Vec3 } from 'cc';
-import { backIn, backOut, kill, punchScale, quadOut, tw } from './Game/NDTw';
-import { lerpColor, spriteCenterWorld } from './Game/NDKit';
+import { backIn, backOut, kill, punchScale, quadOut, tw } from './Game/Tw';
+import { lerpColor, spriteCenterWorld } from './Game/Kit';
 const { ccclass, property, executeInEditMode } = _decorator;
 
 /**
@@ -72,7 +72,7 @@ export class OrderPanelView extends Component {
         this.layout();
     }
 
-    /** Cỡ bong bóng tối thiểu theo số món (NDCustomers đặt = số món lớn nhất của 2 khách để 2 panel bằng nhau). 0 = theo đơn của mình. */
+    /** Cỡ bong bóng tối thiểu theo số món (Customers đặt = số món lớn nhất của 2 khách để 2 panel bằng nhau). 0 = theo đơn của mình. */
     private sizeCount = 0;
     /** Số món đang xếp (khi mở dần tăng 1 → count). */
     private shown = 1;

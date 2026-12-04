@@ -5,7 +5,7 @@
  *  - Bản nháp: bắt đầu trống hoặc kéo một level_xxx.json vào ô "Nạp từ level JSON" để lấy khách + món + lane;
  *    sửa ở bảng Khách & món và bảng Nguyên liệu, lưu thành file level mới; sau khi lưu, mỗi thay đổi tự ghi
  *    vào file đó (chưa lưu thì bản nháp giữ trong panel). File gốc không bị sửa.
- *  - Áp dụng: bake level vào các node có sẵn của scene (lane, trạm, băng chuyền, khách, đơn, NDGame.levelData).
+ *  - Áp dụng: bake level vào các node có sẵn của scene (lane, trạm, băng chuyền, khách, đơn, Game.levelData).
  *    Bake chạy từ nút "Áp dụng vào scene" của panel (map -> level -> lưu scene).
  */
 
@@ -104,7 +104,7 @@ module.exports = function createLevelTab(api) {
         return box;
     }
 
-    /** pour hợp lệ = hoán vị hoặc tập con công thức (không rỗng, không lặp) — khớp NDData.isRecipePour. */
+    /** pour hợp lệ = hoán vị hoặc tập con công thức (không rỗng, không lặp) — khớp Data.isRecipePour. */
     function validPour(pour, base) {
         return !!pour && pour.length > 0 && pour.length <= base.length && new Set(pour).size === pour.length && pour.every(v => base.includes(v));
     }

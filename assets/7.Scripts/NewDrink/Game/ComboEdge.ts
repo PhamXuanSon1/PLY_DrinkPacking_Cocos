@@ -1,16 +1,16 @@
 import { _decorator, Color, Component, Rect, SpriteFrame, Vec3 } from 'cc';
-import { lerpColor, makeSprite, setAlpha, sfx, FxType, U } from './NDKit';
-import { burst } from './NDParticles';
-import { lerp, tw } from './NDTw';
-import { FxBounds } from './NDDoneWords';
+import { lerpColor, makeSprite, setAlpha, sfx, FxType, U } from './Kit';
+import { burst } from './Particles';
+import { lerp, tw } from './Tw';
+import { FxBounds } from './DoneWords';
 const { ccclass, property } = _decorator;
 
 /**
  * Port ComboEdgeFx (DemoComboFX): viền sáng 2 mép màn màu topping cuối + chấm sáng; tier 2 thêm cánh hoa,
- * tier ≥ 3 thêm sao + chấm xanh. Node nằm dưới Board (px); mép màn lấy từ `bounds` (NDFx gán).
+ * tier ≥ 3 thêm sao + chấm xanh. Node nằm dưới Board (px); mép màn lấy từ `bounds` (Fx gán).
  */
-@ccclass('NDComboEdge')
-export class NDComboEdge extends Component {
+@ccclass('ComboEdge')
+export class ComboEdge extends Component {
     @property(SpriteFrame) edgeGlow: SpriteFrame | null = null;
     @property(SpriteFrame) dot: SpriteFrame | null = null;
     @property(SpriteFrame) petalSheet: SpriteFrame | null = null;

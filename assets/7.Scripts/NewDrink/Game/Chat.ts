@@ -1,8 +1,8 @@
 import { _decorator, Color, Component, Font, Label, Node, Sprite, SpriteFrame, Tween, tween, UITransform, Vec3 } from 'cc';
-import { Active, NDCustomers, SpotLeft, SpotRight } from './NDCustomers';
-import { Mood } from './NDCustomerView';
-import { backIn, backOut, quadOut, randRange, sineInOut } from './NDTw';
-import { playAngryVoice } from './NDKit';
+import { Active, Customers, SpotLeft, SpotRight } from './Customers';
+import { Mood } from './CustomerView';
+import { backIn, backOut, quadOut, randRange, sineInOut } from './Tw';
+import { playAngryVoice } from './Kit';
 const { ccclass, property } = _decorator;
 
 /** Câu thoại gốc (InGame.csv IG.Talk_Thirsty0-13 / IG.Talk_Angry0-13). */
@@ -30,9 +30,9 @@ interface SpotClock { spot: number; who: Active | null; progress: number; elapse
  * Khi nói: bong bóng order thu lại, bong bóng chat (đặt sẵn trong scene ở pointChat_Right / pointChat_Left) bật lên,
  * lắc theo nhịp cùng khách nhún, giữ 1.2 s rồi ẩn, bong bóng order hiện lại.
  */
-@ccclass('NDChat')
-export class NDChat extends Component {
-    @property(NDCustomers) customers: NDCustomers | null = null;
+@ccclass('Chat')
+export class Chat extends Component {
+    @property(Customers) customers: Customers | null = null;
     @property({ type: Node, tooltip: 'bong bóng chat của khách bên phải (con có Label)' }) bubbleRight: Node | null = null;
     @property({ type: Node, tooltip: 'bong bóng chat của khách bên trái (con có Label)' }) bubbleLeft: Node | null = null;
     @property({ type: SpriteFrame, tooltip: 'bong bóng câu khát (giọt mồ hôi góc phải)' }) thirstyFrame: SpriteFrame | null = null;
@@ -80,7 +80,7 @@ export class NDChat extends Component {
         if (v && v.mood === Mood.Angry) v.setMood(Mood.Normal);
     }
 
-    private tick(q: NDCustomers, c: SpotClock, dt: number) {
+    private tick(q: Customers, c: SpotClock, dt: number) {
         const a = q.at(c.spot);
         if (!a || !a.ready) {
             if (c.who) this.calm(c);
@@ -106,7 +106,7 @@ export class NDChat extends Component {
 
     private bubbleOf(spot: number) { return spot === SpotRight ? this.bubbleRight : this.bubbleLeft; }
 
-    private talk(q: NDCustomers, c: SpotClock, a: Active, angry: boolean) {
+    private talk(q: Customers, c: SpotClock, a: Active, angry: boolean) {
         const st = angry ? ANGRY_STYLE : NORMAL;
         const bubble = this.bubbleOf(c.spot);
         const panel = q.panelOf(c.spot);

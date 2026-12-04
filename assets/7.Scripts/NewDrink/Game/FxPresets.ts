@@ -1,9 +1,9 @@
 import { Color, director, Node, SpriteFrame, TweenSystem, Vec3 } from 'cc';
-import { burst, fadeCurve } from './NDParticles';
-import { lerpColor, makeSprite, setAlpha } from './NDKit';
-import { backIn, backOut, lerp, quadOut, randRange, tw } from './NDTw';
+import { burst, fadeCurve } from './Particles';
+import { lerpColor, makeSprite, setAlpha } from './Kit';
+import { backIn, backOut, lerp, quadOut, randRange, tw } from './Tw';
 
-// Port FxPresets.ts: các hệ hạt / hit-stop của DemoFx (số liệu fx-audio.md §3, §6). NDFx gọi.
+// Port FxPresets.ts: các hệ hạt / hit-stop của DemoFx (số liệu fx-audio.md §3, §6). Fx gọi.
 // `at` là toạ độ local của `parent` (px Board); số liệu hạt giữ theo unit Unity, burst tự nhân U.
 
 /** P_ToppingSplash: giọt bắn lên ở miệng ly theo màu topping + sương trắng. */

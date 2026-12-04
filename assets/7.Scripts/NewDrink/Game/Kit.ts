@@ -151,7 +151,7 @@ export function playAngryVoice(gender: number) {
 }
 export { FxType };
 
-/** Node Board (hệ px của bàn chơi), NDGame gán lúc start. */
+/** Node Board (hệ px của bàn chơi), Game gán lúc start. */
 export const Space = { board: null as Node | null };
 /** Đổi độ dài px Board sang world. */
 export function px2world(v: number): number { return v * Math.abs(Space.board ? Space.board.worldScale.y : 1); }

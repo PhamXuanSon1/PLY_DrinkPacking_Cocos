@@ -1,6 +1,6 @@
 import { _decorator, CCFloat, Component, Enum, Node, SpriteFrame, tween, Vec3 } from 'cc';
-import { makeSprite, setAlpha, sfx, FxType, U } from './NDKit';
-import { backOut, kill, quadOut, sineOut, tw } from './NDTw';
+import { makeSprite, setAlpha, sfx, FxType, U } from './Kit';
+import { backOut, kill, quadOut, sineOut, tw } from './Tw';
 const { ccclass, property } = _decorator;
 
 /** Khung màn hình trong toạ độ local của node FX (px Board). */
@@ -11,8 +11,8 @@ export interface FxBounds { minX: number; maxX: number; minY: number; maxY: numb
  * chuỗi ly xong cách nhau ≤ 1.5 s là combo (GOOD → GREAT → EXCELLENT → AMAZING → UNBELIEVABLE).
  * Node này nằm dưới Board (hệ px). Bề rộng chữ / khoảng cách: unit Unity × U.
  */
-@ccclass('NDDoneWords')
-export class NDDoneWords extends Component {
+@ccclass('DoneWords')
+export class DoneWords extends Component {
     @property([SpriteFrame]) doneWords: SpriteFrame[] = [];
     @property({ type: [CCFloat], tooltip: 'bề rộng (px Board) từng chữ doneWords' }) doneWidths: number[] = [1.3, 1.4, 2.2, 2.2, 2.0, 1.85, 2.1].map(v => v * U);
     @property([SpriteFrame]) comboWords: SpriteFrame[] = [];
@@ -27,7 +27,7 @@ export class NDDoneWords extends Component {
     @property doneTextPop = 0.22;
     @property doneTextDuration = 0.9;
 
-    /** NDFx gán: khung màn hình (local node này) để giữ chữ trong màn. */
+    /** Fx gán: khung màn hình (local node này) để giữ chữ trong màn. */
     bounds: (() => FxBounds) | null = null;
 
     private time = 0;

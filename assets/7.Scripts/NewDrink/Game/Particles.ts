@@ -1,6 +1,6 @@
 import { Color, Node, Sprite, SpriteFrame, tween, UIOpacity, Vec3 } from 'cc';
-import { lerpColor, makeSprite, newNode, setAlpha, U } from './NDKit';
-import { randRange } from './NDTw';
+import { lerpColor, makeSprite, newNode, setAlpha, U } from './Kit';
+import { randRange } from './Tw';
 
 // Port Particles.ts: hạt dựng bằng sprite + một tween điều khiển (thay ParticleSystem Unity, số liệu fx-audio.md §6).
 // Mọi khoảng cách / tốc độ / kích thước trong BurstOpts là unit Unity; `unit` (mặc định U = 100) đổi sang px của parent.

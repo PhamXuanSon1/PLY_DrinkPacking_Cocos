@@ -1,20 +1,20 @@
 import { _decorator, Component, Node, Sprite, UITransform, Vec3 } from 'cc';
-import { DrinkDef } from './NDData';
-import { NDServeQueue } from './NDServeQueue';
-import { Claim, NDCustomers } from './NDCustomers';
-import { NDFx } from './NDFx';
-import { NDCup } from './NDCup';
-import { px2world, sfx, FxType } from './NDKit';
+import { DrinkDef } from './Data';
+import { ServeQueue } from './ServeQueue';
+import { Claim, Customers } from './Customers';
+import { Fx } from './Fx';
+import { Cup } from './Cup';
+import { px2world, sfx, FxType } from './Kit';
 const { ccclass, property } = _decorator;
 
 interface Hold { fly: Node; drink: DrinkDef; value: number; }
 
 /** DemoServe (port DrinkServe): ly xong -> khách đang chờ đúng món; không ai nhận thì đỗ quầy; quầy đầy thì lơ lửng chờ. */
-@ccclass('NDServe')
-export class NDServe extends Component {
-    @property(NDServeQueue) queue: NDServeQueue | null = null;
-    @property(NDCustomers) customers: NDCustomers | null = null;
-    @property(NDFx) fx: NDFx | null = null;
+@ccclass('Serve')
+export class Serve extends Component {
+    @property(ServeQueue) queue: ServeQueue | null = null;
+    @property(Customers) customers: Customers | null = null;
+    @property(Fx) fx: Fx | null = null;
     @property customerDrinkScale = 1;
     @property settleTimeout = 4;
     @property({ tooltip: 'ly lơ lửng khi quầy đầy: nhấc lên (px Board)' }) overflowLift = 80;
@@ -66,7 +66,7 @@ export class NDServe extends Component {
 
     /** scale để chiều cao (world) sprite Done của ly = height */
     private fitScale(fly: Node, height: number): number {
-        const done = fly.getComponentInChildren(NDCup)?.done ?? fly.getComponentInChildren(Sprite);
+        const done = fly.getComponentInChildren(Cup)?.done ?? fly.getComponentInChildren(Sprite);
         if (!done) return fly.scale.x;
         const ui = done.node.getComponent(UITransform)!;
         const h = ui.height * Math.abs(done.node.worldScale.y);

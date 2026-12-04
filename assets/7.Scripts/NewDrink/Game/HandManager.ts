@@ -1,13 +1,13 @@
 import { _decorator, Animation, Component, EventHandler, Node, Vec3 } from 'cc';
 import { IntroLogo } from '../../Intro/IntroLogo';
-import { ND_BOARD_ACTION_EVENT } from './NDBoard';
-import { SpotRight } from './NDCustomers';
-import { NDGame } from './NDGame';
+import { BOARD_ACTION_EVENT } from './Board';
+import { SpotRight } from './Customers';
+import { Game } from './Game';
 const { ccclass, property } = _decorator;
 
 @ccclass('HandManager')
 export class HandManager extends Component {
-    @property(NDGame) game: NDGame | null = null;
+    @property(Game) game: Game | null = null;
     @property(IntroLogo) intro: IntroLogo | null = null;
     @property(Animation) hand: Animation | null = null;
     @property(Node) fingertip: Node | null = null;
@@ -32,11 +32,11 @@ export class HandManager extends Component {
 
     onEnable() {
         this.hide();
-        this.game?.board?.node.on(ND_BOARD_ACTION_EVENT, this.onBoardAction, this);
+        this.game?.board?.node.on(BOARD_ACTION_EVENT, this.onBoardAction, this);
     }
 
     onDisable() {
-        this.game?.board?.node.off(ND_BOARD_ACTION_EVENT, this.onBoardAction, this);
+        this.game?.board?.node.off(BOARD_ACTION_EVENT, this.onBoardAction, this);
         this.hide();
     }
 

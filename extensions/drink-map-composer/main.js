@@ -617,17 +617,17 @@ async function swap(L, s, cur, asset, name, boardUuid, log, prof, cache) {
 
 const safeName = n => String(n || '').trim().replace(/[\\/:*?"<>|]+/g, '_').replace(/\s+/g, '_');
 
-/** Node có NDCustomers (danh sách khách random) trong cây Board: { uuid, index, pool[] } | null. */
+/** Node có Customers (danh sách khách random) trong cây Board: { uuid, index, pool[] } | null. */
 async function customerPoolOf(bt) {
     let hit = null;
     (function walk(n) {
         if (hit) return;
-        if ((n.components || []).some(c => c.type === 'NDCustomers')) hit = n;
+        if ((n.components || []).some(c => c.type === 'Customers')) hit = n;
         (n.children || []).forEach(walk);
     })(bt);
     if (!hit) return null;
     const d = await dump(hit.uuid);
-    const index = (d.__comps__ || []).findIndex(c => c.type === 'NDCustomers');
+    const index = (d.__comps__ || []).findIndex(c => c.type === 'Customers');
     if (index < 0) return null;
     const f = d.__comps__[index].value.prefabs;
     const pool = ((f && f.value) || []).map(e => (e && e.value && e.value.uuid) || '').filter(Boolean);
@@ -794,10 +794,10 @@ exports.methods = {
                 changed++;
             }
             await reorder(L, boardUuid);
-            // khách random của map -> NDCustomers.prefabs (chỉ khi map có danh sách)
+            // khách random của map -> Customers.prefabs (chỉ khi map có danh sách)
             if (Array.isArray(opts.pool)) {
                 const cp = await customerPoolOf(await tree(boardUuid));
-                if (!cp) log.push('⚠ Khách random: không thấy component NDCustomers trong Board, bỏ qua');
+                if (!cp) log.push('⚠ Khách random: không thấy component Customers trong Board, bỏ qua');
                 else if (!opts.pool.length) log.push('⚠ Khách random: map chưa chọn khách nào, giữ nguyên danh sách trong scene');
                 else if (cp.pool.join() !== opts.pool.join() || opts.force) {
                     await setProp(cp.uuid, `__comps__.${cp.index}.prefabs`, 'cc.Prefab', opts.pool.map(u => ({ type: 'cc.Prefab', value: { uuid: u } })));
@@ -972,7 +972,7 @@ exports.methods = {
             for (const [id, p] of Object.entries(defs)) if (p) defaults[id] = { uuid: p.uuid, name: p.name };
             const looks = {};
             for (const p of await scanPrefabs(L)) if (p.kind === 'Customer') looks[p.name] = { uuid: p.uuid, name: p.name };
-            // danh sách khách random đang có trong scene (NDCustomers.prefabs): bake chọn từ đây cho đơn không chỉ định khách
+            // danh sách khách random đang có trong scene (Customers.prefabs): bake chọn từ đây cho đơn không chỉ định khách
             const cp = await customerPoolOf(board);
             const byUuid = new Map(Object.values(looks).map(x => [x.uuid, x]));
             const pool = cp ? cp.pool.map(u => byUuid.get(u)).filter(Boolean) : [];
