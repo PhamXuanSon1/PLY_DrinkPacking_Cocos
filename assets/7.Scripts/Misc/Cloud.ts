@@ -13,9 +13,9 @@ export class Cloud extends PoolMember {
     }
 
 
+    @property({ type: [ParticleSystem2D], tooltip: 'Các hệ hạt của hiệu ứng mây (node con), kéo vào theo thứ tự bất kỳ' })
     pts: ParticleSystem2D[] = [];
     init() {
-        this.pts = this.node.getComponentsInChildren(ParticleSystem2D);
         this.pts.forEach((pt) => {
             pt.node.position = v3();
             pt.resetSystem();

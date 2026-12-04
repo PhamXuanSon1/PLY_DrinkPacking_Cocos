@@ -9,10 +9,10 @@ export class VFX extends PoolMember {
 
     }
 
+    @property({ type: [ParticleSystem2D], tooltip: 'Các hệ hạt của hiệu ứng (node con), reset khi lấy ra từ pool' })
     particles: ParticleSystem2D[] = [];
 
     init() {
-        this.particles = this.node.getComponentsInChildren(ParticleSystem2D);
         this.particles.forEach((pt) => {
             pt.resetSystem();
         });
