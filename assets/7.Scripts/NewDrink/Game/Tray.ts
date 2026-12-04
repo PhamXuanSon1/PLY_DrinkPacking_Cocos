@@ -12,6 +12,7 @@ const { ccclass, property } = _decorator;
 @ccclass('Tray')
 export class Tray extends Component {
     @property({ type: [Node], tooltip: 'Các ô khay Slot_0..5 theo thứ tự trái → phải (gốc icon, pivot đáy); số ô = sức chứa khay' }) slots: Node[] = [];
+    @property({ type: [Sprite], tooltip: 'Sprite icon mẫu đặt sẵn trên từng ô (chỉ để nhìn trong editor), bị tắt khi chạy' }) sampleIcons: Sprite[] = [];
     @property({ tooltip: 'Cạnh lớn của icon topping trong khay (px Board), không phụ thuộc scale ô' }) iconSize = 0.53323203 * U;
     @property({ tooltip: 'Độ phình khi topping đáp vào khay (tỉ lệ scale, 0.25 = phình 25%)' }) landPunch = 0.25;
     @property({ tooltip: 'Thời gian hiệu ứng phình khi đáp (giây)' }) landPunchDuration = 0.25;
@@ -29,7 +30,7 @@ export class Tray extends Component {
     /** Tắt icon mẫu của editor, tạo node con "Icon" cho từng ô, xoá khay. */
     onLoad() {
         // icon mẫu đặt sẵn trên ô (editor) bị tắt; icon chạy thật là node con "Icon"
-        for (const s of this.slots) { const sp = s.getComponent(Sprite); if (sp) sp.enabled = false; }
+        for (const sp of this.sampleIcons) if (sp) sp.enabled = false;
         this.icons = this.slots.map(s => makeSprite(s, null, { name: 'Icon', pivot: [0.5, 0] }));
         this.init();
     }

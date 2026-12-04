@@ -89,7 +89,8 @@ export class Serve extends Component {
 
     /** Scale cho node bay để chiều cao (world) sprite Done của ly = height. */
     private fitScale(fly: Node, height: number): number {
-        const done = fly.getComponentInChildren(Cup)?.done ?? fly.getComponentInChildren(Sprite);
+        // fly = node ly (instance prefab ly, có Cup gắn sẵn trên gốc)
+        const done = fly.getComponent(Cup)?.done;
         if (!done) return fly.scale.x;
         const ui = done.node.getComponent(UITransform)!;
         const h = ui.height * Math.abs(done.node.worldScale.y);

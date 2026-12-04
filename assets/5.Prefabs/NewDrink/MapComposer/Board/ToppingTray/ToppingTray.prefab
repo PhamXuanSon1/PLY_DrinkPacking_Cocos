@@ -1606,7 +1606,27 @@
     "landPunch": 0.25,
     "landPunchDuration": 0.25,
     "shiftDuration": 0.2,
-    "_id": ""
+    "_id": "",
+    "sampleIcons": [
+      {
+        "__id__": 33
+      },
+      {
+        "__id__": 39
+      },
+      {
+        "__id__": 45
+      },
+      {
+        "__id__": 51
+      },
+      {
+        "__id__": 57
+      },
+      {
+        "__id__": 63
+      }
+    ]
   },
   {
     "__type__": "cc.CompPrefabInfo",

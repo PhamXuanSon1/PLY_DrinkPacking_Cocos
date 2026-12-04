@@ -12,7 +12,7 @@ const { ccclass, property } = _decorator;
 @ccclass('ServeQueue')
 export class ServeQueue extends Component {
     @property({ type: [Sprite], tooltip: 'Sprite ServeSlot của từng ô (Slot_0..3) theo thứ tự trái → phải; số ô = sức chứa quầy' }) slots: Sprite[] = [];
-    @property({ type: Node, tooltip: 'Node chứa ly đang đỗ (vẽ trên ô); trống = tự tạo "Park"' }) parkRoot: Node | null = null;
+    @property({ type: Node, tooltip: 'Node chứa ly đang đỗ (vẽ trên ô); trống = tự tạo node "Park" lúc chạy' }) parkRoot: Node | null = null;
     @property({ tooltip: 'Chiều cao ly khi đỗ trên quầy (px Board); ly được scale cho vừa' }) drinkHeightPx = 0.7 * U;
 
     private items: (DrinkDef | null)[] = [];
@@ -24,9 +24,9 @@ export class ServeQueue extends Component {
     /** Chiều cao ly đỗ đổi sang world. */
     get drinkHeight() { return px2world(this.drinkHeightPx); }
 
-    /** Tìm/tạo node Park, đưa lên trên cùng để ly đỗ vẽ đè lên ô; xoá dữ liệu các ô. */
+    /** Tạo node Park nếu chưa kéo trong Inspector, đưa lên trên cùng để ly đỗ vẽ đè lên ô; xoá dữ liệu các ô. */
     onLoad() {
-        if (!this.parkRoot) this.parkRoot = this.node.getChildByName('Park') ?? newNode(this.node, 'Park');
+        this.parkRoot ??= newNode(this.node, 'Park');
         this.parkRoot.setSiblingIndex(this.node.children.length - 1);
         this.items = this.slots.map(() => null);
         this.values = this.slots.map(() => 0);
