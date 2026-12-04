@@ -119,10 +119,6 @@ tr.warn td.field { box-shadow: inset 2px 0 var(--c-err); }
 /* ---------- tab Level ---------- */
 .root { position: relative; }
 .level-body { display: flex; flex-direction: column; gap: 10px; }
-.seg { display: inline-flex; padding: 2px; gap: 2px; border-radius: 6px; background: var(--c-sunken); border: 1px solid var(--c-border); }
-.seg-btn { background: transparent; border: none; color: var(--c-text-dim); padding: 3px 10px; border-radius: 4px; cursor: pointer; font-size: 11px; }
-.seg-btn:hover { color: var(--c-text); background: var(--c-hover); }
-.seg-btn.on { background: var(--c-accent); color: #fff; font-weight: 600; }
 .inline-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin: 4px 0; }
 .inline-row ui-input { width: 170px; }
 .draft-hint { font-size: 11px; color: var(--c-warn); }

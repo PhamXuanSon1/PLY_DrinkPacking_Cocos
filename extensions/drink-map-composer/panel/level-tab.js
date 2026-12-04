@@ -12,7 +12,6 @@
 
 const PKG = 'drink-map-composer';
 const STORE_KEY = PKG + '.level';
-const HARD = ['normal', 'hard', 'veryhard'];
 const PACK_COLORS = ['#4aa3ff', '#ff9f43', '#7ed49b', '#d58cff', '#ff6b81', '#f0c674', '#4dd0e1'];
 
 module.exports = function createLevelTab(api) {
@@ -30,7 +29,7 @@ module.exports = function createLevelTab(api) {
     let picker = null;
 
     function emptyLevel() {
-        return { level: 1, hard: 'normal', customers: [], cups: [], grid: [[], [], [], []] };
+        return { level: 1, customers: [], cups: [], grid: [[], [], [], []] };
     }
 
     const fileUrl = f => (f ? 'file:///' + encodeURI(String(f).replace(/\\/g, '/')).replace(/#/g, '%23') : '');
@@ -744,12 +743,6 @@ module.exports = function createLevelTab(api) {
         return el('div', { class: 'sub-card' }, el('div', { class: 'sub-head' }, el('b', { text: title }), hint ? el('span', { class: 'hint', text: hint }) : null), body);
     }
 
-    function segmented(items, cur, onPick) {
-        const g = el('span', { class: 'seg' });
-        for (const [v, label, tip] of items) g.append(el('button', { class: 'seg-btn' + (v === cur ? ' on' : ''), text: label, title: tip || '', onclick: () => v !== cur && onPick(v) }));
-        return g;
-    }
-
     function current() {
         return S.draft.data;
     }
@@ -805,8 +798,7 @@ module.exports = function createLevelTab(api) {
         const metaRow = el('div', { class: 'inline-row' },
             el('span', { class: 'hint', text: 'Tên' }), name, D.url ? null : save,
             el('span', { class: 'spacer' }),
-            el('span', { class: 'hint', text: 'Level' }), numBox(d.level || 1, 1, 9999, v => edit(`Số level: ${v}`, X => (X.level = v)), 'Số level'),
-            segmented(HARD.map(h => [h, h]), d.hard || 'normal', v => edit(`Độ khó: ${v}`, X => (X.hard = v))));
+            el('span', { class: 'hint', text: 'Level' }), numBox(d.level || 1, 1, 9999, v => edit(`Số level: ${v}`, X => (X.level = v)), 'Số level'));
         return [
             el('div', { class: 'sub-card' }, el('div', { class: 'sub-head' }, el('b', { text: 'Bản nháp' }), el('span', { class: 'scope map', text: D.url ? 'FILE · ' + D.name : 'NHÁP' })), srcRow, fileRow, metaRow),
             guestsCard(d), poolCard(d), checkCard(d),
