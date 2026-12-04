@@ -1,13 +1,9 @@
 import { _decorator, Camera, Component, EventTouch, Input, input, JsonAsset, Node, Vec3, view } from 'cc';
 import { buildLevel, DrinkBookJson, DrinkLevel, LevelJson } from './Data';
 import { Config } from './Config';
+import { LevelSource } from './LevelSource';
 import { Board } from './Board';
-import { Conveyor } from './Conveyor';
-import { Lanes } from './Lanes';
-import { MixStations } from './MixStations';
 import { Serve } from './Serve';
-import { ServeQueue } from './ServeQueue';
-import { Tray } from './Tray';
 import { Customers } from './Customers';
 import { Space } from './Kit';
 import { INGREDIENT_TAP_EVENT, LEVEL_LOSE_EVENT, LEVEL_START_EVENT, LEVEL_WIN_EVENT } from '../../Gameplay/GameEvents';
@@ -24,12 +20,12 @@ const { ccclass, property } = _decorator;
  *
  * Vị trí trong scene: node điều khiển chính của PlayScene. Game nhận chạm toàn màn (input global) rồi chuyển cho Board,
  * nối callback giữa Board / Serve / Customers, và tự tìm bù các component con nếu liên kết bị rơi khi lưu scene.
- * Lưu ý: Lanes và Conveyor (xem trước trong editor) tìm Game theo "hình dạng" — component có hàm makeLevel() và trường
- * levelData — thay vì import Game, để tránh import vòng Game -> Board -> Lanes/Conveyor. Đổi tên makeLevel/levelData sẽ làm hỏng preview.
+ * Game kế thừa LevelSource: Lanes và Conveyor (xem trước trong editor) giữ tham chiếu `game: LevelSource` kéo trong Inspector,
+ * không import Game để tránh import vòng Game -> Board -> Lanes/Conveyor.
  * StoreRedirect khoá thao tác qua `inputLocked`; HandManager đọc `ended`, `board`, `customers` để hiện tay gợi ý.
  */
 @ccclass('Game')
-export class Game extends Component {
+export class Game extends LevelSource {
     @property({ type: JsonAsset, tooltip: 'File level_xxx.json, chỉ dùng khi levelData trống' }) level: JsonAsset | null = null;
     @property({ multiline: true, tooltip: 'JSON level do Map Composer bake (ưu tiên hơn `level`); sửa tay cũng được, lỗi JSON thì dùng `level`' }) levelData = '';
     @property({ type: JsonAsset, tooltip: 'Bảng đồ uống drinks.json (trống = lấy từ Config)' }) drinks: JsonAsset | null = null;
@@ -57,7 +53,7 @@ export class Game extends Component {
 
     /**
      * Dựng DrinkLevel từ levelData (ưu tiên) hoặc JsonAsset `level`, cùng bảng đồ uống.
-     * Trả null nếu thiếu dữ liệu. Cũng được Lanes/Conveyor gọi trong editor để xem trước (tìm theo duck typing).
+     * Trả null nếu thiếu dữ liệu. Cũng được Lanes/Conveyor gọi trong editor để xem trước (qua LevelSource).
      */
     makeLevel(): DrinkLevel | null {
         const book = (this.drinks ?? this.config?.drinks)?.json as DrinkBookJson | undefined;
@@ -70,6 +66,15 @@ export class Game extends Component {
         if (!json) return null;
         return buildLevel(json, book, this.config!.coinPerTopping);
     }
+
+    /** Config cho bản xem trước trong editor (LevelSource). */
+    get levelConfig(): Config | null { return this.config; }
+
+    /** Số trạm pha trong MixStations (LevelSource); chưa kéo Board/MixStations thì coi là 4. */
+    get stationCount(): number { return this.board?.mix?.stations.length || 4; }
+
+    /** Dữ liệu level đầu vào để Lanes/Conveyor biết khi nào dựng lại bản xem trước (LevelSource). */
+    previewDeps(): unknown[] { return [this.levelData, this.level, this.drinks, this.config, this.config?.toppings, this.config?.cups]; }
 
     /** Vào màn: đặt hệ px Board, dựng level, nối callback giữa Board/Serve/Customers, đổ ly vào trạm, bật nghe chạm. */
     start() {
@@ -99,21 +104,15 @@ export class Game extends Component {
     }
 
     /**
-     * Bù liên kết còn trống bằng cách tìm component trong các node con của Board; báo lỗi + trả null nếu vẫn thiếu.
-     * Trả về Customers đã xác định (dùng chung cho Game, Board, Serve).
+     * Kiểm tra các liên kết kéo trong Inspector (Board.lanes/tray/conveyor/mix, Serve.queue, Customers); báo lỗi + trả null nếu thiếu.
+     * Customers lấy từ Game, Board hoặc Serve (cái nào đã kéo) và gán chung cho cả ba.
      */
     private resolveBoardLinks(board: Board, serve: Serve): Customers | null {
-        // Cocos có thể làm rơi liên kết từ Game tới prefab con khi lưu scene.
-        const root = this.boardSpace ?? board.node.parent ?? board.node;
-        const customers = this.customers ?? board.customers ?? serve.customers ?? root.getComponentInChildren(Customers);
+        const root = this.boardSpace ?? board.node;
+        const customers = this.customers ?? board.customers ?? serve.customers;
         this.customers ??= customers;
         board.customers ??= customers;
         serve.customers ??= customers;
-        board.lanes ??= root.getComponentInChildren(Lanes);
-        board.tray ??= root.getComponentInChildren(Tray);
-        board.conveyor ??= root.getComponentInChildren(Conveyor);
-        board.mix ??= root.getComponentInChildren(MixStations);
-        serve.queue ??= root.getComponentInChildren(ServeQueue);
 
         const missing = Object.entries({
             Customers: customers,
@@ -124,7 +123,7 @@ export class Game extends Component {
             ServeQueue: serve.queue,
         }).filter(([, component]) => !component).map(([name]) => name);
         if (missing.length) {
-            console.error('[Game] Thiếu component trong ' + root.name + ': ' + missing.join(', '));
+            console.error('[Game] Chưa kéo liên kết trong Inspector (' + root.name + '): ' + missing.join(', '));
             return null;
         }
         return customers;

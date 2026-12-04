@@ -26,6 +26,9 @@
     "_components": [
       {
         "__id__": 54
+      },
+      {
+        "__id__": 57
       }
     ],
     "_prefab": {
@@ -1297,5 +1300,44 @@
     },
     "fileId": "58TvNc0/BGsLD40iF1DqJ4",
     "targetOverrides": null
+  },
+  {
+    "__type__": "1061alvJlFDEbRg03Z2184U",
+    "_name": "",
+    "_objFlags": 0,
+    "__editorExtras__": {},
+    "node": {
+      "__id__": 1
+    },
+    "_enabled": true,
+    "__prefab": {
+      "__id__": 58
+    },
+    "body": {
+      "__id__": 2
+    },
+    "glow": {
+      "__id__": 3
+    },
+    "tray": {
+      "__id__": 12
+    },
+    "icons": [
+      {
+        "__id__": 19
+      },
+      {
+        "__id__": 29
+      },
+      {
+        "__id__": 39
+      }
+    ],
+    "badge": null,
+    "label": null
+  },
+  {
+    "__type__": "cc.CompPrefabInfo",
+    "fileId": "gmg4GwMEQs7F6VuyNozmi6"
   }
 ]

@@ -2,11 +2,13 @@ import { _decorator, CCObject, Color, Component, director, instantiate, Label, M
 import { EDITOR_NOT_IN_PREVIEW, PREVIEW } from 'cc/env';
 import { Tile } from './Data';
 import { backOut, kill, punchPosition, quadIn, quadOut, sineInOut, sineOut, tw } from './Tw';
-import { child, lerpColor, opacityOf, setFrame, spriteAt, spriteCenterWorld, tintSprite, U } from './Kit';
+import { lerpColor, opacityOf, setFrame, spriteCenterWorld, tintSprite, U } from './Kit';
+import { LaneBlock as Block } from './LaneBlock';
+import { LevelSource } from './LevelSource';
 const { ccclass, property, executeInEditMode } = _decorator;
 
 // tag tween riêng từng loại (di chuyển / tint / nhấn) để dừng loại này mà không cắt loại kia trên cùng node
-const TAG_MOVE = 7301, TAG_TINT = 7302, TAG_PRESS = 7311;
+const TAG_MOVE = 7301, TAG_TINT = 7302;
 
 /** Một khối trên lane: 1 ô đơn hoặc 1 pack (2–3 ô liền nhau cùng pack id, lấy trong 1 lần chạm). */
 export class Unit {
@@ -15,180 +17,6 @@ export class Unit {
     get isPack() { return this.tiles.length > 1; }
 }
 
-/** Số liệu ToppingCell gốc: scale / thời gian (giây) hiệu ứng nhấn, góc lắc (độ) khi chạm sai, độ nảy icon (px Board). */
-const CELL = {
-    pressScale: 0.9, pressInDuration: 0.06, pressOutDuration: 0.18, pressOvershoot: 2,
-    failShakeAngle: 10, failShakeDuration: 0.32, launchHop: 0.15 * U, launchHopDuration: 0.22,
-};
-
-/**
- * View một khối (instance prefab ToppingCell / ToppingPack2 / ToppingPack3 của ItemSetup), nối theo tên node.
- * Ô đơn: Glow, Visual, Inner, Topping, Front, Count/Text. Pack: Body/{Glow, Tray, Slot_i/Topping, Front}.
- * Không phải Component: Lanes tạo Block bọc quanh node instance và giữ trong pool, dùng lại suốt ván.
- */
-export class Block {
-    node: Node;
-    /** viền trắng chỉ bật cho khối trước */
-    glow: Node | null;
-    /** sprite icon topping (ô đơn 1 cái, pack 1 cái mỗi Slot_i) */
-    icons: Sprite[] = [];
-    /** mọi sprite cần tint (trừ sprite con của badge số, giữ lại chính badge) */
-    sprites: Sprite[] = [];
-    /** badge số phần còn lại (Count), chỉ hiện ở ô đơn đứng trước và còn > 1 phần */
-    badge: Node | null;
-    label: Label | null;
-    /** sprite khay / nền, dùng đo đỉnh-đáy khối */
-    tray: Sprite | null;
-    /** vị trí y đích trong lane (px lane) */
-    targetY = 0;
-    /** đang tween di chuyển (TAG_MOVE) */
-    moving = false;
-    isFront = false;
-    /** mép trên / dưới khối so với gốc node (px lane), đo từ khay trong constructor */
-    top = 50;
-    bottom = -50;
-    /** kích thước + scale gốc của từng icon trong prefab, để icon mới thu vừa đúng ô */
-    private iconFit: { w: number; h: number; s: number }[] = [];
-    private opacity: UIOpacity;
-    private tmp = new Vec3();
-
-    /** Nối các node con theo tên và đo đỉnh/đáy khối; size = số ô của prefab (1, 2 hoặc 3). */
-    constructor(node: Node, public size: number) {
-        this.node = node;
-        const body = node.getChildByName('Body') ?? node;
-        this.glow = body.getChildByName('Glow');
-        this.tray = spriteAt(body, 'Tray') ?? spriteAt(body, 'Visual');
-        if (size > 1) {
-            for (const s of body.children) if (s.name.startsWith('Slot_')) { const sp = spriteAt(s, 'Topping'); if (sp) this.icons.push(sp); }
-        } else {
-            const sp = spriteAt(body, 'Topping');
-            if (sp) this.icons.push(sp);
-        }
-        this.badge = child(node, 'Count');
-        this.label = child(node, 'Count/Text')?.getComponent(Label) ?? null;
-        // ô vừa với icon gốc trong prefab (box 110×104 px của lane): giữ cạnh hiển thị như prefab dựng sẵn
-        this.iconFit = this.icons.map(ic => {
-            const ui = ic.node.getComponent(UITransform)!;
-            return { w: ui.width, h: ui.height, s: ic.node.scale.x };
-        });
-        this.sprites = node.getComponentsInChildren(Sprite).filter(sp => !this.badge || !sp.node.isChildOf(this.badge) || sp.node === this.badge);
-        if (this.tray) {
-            // tâm khay quy về toạ độ node khối (cộng thêm y của Body nếu khay nằm trong Body), rồi lấy ± nửa chiều cao
-            const ui = this.tray.node.getComponent(UITransform)!;
-            const h = ui.height * Math.abs(this.tray.node.scale.y);
-            const cy = (this.tray.node.parent === node ? 0 : body.position.y) + this.tray.node.position.y + (0.5 - ui.anchorY) * h;
-            this.top = cy + h / 2;
-            this.bottom = cy - h / 2;
-        }
-        this.opacity = opacityOf(node);
-    }
-
-    /** Đưa khối lấy từ pool về trạng thái sạch: dừng tween, scale 1, góc 0, hiện rõ, bật node. */
-    reset() {
-        kill(this.node);
-        this.moving = false;
-        this.targetY = 0;
-        for (const ic of this.icons) kill(ic.node);
-        this.node.setScale(1, 1, 1);
-        this.node.angle = 0;
-        this.setAlpha(1);
-        this.node.active = true;
-    }
-
-    /** Icon thu vừa ô như prefab (cạnh lớn bằng cạnh lớn của icon mẫu). */
-    setIcons(frames: (SpriteFrame | null)[]) {
-        this.icons.forEach((ic, i) => {
-            const f = frames[i] ?? null;
-            setFrame(ic, f);
-            if (!f) return;
-            const ref = this.iconFit[i];
-            const ui = ic.node.getComponent(UITransform)!;
-            const k = (Math.max(ref.w, ref.h) * ref.s) / Math.max(ui.width, ui.height);
-            ic.node.setScale(k, k, 1);
-        });
-    }
-
-    /** Bật/tắt badge số phần và ghi số n lên badge khi hiện. */
-    setCount(n: number, show: boolean) {
-        if (this.badge) this.badge.active = show;
-        if (show && this.label) this.label.string = String(n);
-    }
-
-    /** ToppingBlock.SetLook: ô trước có viền trắng (Glow). */
-    setLook(front: boolean) {
-        this.isFront = front;
-        if (this.glow) this.glow.active = front;
-    }
-
-    /** Tint mọi sprite của khối (màu gốc × c). */
-    setTint(c: Color) { for (const sp of this.sprites) tintSprite(sp, c); }
-    /** Độ trong suốt cả khối, a = 0..1. */
-    setAlpha(a: number) { this.opacity.opacity = Math.round(255 * a); }
-
-    /** Điểm world có nằm trong vùng chạm của khối không (rộng cố định, cao từ bottom tới top). */
-    contains(world: Vec3): boolean {
-        if (!this.node.activeInHierarchy) return false;
-        this.node.inverseTransformPoint(this.tmp, world);
-        // nửa bề rộng vùng chạm (px lane), cố định cho mọi loại khối
-        const hw = 58;
-        return Math.abs(this.tmp.x) <= hw && this.tmp.y <= this.top && this.tmp.y >= this.bottom;
-    }
-
-    /** Tâm (world) của icon thứ k (thiếu thì icon 0, không có icon thì gốc khối): điểm xuất phát topping bay. */
-    iconCenter(k: number, out = new Vec3()): Vec3 {
-        const ic = this.icons[k] ?? this.icons[0];
-        return ic ? spriteCenterWorld(ic, out) : this.node.getWorldPosition(out);
-    }
-    /** Scale world của icon thứ k, để topping bay bắt đầu đúng cỡ icon trên lane. */
-    iconWorldScale(k: number) { const ic = this.icons[k] ?? this.icons[0]; return ic ? Math.abs(ic.node.worldScale.x) : 1; }
-
-    /** Nhấn giữ: thu nhỏ về pressScale. */
-    press() {
-        Tween.stopAllByTag(TAG_PRESS, this.node);
-        this.node.angle = 0;
-        this.node.setScale(1, 1, 1);
-        const s = CELL.pressScale;
-        tween(this.node).to(CELL.pressInDuration, { scale: new Vec3(s, s, 1) }, { easing: quadOut }).tag(TAG_PRESS).start();
-    }
-
-    /** Thả tay: nảy về scale 1 (OutBack). */
-    release() {
-        Tween.stopAllByTag(TAG_PRESS, this.node);
-        this.node.angle = 0;
-        tween(this.node).to(CELL.pressOutDuration, { scale: new Vec3(1, 1, 1) }, { easing: backOut(CELL.pressOvershoot) }).tag(TAG_PRESS).start();
-    }
-
-    /** Chạm không lấy được (không trạm / khay nào nhận): nhún một nhịp và lắc góc tắt dần. */
-    fail() {
-        Tween.stopAllByTag(TAG_PRESS, this.node);
-        this.node.angle = 0;
-        this.node.setScale(1, 1, 1);
-        const s = CELL.pressScale;
-        tween(this.node)
-            .to(CELL.pressInDuration, { scale: new Vec3(s, s, 1) }, { easing: quadOut })
-            .to(CELL.pressOutDuration, { scale: new Vec3(1, 1, 1) }, { easing: backOut(CELL.pressOvershoot) })
-            .tag(TAG_PRESS).start();
-        const step = CELL.failShakeDuration / 5, a = CELL.failShakeAngle;
-        tween(this.node)
-            .to(step, { angle: a }, { easing: sineInOut })
-            .to(step, { angle: -a * 0.75 }, { easing: sineInOut })
-            .to(step, { angle: a * 0.5 }, { easing: sineInOut })
-            .to(step, { angle: -a * 0.25 }, { easing: sineInOut })
-            .to(step, { angle: 0 }, { easing: sineOut })
-            .tag(TAG_PRESS).start();
-    }
-
-    /** Lấy một phần: icon nảy lên launchHop (world gốc ×U) rồi về. */
-    launch() {
-        const ic = this.icons[0]?.node;
-        if (!ic) return;
-        kill(ic);
-        const home = new Vec3(ic.position.x, ic.position.y, 0);
-        // launchHop tính theo px Board; icon nằm trong lane (scale 0.7184) nên đổi sang px lane
-        const hop = CELL.launchHop / Math.max(1e-4, this.node.parent ? Math.abs(this.node.parent.scale.y) : 1);
-        punchPosition(ic, new Vec3(0, hop, 0), CELL.launchHopDuration, home).start();
-    }
-}
 
 /**
  * ToppingColumns (ToppingGrid gốc) cho prefab ToppingLanes: 4 lane băng chuyền dọc, khối 0 = khối trước (trên cùng).
@@ -215,6 +43,7 @@ export class Lanes extends Component {
     @property({ type: Prefab, tooltip: 'Prefab ô topping đơn (ToppingCell) để tạo khối 1 ô' }) cellPrefab: Prefab | null = null;
     @property({ type: Prefab, tooltip: 'Prefab khay pack 2 ô (ToppingPack2); để trống thì dùng cellPrefab' }) pack2Prefab: Prefab | null = null;
     @property({ type: Prefab, tooltip: 'Prefab khay pack 3 ô (ToppingPack3); để trống thì dùng pack2Prefab' }) pack3Prefab: Prefab | null = null;
+    @property({ type: Mask, tooltip: 'Mask bọc các lane (BeltMask): khối có đỉnh còn trong mép dưới Mask mới hiện; trống = cắt ở viewDepth' }) mask: Mask | null = null;
     @property({ tooltip: 'Khe hở dọc giữa hai khối liền nhau trong lane (px lane); tăng = khối thưa hơn' }) spaceY = 0.2388 * U;
     @property({ tooltip: 'Độ sâu hiện khối khi lane không nằm trong Mask (px lane); cũng là quãng trồi lên lúc mở màn' }) viewDepth = 4.208196 * U;
     @property({ tooltip: 'Màu tint các khối phía sau; khối trước luôn trắng. Tối hơn = khối sau mờ hơn' }) backTint = new Color(99, 100, 103, 255);
@@ -226,6 +55,7 @@ export class Lanes extends Component {
     @property({ tooltip: 'Quãng khay ghost bay lên khi lấy hết khối (px lane)' }) takeLift = 0.15 * U;
     @property({ tooltip: 'Chu kỳ lặp hoạ tiết belt (px ToppingLanes), phải khớp ảnh belt để cuộn liền mạch' }) beltPeriod = 0.444 * U;
     @property({ tooltip: 'Scale lane so với ToppingLanes, dùng đổi quãng cuộn px lane -> px belt' }) laneScale = 0.7184;
+    @property({ type: LevelSource, tooltip: 'Chỉ trong editor: node Game để lấy level xem trước (kéo node Game vào). Không ảnh hưởng game' }) game: LevelSource | null = null;
     @property({ tooltip: 'Chỉ trong editor: hiện N khối đầu mỗi lane theo level trên Game (0 = tắt). Không lưu vào scene, không ảnh hưởng game' })
     editorPreview = 5;
 
@@ -412,9 +242,7 @@ export class Lanes extends Component {
     /** Độ sâu thấy được của lane (px lane, dương): đáy Mask bọc lane quy về toạ độ lane; không có Mask thì viewDepth. */
     visibleDepth(lane = 0): number {
         const root = this.laneRoots[lane];
-        let m = root?.parent ?? null;
-        while (m && !m.getComponent(Mask)) m = m.parent;
-        const ui = m?.getComponent(UITransform);
+        const ui = this.mask ? this.mask.node.getComponent(UITransform) : null;
         if (!root || !ui) return this.viewDepth;
         // điểm giữa mép dưới của Mask -> world -> toạ độ lane; y âm (dưới gốc lane) nên lấy -y
         const w = ui.convertToWorldSpaceAR(new Vec3(0, -ui.height * ui.anchorY, 0));
@@ -577,7 +405,10 @@ export class Lanes extends Component {
         const prefab = this.prefabFor(size);
         const node = prefab ? instantiate(prefab) : new Node('Block');
         node.active = false;
-        return new Block(node, Lanes.key(size));
+        // LaneBlock gắn sẵn trên gốc prefab khối (refs kéo trong prefab); node rỗng dự phòng thì gắn mới
+        const b = node.getComponent(Block) ?? node.addComponent(Block);
+        b.setup(Lanes.key(size));
+        return b;
     }
 
     /** Lấy khối từ pool; pool cạn thì instantiate (và cảnh báo nếu đang chơi). */
@@ -624,9 +455,12 @@ export class Lanes extends Component {
         const prefab = this.prefabFor(size);
         const g = prefab ? instantiate(prefab) : new Node('Ghost');
         g.name = 'Ghost';
-        for (const sp of g.getComponentsInChildren(Sprite)) if (sp.node.name === 'Topping' || sp.node.name === 'Glow') sp.node.active = false;
-        const cnt = g.getChildByName('Count');
-        if (cnt) cnt.active = false;
+        const v = g.getComponent(Block);
+        if (v) {
+            for (const ic of v.icons) ic.node.active = false;
+            if (v.glow) v.glow.active = false;
+            if (v.badge) v.badge.active = false;
+        }
         g.active = false;
         return g;
     }
@@ -664,8 +498,6 @@ export class Lanes extends Component {
 
     /** node khối xem trước đang hiện */
     private pvNodes: Node[] = [];
-    /** component Game tìm được trong scene (cache) */
-    private pvGame: any = null;
     /** ảnh chụp các giá trị đầu vào lần dựng trước, để biết khi nào cần dựng lại */
     private pvSeen: unknown[] = [];
     /** id của setInterval dò thay đổi */
@@ -690,21 +522,13 @@ export class Lanes extends Component {
     /** Dựng lại khi level / config / số khối đổi (Map Composer áp dụng level mới, sửa levelData tay...). */
     previewRefresh(force: boolean) {
         if (!EDITOR_NOT_IN_PREVIEW) return;
-        if (!this.pvGame || !this.pvGame.isValid) this.pvGame = this.findGame();
-        const g = this.pvGame;
+        const g = this.game;
         // so tham chiếu (===): đổi asset / mảng mới thì dựng lại; sửa giá trị bên trong cùng một object thì không nhận ra
-        const seen = [this.editorPreview, g, g?.levelData, g?.level, g?.drinks, g?.config, g?.config?.toppings,
-            this.cellPrefab, this.pack2Prefab, this.pack3Prefab, this.laneRoots.length];
+        const seen = ([this.editorPreview, g] as unknown[]).concat(g ? g.previewDeps() : [],
+            [this.cellPrefab, this.pack2Prefab, this.pack3Prefab, this.laneRoots.length]);
         if (!force && seen.length === this.pvSeen.length && seen.every((v, i) => v === this.pvSeen[i])) return;
         this.pvSeen = seen;
         this.previewBuild();
-    }
-
-    /** Game có levelData + makeLevel() (tìm theo hình dạng để không import vòng Game -> Board -> Lanes). */
-    private findGame(): any {
-        const scene = director.getScene();
-        if (!scene) return null;
-        return scene.getComponentsInChildren(Component).find(c => typeof (c as any).makeLevel === 'function' && 'levelData' in c) ?? null;
     }
 
     /** Xoá hết khối xem trước. */
@@ -720,12 +544,12 @@ export class Lanes extends Component {
     private previewBuild() {
         this.previewClear();
         const n = Math.max(0, Math.floor(this.editorPreview));
-        const g = this.pvGame;
+        const g = this.game;
         if (!n || !g) return;
         let lvl: { grid: Tile[][] } | null = null;
         try { lvl = g.makeLevel(); } catch (e) { console.warn('[Lanes] preview: không dựng được level', e); }
         if (!lvl) return;
-        const cfg = g.config;
+        const cfg = g.levelConfig;
         const icon = (id: string): SpriteFrame | null => (cfg && cfg.icon ? cfg.icon(id) : null);
         // DontSave: không ghi vào file scene; EditorOnly: không vào bản build; HideInHierarchy + LockedInEditor:
         // không hiện trong Hierarchy, không click chọn được trong Scene view. Phải gắn cho cả cây con (mark đệ quy)

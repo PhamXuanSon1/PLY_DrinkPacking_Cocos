@@ -1521,7 +1521,10 @@
     "takeLift": 15,
     "beltPeriod": 44.4,
     "laneScale": 0.7184,
-    "_id": ""
+    "_id": "",
+    "mask": {
+      "__id__": 57
+    }
   },
   {
     "__type__": "cc.CompPrefabInfo",
