@@ -1,0 +1,134 @@
+{
+  "ver": "1.0.27",
+  "importer": "image",
+  "imported": true,
+  "uuid": "74b3b9d9-a058-4d8f-adf4-1261619262de",
+  "files": [
+    ".json",
+    ".png"
+  ],
+  "subMetas": {
+    "6c48a": {
+      "importer": "texture",
+      "uuid": "74b3b9d9-a058-4d8f-adf4-1261619262de@6c48a",
+      "displayName": "citrus_ice_cup",
+      "id": "6c48a",
+      "name": "texture",
+      "userData": {
+        "wrapModeS": "clamp-to-edge",
+        "wrapModeT": "clamp-to-edge",
+        "imageUuidOrDatabaseUri": "74b3b9d9-a058-4d8f-adf4-1261619262de",
+        "isUuid": true,
+        "visible": false,
+        "minfilter": "linear",
+        "magfilter": "linear",
+        "mipfilter": "none",
+        "anisotropy": 0
+      },
+      "ver": "1.0.22",
+      "imported": true,
+      "files": [
+        ".json"
+      ],
+      "subMetas": {}
+    },
+    "f9941": {
+      "importer": "sprite-frame",
+      "uuid": "74b3b9d9-a058-4d8f-adf4-1261619262de@f9941",
+      "displayName": "citrus_ice_cup",
+      "id": "f9941",
+      "name": "spriteFrame",
+      "userData": {
+        "trimThreshold": 1,
+        "rotated": false,
+        "offsetX": 0.5,
+        "offsetY": -0.5,
+        "trimX": 2,
+        "trimY": 1,
+        "width": 118,
+        "height": 180,
+        "rawWidth": 121,
+        "rawHeight": 181,
+        "borderTop": 0,
+        "borderBottom": 0,
+        "borderLeft": 0,
+        "borderRight": 0,
+        "packable": true,
+        "pixelsToUnit": 100,
+        "pivotX": 0.5,
+        "pivotY": 0.5,
+        "meshType": 0,
+        "vertices": {
+          "rawPosition": [
+            -59,
+            -90,
+            0,
+            59,
+            -90,
+            0,
+            -59,
+            90,
+            0,
+            59,
+            90,
+            0
+          ],
+          "indexes": [
+            0,
+            1,
+            2,
+            2,
+            1,
+            3
+          ],
+          "uv": [
+            2,
+            180,
+            120,
+            180,
+            2,
+            0,
+            120,
+            0
+          ],
+          "nuv": [
+            0.01652892561983471,
+            0,
+            0.9917355371900827,
+            0,
+            0.01652892561983471,
+            0.994475138121547,
+            0.9917355371900827,
+            0.994475138121547
+          ],
+          "minPos": [
+            -59,
+            -90,
+            0
+          ],
+          "maxPos": [
+            59,
+            90,
+            0
+          ]
+        },
+        "isUuid": true,
+        "imageUuidOrDatabaseUri": "74b3b9d9-a058-4d8f-adf4-1261619262de@6c48a",
+        "atlasUuid": "",
+        "trimType": "auto"
+      },
+      "ver": "1.0.12",
+      "imported": true,
+      "files": [
+        ".json"
+      ],
+      "subMetas": {}
+    }
+  },
+  "userData": {
+    "type": "sprite-frame",
+    "fixAlphaTransparencyArtifacts": false,
+    "hasAlpha": true,
+    "redirect": "74b3b9d9-a058-4d8f-adf4-1261619262de@6c48a"
+  }
+}
