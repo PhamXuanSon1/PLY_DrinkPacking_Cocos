@@ -33,7 +33,7 @@ module.exports = function createLevelTab(api) {
         return { level: 1, hard: 'normal', customers: [], cups: [], grid: [[], [], [], []] };
     }
 
-    const fileUrl = f => (f ? 'file:///' + String(f).replace(/\\/g, '/') : '');
+    const fileUrl = f => (f ? 'file:///' + encodeURI(String(f).replace(/\\/g, '/')).replace(/#/g, '%23') : '');
     const clone = o => JSON.parse(JSON.stringify(o));
     const top = id => (cat && cat.toppings[id]) || null;
     const drink = id => (cat && cat.drinks[id]) || null;
@@ -67,6 +67,44 @@ module.exports = function createLevelTab(api) {
         const d = drink(id);
         if (!d) return el('span', { class: 'ico missing ' + (cls || ''), text: '?', title: 'đồ uống #' + id });
         return img(kind === 'full' ? d.fullFile : d.plainFile, cls, `#${id} ${d.cup}: ${d.recipe.map(t => (top(t) || { name: t }).name).join(' + ')}`);
+    }
+
+    /** Một sprite của prefab cốc đặt tuyệt đối trong khung preview; ảnh trim thì cắt bằng background. */
+    function partEl(p, l, t, w, h, cls) {
+        const tr = p.trim;
+        const style = `left:${l}px;top:${t}px;width:${w}px;height:${h}px;` + (p.a < 1 ? `opacity:${p.a};` : '');
+        if (!tr || (!tr.x && !tr.y && tr.w === tr.rw && tr.h === tr.rh)) return el('img', { class: cls, src: fileUrl(p.file), draggable: 'false', style });
+        const kx = w / tr.w, ky = h / tr.h;
+        return el('div', { class: cls, style: style + `background-image:url("${fileUrl(p.file)}");background-size:${tr.rw * kx}px ${tr.rh * ky}px;background-position:${-tr.x * kx}px ${-tr.y * ky}px;` });
+    }
+
+    /**
+     * Preview cốc ghép từ sprite của prefab: ly trơn + lớp topping đã rót (đúng chỗ như trong game).
+     * Lớp chưa rót vẽ mờ (ghost) để thấy còn thiếu gì; small = không vẽ lớp thiếu.
+     */
+    function cupPreview(id, pour, size, small) {
+        const d = drink(id);
+        const box = el('div', { class: 'cupview', style: `width:${size}px;height:${size}px` });
+        const parts = d && (d.parts || []).filter(p => p.tag !== 'done');
+        if (!parts || !parts.length) {
+            box.append(cupImg(id, 'full', 'cupview-fallback'));
+            return box;
+        }
+        let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+        for (const p of parts) { x0 = Math.min(x0, p.x); y0 = Math.min(y0, p.y); x1 = Math.max(x1, p.x + p.w); y1 = Math.max(y1, p.y + p.h); }
+        const k = size / Math.max(x1 - x0, y1 - y0);
+        const ox = (size - (x1 - x0) * k) / 2, oy = (size - (y1 - y0) * k) / 2;
+        const on = new Set((pour || []).map(t => (top(t) || {}).key));
+        for (const p of parts) {
+            let cls = 'cv-part';
+            if (p.tag.startsWith('layer:') && !on.has(p.tag.slice(6))) {
+                if (small) continue;
+                cls += ' ghost';
+            }
+            if (p.tag === 'deco' && !on.size) continue;
+            box.append(partEl(p, ox + (p.x - x0) * k, oy + (y1 - (p.y + p.h)) * k, p.w * k, p.h * k, cls));
+        }
+        return box;
     }
 
     /** pour hợp lệ = hoán vị hoặc tập con công thức (không rỗng, không lặp) — khớp NDData.isRecipePour. */
@@ -152,7 +190,7 @@ module.exports = function createLevelTab(api) {
         const pool = poolOf();
         const list = pool.length ? looks().filter(c => pool.includes(c.uuid)) : looks();
         openPicker(anchor, pool.length ? 'Chọn khách (trong danh sách random)' : 'Chọn khách', list.map(c => ({ node: portrait(c, 46), label: shortName(c.name), title: c.name + (c.angry ? '' : ' (không có mặt giận riêng → tint đỏ khi giận)'), value: c.name, on: c.name === cur })),
-            onPick, [{ text: '🎲 Ngẫu nhiên', value: '' }]);
+            onPick, [{ text: '🎲 Ngẫu nhiên', value: '' }], { w: 340 });
     }
 
     /** Nhu cầu topping theo thứ tự ly: [{t}] — mỗi phần tử là 1 phần topping. */
@@ -208,19 +246,20 @@ module.exports = function createLevelTab(api) {
         picker = null;
     }
 
-    /** items: [{ node, title, value }]; extra: [{ text, value, cls }] */
-    function openPicker(anchor, title, items, onPick, extra) {
+    /** items: [{ node, title, value }]; extra: [{ text, value, cls }]; opt: { w, cols, cls } */
+    function openPicker(anchor, title, items, onPick, extra, opt) {
         closePicker();
-        const grid = el('div', { class: 'pick-grid' });
+        opt = opt || {};
+        const grid = el('div', { class: 'pick-grid', style: `grid-template-columns:repeat(${opt.cols || 5}, 1fr)` });
         for (const it of items) {
             grid.append(el('button', { class: 'pick-item' + (it.on ? ' on' : ''), title: it.title, onclick: e => { e.stopPropagation(); closePicker(); onPick(it.value); } }, it.node, el('span', { text: it.label || '' })));
         }
         const foot = el('div', { class: 'pick-foot' });
         for (const x of extra || []) foot.append(el('button', { class: 'mini ' + (x.cls || ''), text: x.text, onclick: e => { e.stopPropagation(); closePicker(); onPick(x.value); } }));
-        picker = el('div', { class: 'picker', onclick: e => e.stopPropagation() }, el('div', { class: 'pick-title', text: title }), grid, (extra || []).length ? foot : null);
+        const w = opt.w || 300;
+        picker = el('div', { class: 'picker ' + (opt.cls || ''), style: `width:${w}px`, onclick: e => e.stopPropagation() }, el('div', { class: 'pick-title', text: title }), grid, (extra || []).length ? foot : null);
         root.append(picker);
         const r = anchor.getBoundingClientRect(), rr = root.getBoundingClientRect();
-        const w = 280;
         let x = r.left - rr.left, y = r.bottom - rr.top + 4;
         if (x + w > rr.width - 8) x = Math.max(8, rr.width - w - 8);
         picker.style.left = x + 'px';
@@ -230,14 +269,16 @@ module.exports = function createLevelTab(api) {
     }
 
     function pickTopping(anchor, cur, onPick) {
-        openPicker(anchor, 'Chọn topping', cat.toppings.map(t => ({ node: img(t.file), label: t.name, title: `${t.name} (#${t.id})`, value: t.id, on: t.id === cur })), onPick);
+        openPicker(anchor, 'Chọn topping', cat.toppings.map(t => ({ node: img(t.file), label: t.name, title: `${t.name} (#${t.id})`, value: t.id, on: t.id === cur })), onPick, null, { w: 380, cols: 6, cls: 'big' });
     }
 
-    function pickDrink(anchor, cur, kind, onPick, allowRemove) {
+    /** Chọn đồ uống: ảnh ly thành phẩm + hàng topping của công thức. */
+    function pickDrink(anchor, cur, onPick, allowRemove) {
         openPicker(anchor, 'Chọn đồ uống', cat.drinks.map(d => ({
-            node: img(kind === 'full' ? d.fullFile : d.plainFile), label: '#' + d.id,
+            node: el('div', { class: 'pd' }, img(d.fullFile, 'pd-img'), el('div', { class: 'pd-rec' }, ...d.recipe.map(t => toppingImg(t, 'tiny')))),
+            label: d.cup,
             title: `#${d.id} ${d.cup}: ${d.recipe.map(t => (top(t) || { name: t }).name).join(' + ')}`, value: d.id, on: d.id === cur,
-        })), onPick, allowRemove ? [{ text: '✕ Bỏ món này', value: -1, cls: 'danger' }] : null);
+        })), onPick, allowRemove ? [{ text: '✕ Bỏ món này', value: -1, cls: 'danger' }] : null, { w: 470, cols: 5, cls: 'big' });
     }
 
     // ---------- sửa bản nháp ----------
@@ -381,94 +422,114 @@ module.exports = function createLevelTab(api) {
         return n;
     }
 
-    // ---------- bảng Khách & món (khách | món + nguyên liệu | chân dung) ----------
+    // ---------- bảng Khách & món: lưới thẻ khách, mỗi món là một ô có preview cốc ----------
 
-    function dishChip(i, g, x, k) {
+    /** Thẻ món: preview cốc (bấm để đổi đồ uống), nút topping bật/tắt, thanh ◀ ▶ ✕ hiện khi rê chuột. */
+    function dishTile(i, g, x, k) {
         const dd = drink(x.drink);
-        const icon = el('button', { class: 'ico-btn', title: 'Đổi đồ uống' }, cupImg(x.drink, 'full', 'cup-ico'));
-        icon.addEventListener('click', e => {
+        const n = g.cups.length;
+        const names = x.pour.map(t => (top(t) || { name: '#' + t }).name).join(' + ');
+        const full = !!dd && x.pour.length === dd.recipe.length;
+        const cupBtn = el('button', { class: 'dt-cup', title: (dd ? `${dd.cup}: ${names}` : '?') + '\nBấm để đổi đồ uống' }, cupPreview(x.drink, x.pour, 96));
+        cupBtn.addEventListener('click', e => {
             e.stopPropagation();
-            pickDrink(icon, x.drink, 'full', v => editGuests(`Khách ${i + 1} món ${k + 1}: ${drink(v).cup}`, D => { D.guests[i].cups[k] = { drink: v, pour: drink(v).recipe.slice() }; }));
+            pickDrink(cupBtn, x.drink, v => v < 0
+                ? editGuests(`Khách ${i + 1}: bỏ món ${k + 1}`, D => D.guests[i].cups.splice(k, 1))
+                : editGuests(`Khách ${i + 1} món ${k + 1}: ${drink(v).cup}`, D => { D.guests[i].cups[k] = { drink: v, pour: drink(v).recipe.slice() }; }), true);
         });
-        const chips = el('div', { class: 'ing-chips' });
+        const ings = el('div', { class: 'dt-ings' });
         for (const t of dd ? dd.recipe : []) {
             const on = x.pour.includes(t);
-            const chip = el('button', { class: 'ing-chip' + (on ? ' on' : ''), title: (top(t) || { name: '#' + t }).name + (on ? ' — bấm để bỏ' : ' — bấm để chọn') }, toppingImg(t, 'small'));
-            chip.addEventListener('click', e => {
+            const nm = (top(t) || { name: '#' + t }).name;
+            const b = el('button', { class: 'dt-ing' + (on ? ' on' : ''), title: nm + (on ? ': có trong ly, bấm để bỏ' : ': chưa có, bấm để thêm') }, toppingImg(t));
+            b.addEventListener('click', e => {
                 e.stopPropagation();
                 if (on && x.pour.length <= 1) return status('Mỗi món cần ít nhất 1 nguyên liệu.', 'warn');
-                editGuests(`Khách ${i + 1} món ${k + 1}: ${on ? 'bỏ' : 'chọn'} ${(top(t) || { name: t }).name}`, D => {
+                editGuests(`Khách ${i + 1} món ${k + 1}: ${on ? 'bỏ' : 'thêm'} ${nm}`, D => {
                     const X = D.guests[i].cups[k];
                     const set = new Set(X.pour);
                     if (on) set.delete(t); else set.add(t);
                     X.pour = drink(X.drink).recipe.filter(r => set.has(r));
                 });
             });
-            chips.append(chip);
+            ings.append(b);
         }
-        const names = x.pour.map(t => (top(t) || { name: '#' + t }).name).join(', ');
-        const n = g.cups.length;
-        return el('div', { class: 'dish' },
-            el('span', { class: 'dish-n', text: String(k + 1) }), icon,
-            el('div', { class: 'dish-body' },
-                el('div', { class: 'dish-title', title: names },
-                    el('b', { text: dd ? `#${dd.id} ${dd.cup}` : '?' }),
-                    el('span', { class: 'hint', text: dd ? ` · ${x.pour.length}/${dd.recipe.length} · ${names}` : '' })),
-                chips),
-            el('span', { class: 'dish-act' },
-                el('button', { class: 'icon-btn', text: '◀', title: 'Món lên trước', disabled: k === 0, onclick: () => editGuests(`Khách ${i + 1}: món ${k + 1} lên`, D => { const c = D.guests[i].cups; c.splice(k - 1, 0, c.splice(k, 1)[0]); }) }),
-                el('button', { class: 'icon-btn', text: '▶', title: 'Món xuống sau', disabled: k === n - 1, onclick: () => editGuests(`Khách ${i + 1}: món ${k + 1} xuống`, D => { const c = D.guests[i].cups; c.splice(k + 1, 0, c.splice(k, 1)[0]); }) }),
-                el('button', { class: 'icon-btn del', text: '✕', title: 'Bỏ món', onclick: () => editGuests(`Khách ${i + 1}: bỏ món ${k + 1}`, D => D.guests[i].cups.splice(k, 1)) })));
+        const acts = el('div', { class: 'dt-acts' },
+            el('button', { class: 'icon-btn', text: '◀', title: 'Món lên trước', disabled: k === 0, onclick: () => editGuests(`Khách ${i + 1}: món ${k + 1} lên`, D => { const c = D.guests[i].cups; c.splice(k - 1, 0, c.splice(k, 1)[0]); }) }),
+            el('button', { class: 'icon-btn', text: '▶', title: 'Món xuống sau', disabled: k === n - 1, onclick: () => editGuests(`Khách ${i + 1}: món ${k + 1} xuống`, D => { const c = D.guests[i].cups; c.splice(k + 1, 0, c.splice(k, 1)[0]); }) }),
+            el('button', { class: 'icon-btn del', text: '✕', title: 'Bỏ món', onclick: () => editGuests(`Khách ${i + 1}: bỏ món ${k + 1}`, D => D.guests[i].cups.splice(k, 1)) }));
+        return el('div', { class: 'dtile' + (full ? '' : ' partial') },
+            el('span', { class: 'dt-n', text: String(k + 1) }), acts, cupBtn,
+            el('div', { class: 'dt-name' },
+                el('b', { text: dd ? dd.cup.replace(/^drink_/, '#') : '?' }),
+                el('span', { class: 'dt-count' + (full ? '' : ' part'), text: dd ? `${x.pour.length}/${dd.recipe.length}` : '' })),
+            ings);
+    }
+
+    function guestCard(gs, i) {
+        const g = gs[i];
+        const spot = ['đứng phải', 'đứng trái', 'chờ 1', 'chờ 2'][i] || 'xếp hàng';
+        const c = lookOf(g.look);
+        const choose = e => {
+            e.stopPropagation();
+            pickLook(e.currentTarget, g.look, v => editGuests(`Khách ${i + 1}: ${v ? shortName(v) : 'ngẫu nhiên'}`, D => { D.guests[i].look = v; }));
+        };
+        const pool = poolOf();
+        const sub = [spot];
+        if (c && pool.length && !pool.includes(c.uuid)) sub.push('⚠ ngoài danh sách random');
+        if (c && !c.angry) sub.push('tint đỏ khi giận');
+        const head = el('div', { class: 'gc-head' },
+            el('span', { class: 'g-idx', text: String(i + 1) }),
+            el('button', { class: 'g-portrait-btn', title: 'Đổi nhân vật khách', onclick: choose }, portrait(c, 38)),
+            el('div', { class: 'gc-who', title: 'Đổi nhân vật khách', onclick: choose },
+                el('b', { text: c ? shortName(c.name) : 'Ngẫu nhiên' }),
+                el('span', { class: 'hint', text: sub.join(' · ') })),
+            el('span', { class: 'spacer' }),
+            el('span', { class: 'gc-acts' },
+                el('button', { class: 'icon-btn', text: '▲', title: 'Lên trước', disabled: i === 0, onclick: () => editGuests(`Khách ${i + 1}: lên`, D => D.guests.splice(i - 1, 0, D.guests.splice(i, 1)[0])) }),
+                el('button', { class: 'icon-btn', text: '▼', title: 'Xuống sau', disabled: i === gs.length - 1, onclick: () => editGuests(`Khách ${i + 1}: xuống`, D => D.guests.splice(i + 1, 0, D.guests.splice(i, 1)[0])) }),
+                el('button', { class: 'icon-btn', text: '⧉', title: 'Nhân bản khách (cùng món, cùng nhân vật)', onclick: () => editGuests(`Nhân bản khách ${i + 1}`, D => D.guests.splice(i + 1, 0, clone(D.guests[i]))) }),
+                el('button', { class: 'icon-btn del', text: '✕', title: 'Xoá khách', onclick: () => editGuests(`Xoá khách ${i + 1}`, D => D.guests.splice(i, 1)) })));
+        const dishes = el('div', { class: 'gc-dishes' });
+        g.cups.forEach((x, k) => dishes.append(dishTile(i, g, x, k)));
+        if (g.cups.length < 4) {
+            const add = el('button', { class: 'dtile add' + (g.cups.length ? ' slim' : ''), title: 'Thêm món (tối đa 4, bong bóng order)' }, el('span', { class: 'dt-plus', text: '＋' }), g.cups.length ? null : el('span', { text: 'Thêm món' }));
+            add.addEventListener('click', e => {
+                e.stopPropagation();
+                pickDrink(add, -1, v => editGuests(`Khách ${i + 1}: thêm ${drink(v).cup}`, D => D.guests[i].cups.push({ drink: v, pour: drink(v).recipe.slice() })));
+            });
+            dishes.append(add);
+        }
+        return el('div', { class: 'gcard' + (i < 2 ? ' served' : '') + (g.cups.length ? '' : ' empty-guest') }, head, dishes,
+            g.cups.length ? null : el('div', { class: 'hint warn-text', text: 'chưa có món: khách trống bị bỏ khi lưu' }));
+    }
+
+    /** Dải ly theo thứ tự lên băng chuyền (ly của khách 1 trước). */
+    function beltStrip(gs) {
+        const strip = el('div', { class: 'belt' });
+        let n = 0;
+        gs.forEach((g, i) => {
+            if (!g.cups.length) return;
+            const grp = el('div', { class: 'belt-grp', title: 'Khách ' + (i + 1) }, el('span', { class: 'belt-g', text: 'K' + (i + 1) }));
+            for (const x of g.cups) {
+                n++;
+                grp.append(el('div', { class: 'belt-cup', title: `Ly ${n}: ${(drink(x.drink) || { cup: '?' }).cup}` }, cupPreview(x.drink, x.pour, 44, true), el('span', { text: String(n) })));
+            }
+            strip.append(grp);
+        });
+        return strip;
     }
 
     function guestsCard(d) {
         const gs = ensureGuests(d);
-        const list = el('div', { class: 'guests2' });
-        gs.forEach((g, i) => {
-            const spot = ['đứng phải', 'đứng trái', 'chờ 1', 'chờ 2'][i] || 'xếp hàng';
-            const parts = g.cups.reduce((s, x) => s + x.pour.length, 0);
-            const left = el('div', { class: 'g-left' },
-                el('span', { class: 'g-idx', text: String(i + 1) }),
-                el('b', { text: 'Khách ' + (i + 1) }),
-                el('span', { class: 'tag', text: spot }),
-                el('span', { class: 'hint', text: `${g.cups.length} món · ${parts} nguyên liệu` }));
-            const dishes = el('div', { class: 'g-dishes' });
-            if (!g.cups.length) dishes.append(el('span', { class: 'hint warn-text', text: 'chưa có món — khách trống bị bỏ khi lưu' }));
-            g.cups.forEach((x, k) => dishes.append(dishChip(i, g, x, k)));
-            if (g.cups.length < 4) {
-                const add = el('button', { class: 'mini add', text: '＋ thêm món ▾' });
-                add.addEventListener('click', e => {
-                    e.stopPropagation();
-                    pickDrink(add, -1, 'full', v => editGuests(`Khách ${i + 1}: thêm ${drink(v).cup}`, D => D.guests[i].cups.push({ drink: v, pour: drink(v).recipe.slice() })));
-                });
-                dishes.append(add);
-            } else dishes.append(el('span', { class: 'hint', text: 'tối đa 4 món (bong bóng order)' }));
-            const c = lookOf(g.look);
-            const choose = e => {
-                e.stopPropagation();
-                pickLook(e.currentTarget, g.look, v => editGuests(`Khách ${i + 1}: ${v ? shortName(v) : 'ngẫu nhiên'}`, D => { D.guests[i].look = v; }));
-            };
-            const pool = poolOf();
-            const sub = c ? [pool.length && !pool.includes(c.uuid) ? '⚠ ngoài danh sách random' : '', c.gender === 1 ? '♂ nam' : c.gender === 2 ? '♀ nữ' : '', c.angry ? '' : 'không có mặt giận → tint đỏ'].filter(Boolean).join(' · ')
-                : 'random trong danh sách khách (tab Khách & đơn)';
-            const right = el('div', { class: 'g-right' },
-                el('button', { class: 'g-portrait-btn', title: 'Đổi khách', onclick: choose }, portrait(c, 84)),
-                el('div', { class: 'g-look' },
-                    el('b', { text: c ? shortName(c.name) : 'Ngẫu nhiên' }),
-                    el('span', { class: 'hint', text: sub }),
-                    el('button', { class: 'mini', text: 'Đổi ▾', onclick: choose })));
-            const acts = el('div', { class: 'g-acts' },
-                el('button', { class: 'icon-btn', text: '▲', title: 'Lên trước', disabled: i === 0, onclick: () => editGuests(`Khách ${i + 1}: lên`, D => D.guests.splice(i - 1, 0, D.guests.splice(i, 1)[0])) }),
-                el('button', { class: 'icon-btn', text: '▼', title: 'Xuống sau', disabled: i === gs.length - 1, onclick: () => editGuests(`Khách ${i + 1}: xuống`, D => D.guests.splice(i + 1, 0, D.guests.splice(i, 1)[0])) }),
-                el('button', { class: 'icon-btn', text: '⧉', title: 'Nhân bản khách (cùng món, cùng nhân vật)', onclick: () => editGuests(`Nhân bản khách ${i + 1}`, D => D.guests.splice(i + 1, 0, clone(D.guests[i]))) }),
-                el('button', { class: 'icon-btn del', text: '✕', title: 'Xoá khách', onclick: () => editGuests(`Xoá khách ${i + 1}`, D => D.guests.splice(i, 1)) }));
-            list.append(el('div', { class: 'g-row' }, left, dishes, right, acts));
-        });
+        const list = el('div', { class: 'gcards' });
+        gs.forEach((g, i) => list.append(guestCard(gs, i)));
         if (!gs.length) list.append(el('div', { class: 'hint', text: 'Chưa có khách. Bấm "＋ Khách", chọn nhân vật, thêm món và chọn nguyên liệu cho từng món.' }));
         const addGuest = el('button', { class: 'mini add', text: '＋ Khách', onclick: () => editGuests('Thêm khách', D => D.guests.push({ look: '', cups: [] })) });
         return el('div', { class: 'sub-card' },
             el('div', { class: 'sub-head' }, el('b', { text: `Khách & món (${gs.length} khách · ${d.cups.length} ly)` }),
-                el('span', { class: 'hint', text: 'bấm chip nguyên liệu để chọn / bỏ; ly lên băng chuyền theo thứ tự khách' }), el('span', { class: 'spacer' }), addGuest),
+                el('span', { class: 'hint', text: 'bấm cốc để đổi đồ uống · bấm topping để thêm / bỏ khỏi ly (mờ = chưa có)' }), el('span', { class: 'spacer' }), addGuest),
+            d.cups.length ? el('div', { class: 'belt-wrap' }, el('span', { class: 'hint', text: 'Thứ tự ly lên băng chuyền' }), beltStrip(gs)) : null,
             list);
     }
 
@@ -650,7 +711,7 @@ module.exports = function createLevelTab(api) {
                 e.stopPropagation();
                 const list = cat.toppings.slice().sort((a, b) => (used.has(b.id) ? 1 : 0) - (used.has(a.id) ? 1 : 0));
                 openPicker(add, 'Thêm nguyên liệu (món đang dùng xếp trước)', list.map(t => ({ node: img(t.file), label: t.name, title: `${t.name} (#${t.id})${used.has(t.id) ? ' · món đang dùng' : ''}`, value: t.id, on: used.has(t.id) })),
-                    v => edit(`Line ${l + 1}: thêm ${top(v).name}`, D => { while (D.grid.length <= l) D.grid.push([]); D.grid[l].push({ t: v, n: 1 }); }));
+                    v => edit(`Line ${l + 1}: thêm ${top(v).name}`, D => { while (D.grid.length <= l) D.grid.push([]); D.grid[l].push({ t: v, n: 1 }); }), null, { w: 380, cols: 6, cls: 'big' });
             });
             box.append(add);
             wrap.append(box);
