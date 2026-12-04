@@ -172,6 +172,9 @@ export class Customers extends Component {
         this.looks = looks.slice();
         this.nextData = 0;
         this.doneCount = 0;
+        // huỷ hẹn giờ của level trước (khách đi ra sau leaveDelay, khách chờ đi vào): chạy lại init khi còn hẹn giờ cũ
+        // thì leave() sẽ release một Active đã về pool -> cùng node bị đẩy vào pool 2 lần, 2 khách dùng chung node
+        this.unscheduleAllCallbacks();
         for (const a of this.busy.slice()) this.release(a);
         this.slots = [null, null, null, null];
         this.panelRight?.clear();
@@ -255,7 +258,8 @@ export class Customers extends Component {
     /** Dừng mọi anim / hẹn giờ của khách, ẩn node và trả về pool theo tên prefab. */
     private release(a: Active) {
         const i = this.busy.indexOf(a);
-        if (i >= 0) this.busy.splice(i, 1);
+        if (i < 0) return; // đã release rồi: không đẩy node vào pool lần nữa
+        this.busy.splice(i, 1);
         a.visual.unscheduleAllCallbacks();
         a.visual.stopWalk();
         a.visual.stopAnim();
