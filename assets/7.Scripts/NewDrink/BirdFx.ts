@@ -86,7 +86,8 @@ export class BirdFx extends Component {
 
     private gizmoGfx: Graphics | null = null;
 
-    private sprite: Sprite | null = null;
+    @property({ type: Sprite, tooltip: 'Sprite chim trên chính node Bird: tắt khi chờ, bật trong lúc bay' })
+    sprite: Sprite | null = null;
     private baseScale = 1;
     private flying = false;
     private wait = 0;
@@ -100,7 +101,6 @@ export class BirdFx extends Component {
     /** Khi chơi: ẩn sprite, nhớ scale gốc, hẹn lượt bay đầu sau firstDelayMin..Max giây. */
     start(): void {
         if (EDITOR) return;
-        this.sprite = this.getComponent(Sprite);
         this.baseScale = Math.abs(this.node.scale.x) || 1;
         if (this.sprite) this.sprite.enabled = false;
         this.wait = rand(this.firstDelayMin, this.firstDelayMax);
@@ -174,10 +174,9 @@ export class BirdFx extends Component {
 
     // ---------------- Gizmo (chỉ trong editor) ----------------
 
-    /** Xoá node gizmo (tìm theo tên nếu mất tham chiếu, vd sau khi reload script). */
+    /** Xoá node gizmo đang giữ (node DontSave nên mất tham chiếu sau reload script cũng không bị lưu vào scene). */
     private clearGizmo(): void {
-        const parent = this.node.parent;
-        const n = this.gizmoGfx?.node ?? parent?.getChildByName(GIZMO_NAME);
+        const n = this.gizmoGfx?.node;
         if (n && n.isValid) n.destroy();
         this.gizmoGfx = null;
     }
@@ -187,15 +186,13 @@ export class BirdFx extends Component {
         const parent = this.node.parent;
         if (!parent) return null;
         if (this.gizmoGfx && this.gizmoGfx.isValid && this.gizmoGfx.node.parent === parent) return this.gizmoGfx;
-        let n = parent.getChildByName(GIZMO_NAME);
-        if (!n) {
-            n = new Node(GIZMO_NAME);
-            // DontSave: không ghi vào scene/prefab; HideInHierarchy + LockedInEditor: không thấy, không chọn được
-            n.hideFlags |= CCObject.Flags.DontSave | CCObject.Flags.HideInHierarchy | CCObject.Flags.LockedInEditor;
-            n.layer = this.node.layer;
-            parent.addChild(n);
-        }
-        this.gizmoGfx = n.getComponent(Graphics) ?? n.addComponent(Graphics);
+        if (this.gizmoGfx && this.gizmoGfx.isValid) this.gizmoGfx.node.destroy();
+        const n = new Node(GIZMO_NAME);
+        // DontSave: không ghi vào scene/prefab; HideInHierarchy + LockedInEditor: không thấy, không chọn được
+        n.hideFlags |= CCObject.Flags.DontSave | CCObject.Flags.HideInHierarchy | CCObject.Flags.LockedInEditor;
+        n.layer = this.node.layer;
+        parent.addChild(n);
+        this.gizmoGfx = n.addComponent(Graphics);
         return this.gizmoGfx;
     }
 

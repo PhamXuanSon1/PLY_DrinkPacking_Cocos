@@ -3425,7 +3425,10 @@
     "margin": 80,
     "direction": 2,
     "showGizmo": true,
-    "_id": ""
+    "_id": "",
+    "sprite": {
+      "__id__": 143
+    }
   },
   {
     "__type__": "cc.CompPrefabInfo",
