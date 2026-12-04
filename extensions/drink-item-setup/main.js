@@ -141,9 +141,15 @@ async function board() {
 
 // ---------- đọc trạng thái ----------
 
+/** Cốc đang hiện trong CupAnchor (cốc bật đầu tiên; không có thì cốc đầu). */
+function shownCup(anchor) {
+    const kids = anchor.children || [];
+    return kids.find(c => c.active) || kids[0];
+}
+
 async function readStation(st, cat) {
     const anchor = must(child(st, 'CupAnchor'), st.name + '/CupAnchor');
-    const cup = (anchor.children || [])[0];
+    const cup = shownCup(anchor);
     const m = cup && /Cup_drink_(\d+)/.exec(cup.name);
     const drink = m ? cat.drinks.findIndex(d => d.cup === 'drink_' + m[1]) : 0;
     const view = comp(await dump(st.uuid), 'RecipeCardView');
@@ -195,17 +201,21 @@ async function readOrder(area, side, cat) {
 async function applyStation(st, s, cat, log) {
     const d = cat.drinks[s.drink];
     const anchor = must(child(st, 'CupAnchor'), st.name + '/CupAnchor');
-    let cup = (anchor.children || [])[0];
-    if (!cup || cup.name !== 'Cup_drink_' + d.cup.split('_')[1]) {
-        for (const c of anchor.children || []) await req('scene', 'remove-node', { uuid: c.uuid });
-        const uuid = await req('scene', 'create-node', { parent: anchor.uuid, assetUuid: d.prefabUuid, name: 'Cup_' + d.cup });
+    // CupAnchor trong prefab MixStations có sẵn vài cốc (Station cache theo tên): không xoá được con của
+    // prefab instance, nên chỉ bật cốc cần dùng và tắt các cốc còn lại; thiếu thì mới tạo thêm
+    const want = 'Cup_' + d.cup;
+    let cupUuid = ((anchor.children || []).find(c => c.name === want) || {}).uuid;
+    if (!cupUuid) {
+        cupUuid = await req('scene', 'create-node', { parent: anchor.uuid, assetUuid: d.prefabUuid, name: want });
         // create-node trả về bản sao không liên kết: nối lại để vẫn là prefab instance
-        await req('scene', 'link-prefab', uuid, d.prefabUuid);
-        log.push(`${st.name}: đổi cốc -> ${d.cup}`);
+        await req('scene', 'link-prefab', cupUuid, d.prefabUuid);
+        log.push(`${st.name}: thêm cốc ${d.cup}`);
     }
-    // tree mới sau khi có thể đã đổi cốc
+    // tree mới sau khi có thể đã thêm cốc
     const t = await req('scene', 'query-node-tree', st.uuid);
-    cup = (child(t, 'CupAnchor').children || [])[0];
+    const cups = child(t, 'CupAnchor').children || [];
+    for (const c of cups) if (!!c.active !== (c.uuid === cupUuid)) await setActive(c.uuid, c.uuid === cupUuid);
+    const cup = cups.find(c => c.uuid === cupUuid);
     const have = new Set(s.recipe.filter((_, k) => s.filled[k]).map(id => cat.toppings[id].key));
     const all = s.recipe.length > 0 && s.recipe.every((_, k) => s.filled[k]);
     const tops = child(cup, 'Toppings');
