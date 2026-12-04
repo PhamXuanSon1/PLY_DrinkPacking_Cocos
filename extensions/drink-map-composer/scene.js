@@ -61,59 +61,6 @@ function ccMod() {
     }
 }
 
-function loadAsset(uuid) {
-    const cc = ccMod();
-    return new Promise((resolve, reject) => cc.assetManager.loadAny({ uuid }, (err, a) => (err ? reject(err) : resolve(a))));
-}
-
-function relOf(root, n) {
-    const segs = [];
-    for (let c = n; c && c !== root; c = c.parent) segs.unshift(c.name);
-    return segs.join('/');
-}
-
-/** Số đo một prefab khối topping giống Block (gốc khối, đỉnh / đáy khay, icon mẫu, màu gốc sprite). */
-function measureBlock(node, size) {
-    const cc = ccMod();
-    const body = node.getChildByName('Body') || node;
-    const spriteAt = (p, name) => {
-        const c = p.getChildByName(name);
-        return c && c.getComponent(cc.Sprite);
-    };
-    const tray = spriteAt(body, 'Tray') || spriteAt(body, 'Visual');
-    let top = 50, bottom = -50;
-    if (tray) {
-        const ui = tray.node.getComponent(cc.UITransform);
-        const h = ui.height * Math.abs(tray.node.scale.y);
-        const cy = (tray.node.parent === node ? 0 : body.position.y) + tray.node.position.y + (0.5 - ui.anchorY) * h;
-        top = cy + h / 2;
-        bottom = cy - h / 2;
-    }
-    const icons = [];
-    const iconNodes = [];
-    if (size > 1) {
-        for (const s of body.children) if (s.name.startsWith('Slot_')) { const t = s.getChildByName('Topping'); if (t) iconNodes.push(t); }
-    } else {
-        const t = body.getChildByName('Topping');
-        if (t) iconNodes.push(t);
-    }
-    for (const t of iconNodes) {
-        const ui = t.getComponent(cc.UITransform);
-        icons.push({ rel: relOf(node, t), w: ui.width, h: ui.height, s: t.scale.x });
-    }
-    const badge = node.getChildByName('Count');
-    const sprites = node.getComponentsInChildren(cc.Sprite)
-        .filter(sp => !badge || !sp.node.isChildOf(badge) || sp.node === badge)
-        .map(sp => ({ rel: relOf(node, sp.node), color: { r: sp.color.r, g: sp.color.g, b: sp.color.b, a: sp.color.a } }));
-    const glow = body.getChildByName('Glow');
-    return {
-        size, top, bottom, icons, sprites,
-        glow: glow ? relOf(node, glow) : '',
-        count: badge ? 'Count' : '',
-        label: badge && badge.getChildByName('Text') ? 'Count/Text' : '',
-    };
-}
-
 function findComp(name) {
     const cc = ccMod();
     const scene = cc.director.getScene();
@@ -122,27 +69,10 @@ function findComp(name) {
     return list && list.length ? list[0] : null;
 }
 
-exports.methods.levelContext = async function (blockUuids) {
-    const cc = ccMod();
-    const out = { blocks: {}, lanes: null, game: null, errors: [] };
-    for (const [size, uuid] of Object.entries(blockUuids || {})) {
-        try {
-            const prefab = await loadAsset(uuid);
-            const n = cc.instantiate(prefab);
-            out.blocks[size] = measureBlock(n, Number(size));
-            n.destroy();
-        } catch (e) {
-            out.errors.push(`prefab ${size}: ${e.message || e}`);
-        }
-    }
-    const lanes = findComp('Lanes');
-    if (lanes) {
-        const t = lanes.backTint;
-        out.lanes = { spaceY: lanes.spaceY, viewDepth: typeof lanes.visibleDepth === "function" ? lanes.visibleDepth(0) : lanes.viewDepth, backTint: t ? { r: t.r, g: t.g, b: t.b, a: t.a } : null };
-    }
+/** Thông tin scene cho bake level: node có component Game (ghi levelData). */
+exports.methods.levelContext = async function () {
     const game = findComp('Game');
-    if (game) out.game = game.node.uuid;
-    return out;
+    return { game: game ? game.node.uuid : null };
 };
 
 exports.load = function () {};

@@ -135,13 +135,7 @@ async function loadCatalog(L) {
             parts: await cupParts(d.prefab),
         });
     }
-    const blocks = {};
-    for (const [size, url] of Object.entries(cfg.blocks)) {
-        const info = await assetInfo(url);
-        if (!info) throw new Error('Không thấy prefab khối: ' + url);
-        blocks[size] = info.uuid;
-    }
-    catCache = { toppings, drinks, blocks, levelsDir: cfg.levelsDir };
+    catCache = { toppings, drinks, levelsDir: cfg.levelsDir };
     return catCache;
 }
 
@@ -314,7 +308,6 @@ function close(a, b) {
 // ---------- lập kế hoạch ----------
 
 const C = (r, g, b, a) => ({ r: Math.round(r), g: Math.round(g), b: Math.round(b), a: Math.round(a == null ? 255 : a) });
-const mulColor = (base, tint) => C(base.r * tint.r / 255, base.g * tint.g / 255, base.b * tint.b / 255, base.a * tint.a / 255);
 
 /**
  * ctx = { L, cat, board (tree), sceneInfo (levelContext), defaults: { slotId: prefabUuid } }
@@ -335,71 +328,13 @@ async function plan(ctx, data, opts) {
     };
     const watchTree = t => t && flatten(t).forEach(u => watch.add(u));
 
-    // ----- lane topping -----
+    // ----- lane topping: khối do Lanes tạo lúc chạy từ levelData, scene không giữ khối nào -----
     const lanesRoot = childPath(board, cfg.lanes);
     if (!lanesRoot) notes.push(`⚠ Không thấy ${cfg.lanes} trong Board: bỏ qua lane.`);
     else {
-        const laneNodes = (lanesRoot.children || []).filter(c => /^Lane_\d+$/.test(c.name)).sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
-        const lcfg = sceneInfo.lanes || { spaceY: 23.88, viewDepth: 420.8196, backTint: C(99, 100, 103) };
-        const backTint = lcfg.backTint || C(99, 100, 103);
-        const all = laneUnits(lvl.grid, laneNodes.length);
-        if (lvl.grid.length > laneNodes.length) notes.push(`Level có ${lvl.grid.length} cột, scene có ${laneNodes.length} lane: cột thừa dồn vào lane ngắn nhất (như runtime).`);
-        for (let l = 0; l < laneNodes.length; l++) {
-            const lane = laneNodes[l];
+        for (const lane of (lanesRoot.children || []).filter(c => /^Lane_\d+$/.test(c.name))) {
             watchTree(lane);
-            const list = all[l];
-            const old = [];
-            for (const c of lane.children || []) old.push({ uuid: c.uuid, name: c.name, asset: prefabAssetOf(await dumpOf(c.uuid), c.uuid), tree: c });
-            const refs = [];
-            const reused = new Set();
-            // khối r giữ lại node cũ thứ r nếu cùng prefab; còn lại xoá / tạo mới
-            list.forEach((u, r) => {
-                const size = Math.min(3, u.length);
-                const asset = cat.blocks[size];
-                if (old[r] && old[r].asset === asset) {
-                    refs.push({ uuid: old[r].uuid, old: old[r] });
-                    reused.add(r);
-                } else refs.push({ key: newKey(`${lane.name}/Block_${r}`), asset, size });
-            });
-            old.forEach((o, r) => {
-                if (!reused.has(r)) ops.push({ op: 'remove', uuid: o.uuid, what: `${lane.name}/${o.name}` });
-            });
-            refs.forEach((x, r) => {
-                if (x.key) ops.push({ op: 'create', key: x.key, parent: { uuid: lane.uuid }, asset: x.asset, name: `Block_${r}`, what: `${lane.name}/Block_${r} (${['', 'ToppingCell', 'ToppingPack2', 'ToppingPack3'][x.size]})` });
-            });
-            if (refs.length) ops.push({ op: 'order', parent: { uuid: lane.uuid }, items: refs.map(x => (x.key ? { key: x.key } : { uuid: x.uuid })), what: `${lane.name}: thứ tự khối` });
-            // vị trí như Lanes.rowY: hiện khối có đỉnh còn trong BeltMask (viewDepth = Lanes.visibleDepth), khối ngoài mask vẫn bake nhưng tắt
-            let prevBottom = 0;
-            list.forEach((u, r) => {
-                const size = Math.min(3, u.length);
-                const m = sceneInfo.blocks[size];
-                const base = refs[r].key ? { key: refs[r].key } : { uuid: refs[r].uuid };
-                const at = rel => Object.assign({ rel }, base);
-                const y = r === 0 ? 0 : prevBottom - lcfg.spaceY - m.top;
-                prevBottom = y + m.bottom;
-                const front = r === 0;
-                const visible = front || (y + m.top >= -lcfg.viewDepth - 0.01 && r <= 17);
-                const label = `${lane.name}/Block_${r}`;
-                if (refs[r].uuid && refs[r].old.name !== `Block_${r}`) set(at(''), 'name', 'String', `Block_${r}`, { what: `${label}: đổi tên` });
-                set(at(''), 'position', 'cc.Vec3', { x: 0, y, z: 0 }, { what: `${label}: y ${y.toFixed(1)}` });
-                set(at(''), 'active', 'Boolean', visible, { what: `${label}: ${visible ? 'hiện' : 'tắt (ngoài tầm nhìn)'}` });
-                u.forEach((t, k) => {
-                    const ic = m.icons[k];
-                    const tp = cat.toppings[t.t];
-                    if (!ic || !tp) return;
-                    set(at(ic.rel), 'spriteFrame', 'cc.SpriteFrame', { uuid: tp.frame }, { comp: 'cc.Sprite', what: `${label}: ${tp.key}${u.length > 1 ? ' (ô ' + (k + 1) + ')' : ''}` });
-                    set(at(ic.rel), 'contentSize', 'cc.Size', { width: tp.w, height: tp.h }, { comp: 'cc.UITransform', what: `${label}: cỡ icon` });
-                    const s = (Math.max(ic.w, ic.h) * ic.s) / Math.max(tp.w, tp.h);
-                    set(at(ic.rel), 'scale', 'cc.Vec3', { x: s, y: s, z: 1 }, { what: `${label}: scale icon` });
-                });
-                const n = u[0].n || 1;
-                if (m.count) set(at(m.count), 'active', 'Boolean', u.length === 1 && front && n > 1, { what: `${label}: số ${u.length === 1 && front && n > 1 ? 'hiện' : 'ẩn'}` });
-                if (m.label && u.length === 1) set(at(m.label), 'string', 'String', String(n), { comp: 'cc.Label', what: `${label}: ×${n}` });
-                if (m.glow) set(at(m.glow), 'active', 'Boolean', front, { what: `${label}: viền trắng ${front ? 'bật' : 'tắt'}` });
-                if (visible) {
-                    for (const sp of m.sprites) set(at(sp.rel), 'color', 'cc.Color', front ? sp.color : mulColor(sp.color, backTint), { comp: 'cc.Sprite', what: `${label}: màu ${front ? 'trước' : 'sau'}` });
-                }
-            });
+            for (const c of lane.children || []) ops.push({ op: 'remove', uuid: c.uuid, what: `${lane.name}/${c.name} (khối bake cũ)` });
         }
     }
 

@@ -214,11 +214,6 @@
     "levelsDir": "db://assets/9.Levels/NewDrink/Levels",
     "drinks": "db://assets/9.Levels/NewDrink/Levels/drinks.json",
     "catalog": "../drink-item-setup/data/catalog.json",
-    "blocks": {
-      "1": "db://assets/5.Prefabs/NewDrink/ItemSetup/Toppings/ToppingCell.prefab",
-      "2": "db://assets/5.Prefabs/NewDrink/ItemSetup/Toppings/ToppingPack2.prefab",
-      "3": "db://assets/5.Prefabs/NewDrink/ItemSetup/Toppings/ToppingPack3.prefab"
-    },
     "lanes": "ToppingLanes/BeltMask",
     "conveyor": "CupConveyor",
     "stations": "MixStations",
