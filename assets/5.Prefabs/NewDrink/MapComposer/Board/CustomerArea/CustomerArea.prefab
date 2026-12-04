@@ -3185,7 +3185,19 @@
     "panelShowDuration": 0.22,
     "bubbleShowDuration": 0.25,
     "bubbleHideDuration": 0.15,
-    "_id": ""
+    "_id": "",
+    "spriteRight": {
+      "__id__": 164
+    },
+    "spriteLeft": {
+      "__id__": 176
+    },
+    "labelRight": {
+      "__id__": 159
+    },
+    "labelLeft": {
+      "__id__": 171
+    }
   },
   {
     "__type__": "cc.CompPrefabInfo",

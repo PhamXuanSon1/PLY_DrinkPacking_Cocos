@@ -29,6 +29,12 @@ export class OrderPanelView extends Component {
     @property({ type: Node, tooltip: 'Node chứa Item_0..Item_3' })
     items: Node | null = null;
 
+    @property({ type: [Sprite], tooltip: 'Sprite hình món Item_0..Item_3 theo thứ tự (con của items)' })
+    itemSprites: Sprite[] = [];
+
+    @property({ type: [Node], tooltip: 'Dấu tích Check của từng món (Item_i/Check), cùng thứ tự với itemSprites' })
+    itemChecks: Node[] = [];
+
     @property({ type: CCFloat, tooltip: 'Chiều cao bong bóng 2 hàng của game gốc (px) = bubble.size.y × scale. Cạnh ô = (refHeight − 2·padding − gap) / 2' })
     refHeight = 174.429;
 
@@ -174,14 +180,14 @@ export class OrderPanelView extends Component {
         }
     }
 
-    /** Các node món Item_* trong `items`, theo thứ tự node con. */
+    /** Các node món Item_* (node của itemSprites), theo thứ tự kéo trong Inspector. */
     itemNodes(): Node[] {
-        return this.items ? this.items.children.filter(c => c.name.startsWith('Item_')) : [];
+        return this.itemSprites.filter(s => !!s).map(s => s.node);
     }
 
     /** Thu hình món vừa ô `cell`, tâm hình nằm giữa ô; dấu tích giữ cỡ checkSize ở góc dưới phải. */
     private fit(item: Node, i: number): void {
-        const sf = item.getComponent(Sprite)?.spriteFrame;
+        const sf = this.itemSprites[i]?.spriteFrame;
         const ut = item.getComponent(UITransform);
         if (!sf || !ut) return;
         const size = sf.originalSize;
@@ -190,7 +196,7 @@ export class OrderPanelView extends Component {
         ut.setAnchorPoint(0.5, 0.5);
         item.setScale(s, s, 1);
         this.fitScale[i] = s;
-        const check = item.getChildByName('Check');
+        const check = this.itemChecks[i];
         if (check) {
             const cu = check.getComponent(UITransform);
             const k = cu ? this.checkSize / Math.max(cu.width, cu.height, 1) : 1;
@@ -214,11 +220,10 @@ export class OrderPanelView extends Component {
 
     /** Đổi hình các món và co bong bóng theo số món (không anim). */
     setOrder(frames: (SpriteFrame | null)[]): void {
-        const list = this.itemNodes();
         frames.forEach((f, i) => {
-            const sp = list[i]?.getComponent(Sprite);
+            const sp = this.itemSprites[i];
             if (sp) { sp.spriteFrame = f; sp.color = Color.WHITE; }
-            const ck = list[i]?.getChildByName('Check');
+            const ck = this.itemChecks[i];
             if (ck) ck.active = false;
         });
         this.count = Math.max(1, frames.length);
@@ -227,9 +232,9 @@ export class OrderPanelView extends Component {
     /** Đánh dấu món `index` đã giao (không anim). */
     setServed(index: number, served: boolean): void {
         const item = this.itemNodes()[index];
-        const check = item?.getChildByName('Check');
+        const check = this.itemChecks[index];
         if (check) check.active = served;
-        const sp = item?.getComponent(Sprite);
+        const sp = this.itemSprites[index];
         if (sp) sp.color = served ? this.servedColor : Color.WHITE;
         const s = this.fitScale[index];
         if (item && s) item.setScale(s * (served ? this.servedScale : 1), s * (served ? this.servedScale : 1), 1);
@@ -295,8 +300,8 @@ export class OrderPanelView extends Component {
         const it = this.itemNodes()[i];
         const s = this.fitScale[i];
         if (!it || !s) return;
-        const sp = it.getComponent(Sprite);
-        const ck = it.getChildByName('Check');
+        const sp = this.itemSprites[i];
+        const ck = this.itemChecks[i];
         if (ck) {
             const cs = ck.scale.clone();
             Tween.stopAllByTarget(ck);
@@ -351,7 +356,7 @@ export class OrderPanelView extends Component {
 
     /** GetItemCenter (world): tâm hình món i, đích bay của ly giao; không có món thì trả vị trí panel. */
     itemCenter(i: number, out = new Vec3()): Vec3 {
-        const sp = this.itemNodes()[i]?.getComponent(Sprite);
+        const sp = this.itemSprites[i];
         if (!sp) return this.node.getWorldPosition(out);
         return spriteCenterWorld(sp, out);
     }

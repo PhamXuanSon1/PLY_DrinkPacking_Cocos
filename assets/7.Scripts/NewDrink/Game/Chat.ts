@@ -40,8 +40,12 @@ interface SpotClock { spot: number; who: Active | null; progress: number; elapse
 @ccclass('Chat')
 export class Chat extends Component {
     @property({ type: Customers, tooltip: 'Hàng khách (Customers) để biết khách nào đang chờ và cho khách nhún khi nói' }) customers: Customers | null = null;
-    @property({ type: Node, tooltip: 'Bong bóng chat của khách bên phải (con có Label)' }) bubbleRight: Node | null = null;
-    @property({ type: Node, tooltip: 'Bong bóng chat của khách bên trái (con có Label)' }) bubbleLeft: Node | null = null;
+    @property({ type: Node, tooltip: 'Node bong bóng chat của khách bên phải (ChatRight)' }) bubbleRight: Node | null = null;
+    @property({ type: Node, tooltip: 'Node bong bóng chat của khách bên trái (ChatLeft)' }) bubbleLeft: Node | null = null;
+    @property({ type: Sprite, tooltip: 'Sprite nền bong bóng phải (trên chính node bubbleRight): đổi ảnh khát / giận' }) spriteRight: Sprite | null = null;
+    @property({ type: Sprite, tooltip: 'Sprite nền bong bóng trái (trên chính node bubbleLeft): đổi ảnh khát / giận' }) spriteLeft: Sprite | null = null;
+    @property({ type: Label, tooltip: 'Label câu thoại của bong bóng phải (ChatRight/Text)' }) labelRight: Label | null = null;
+    @property({ type: Label, tooltip: 'Label câu thoại của bong bóng trái (ChatLeft/Text)' }) labelLeft: Label | null = null;
     @property({ type: SpriteFrame, tooltip: 'Bong bóng câu khát (giọt mồ hôi góc phải)' }) thirstyFrame: SpriteFrame | null = null;
     @property({ type: SpriteFrame, tooltip: 'Bong bóng câu giận (dấu gân đỏ góc phải)' }) angryFrame: SpriteFrame | null = null;
     @property({ type: Font, tooltip: 'Font chữ thoại (để trống = font hệ thống)' }) font: Font | null = null;
@@ -125,6 +129,9 @@ export class Chat extends Component {
 
     /** Bong bóng chat của chỗ `spot`. */
     private bubbleOf(spot: number) { return spot === SpotRight ? this.bubbleRight : this.bubbleLeft; }
+    /** Sprite nền / Label thoại của bong bóng b (phải hoặc trái). */
+    private spriteOf(b: Node) { return b === this.bubbleRight ? this.spriteRight : this.spriteLeft; }
+    private labelOf(b: Node) { return b === this.bubbleRight ? this.labelRight : this.labelLeft; }
 
     /**
      * Cho khách `a` ở chỗ của đồng hồ `c` nói một câu (angry = câu giận + mặt giận + giọng giận).
@@ -150,7 +157,7 @@ export class Chat extends Component {
         }
         const lines = angry ? ANGRY : THIRSTY;
         this.styleBubble(bubble, angry ? this.angryFrame : this.thirstyFrame);
-        const label = bubble.getComponentInChildren(Label);
+        const label = this.labelOf(bubble);
         if (label) {
             label.string = lines[Math.floor(Math.random() * lines.length)];
             label.color = angry ? this.angryColor : this.thirstyColor;
@@ -181,14 +188,14 @@ export class Chat extends Component {
      * Đặt ảnh, cỡ bong bóng = bubbleWidth × tỉ lệ ảnh, rồi đặt khung Label theo textInset + font / cỡ chữ.
      */
     private styleBubble(b: Node, frame: SpriteFrame | null) {
-        const sp = b.getComponent(Sprite), ui = b.getComponent(UITransform);
+        const sp = this.spriteOf(b), ui = b.getComponent(UITransform);
         if (!sp || !ui || !frame) return;
         sp.spriteFrame = frame;
         sp.type = Sprite.Type.SIMPLE;
         sp.sizeMode = Sprite.SizeMode.CUSTOM;
         const o = frame.originalSize, w = this.bubbleWidth, h = w * o.height / o.width;
         ui.setContentSize(w, h);
-        const label = b.getComponentInChildren(Label);
+        const label = this.labelOf(b);
         if (!label) return;
         const lu = label.getComponent(UITransform)!, k = this.textInset;
         const left = -ui.anchorX * w, bottom = -ui.anchorY * h;
