@@ -7,7 +7,7 @@ const { ccclass, property } = _decorator;
 
 /**
  * Luật ra store trong màn chơi:
- * - Click khối nguyên liệu đủ `clickLimit` lần, hoặc hết `timeLimit` giây (khi bật `useTimeLimit`):
+ * - Click khối nguyên liệu đủ `clickLimit` lần (khi bật `useClickLimit`), hoặc hết `timeLimit` giây (khi bật `useTimeLimit`):
  *   khoá bàn chơi (khối không bay, ly băng chuyền không phản hồi), rồi lần click tiếp theo ở BẤT KỲ ĐÂU mới ra store.
  *   Khối ở lần click thứ `clickLimit` vẫn bay bình thường.
  * - Thua: ra store sau `loseDelay` giây (để kịp nghe sound thua).
@@ -22,7 +22,10 @@ export class StoreRedirect extends Component {
     @property({ type: Node, tooltip: 'Node phát sự kiện màn chơi (GameEvents). Để trống = tự tìm node có Game trong scene' })
     eventSource: Node | null = null;
 
-    @property({ tooltip: 'Click khối nguyên liệu đủ số lần này thì khoá bàn chơi, click tiếp ở đâu cũng ra store (0 = tắt)' })
+    @property({ tooltip: 'Bật luật số click: click khối nguyên liệu đủ `clickLimit` lần thì khoá bàn chơi, click tiếp ở đâu cũng ra store' })
+    useClickLimit = true;
+
+    @property({ tooltip: 'Click khối nguyên liệu đủ số lần này thì khoá bàn chơi, click tiếp ở đâu cũng ra store (0 = tắt)', visible(this: StoreRedirect) { return this.useClickLimit; } })
     clickLimit = 25;
 
     @property({ tooltip: 'Bật luật thời gian: hết `timeLimit` giây thì khoá bàn chơi, click tiếp ở đâu cũng ra store' })
@@ -104,7 +107,7 @@ export class StoreRedirect extends Component {
     private onIngredientTap(): void {
         if (!this.playing) return;
         this.clicks++;
-        if (this.clickLimit > 0 && this.clicks >= this.clickLimit) this.arm();
+        if (this.useClickLimit && this.clickLimit > 0 && this.clicks >= this.clickLimit) this.arm();
     }
 
     /** Khoá bàn chơi; click tiếp theo ở bất kỳ đâu sẽ mở store. */
