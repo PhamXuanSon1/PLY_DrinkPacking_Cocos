@@ -1,4 +1,5 @@
 import { _decorator, Color, Component, instantiate, Label, Mask, Node, Prefab, Sprite, SpriteFrame, Tween, tween, UIOpacity, UITransform, Vec3 } from 'cc';
+import { PREVIEW } from 'cc/env';
 import { Tile } from './Data';
 import { backOut, kill, punchPosition, quadIn, quadOut, sineInOut, sineOut, tw } from './Tw';
 import { child, lerpColor, opacityOf, setFrame, spriteAt, spriteCenterWorld, tintSprite, U } from './Kit';
@@ -162,28 +163,16 @@ export class Block {
         const hop = CELL.launchHop / Math.max(1e-4, this.node.parent ? Math.abs(this.node.parent.scale.y) : 1);
         punchPosition(ic, new Vec3(0, hop, 0), CELL.launchHopDuration, home).start();
     }
-
-    /** ToppingColumns.Ghost: bản sao khay (không icon) bay lên, mờ dần khi lấy hết ô. */
-    makeGhost(scaleUp: number, lift: number, dur: number) {
-        const g = instantiate(this.node);
-        g.setParent(this.node.parent);
-        g.setPosition(this.node.position);
-        for (const sp of g.getComponentsInChildren(Sprite)) if (sp.node.name === 'Topping' || sp.node.name === 'Glow') sp.node.active = false;
-        const cnt = g.getChildByName('Count');
-        if (cnt) cnt.active = false;
-        const op = opacityOf(g);
-        op.opacity = 255;
-        const s0 = this.node.scale.clone();
-        g.setScale(s0);
-        tween(g).to(dur, { scale: new Vec3(s0.x * scaleUp, s0.y * scaleUp, 1), position: new Vec3(g.position.x, g.position.y + lift, 0) }, { easing: quadOut }).start();
-        tween(op).to(dur, { opacity: 0 }, { easing: quadIn }).call(() => g.destroy()).start();
-    }
 }
 
 /**
  * ToppingColumns (ToppingGrid gốc) cho prefab ToppingLanes: 4 lane băng chuyền dọc, khối 0 = khối trước (trên cùng).
  * Toạ độ local của lane = px lane (lane scale 0.7184). Khối nối nhau: gốc khối sau = đáy khối trước − spaceY − đỉnh khối sau.
  * Hiện mọi khối có đỉnh còn trong Mask bọc lane (khối cuối lộ một phần vẫn hiện); không có Mask thì cắt ở −viewDepth.
+ *
+ * Khối không đặt sẵn trong scene: init() tạo đủ khối cho số khối tối đa cùng lúc nằm trong mask (theo từng kích thước),
+ * lúc chơi chỉ xoay vòng qua pool (lấy khối trước -> vào pool -> khối mới ở đáy lấy từ pool). Ghost khi lấy khối cũng
+ * dùng lại node, nên sau init không còn instantiate.
  */
 @ccclass('Lanes')
 export class Lanes extends Component {
@@ -219,25 +208,8 @@ export class Lanes extends Component {
         this.beltBase = this.belts.map(b => b.position.y);
         this.beltOffset = this.belts.map(() => 0);
         this.beltCur = this.belts.map(() => 0);
-        // Khối do Map Composer "Áp dụng" đặt sẵn trong scene: nhận làm view có sẵn (không instantiate lại lúc chạy).
-        // Mỗi lane giữ đúng thứ tự khối đã bake; init() dùng lại chúng trước, thiếu mới lấy pool / prefab.
-        const bt = this.backTint;
-        const near = (c: Color) => Math.abs(c.r - bt.r) < 3 && Math.abs(c.g - bt.g) < 3 && Math.abs(c.b - bt.b) < 3;
-        this.baked = this.laneRoots.map(r => r.children.filter(c => c.active || c.name.startsWith('Block')).map(c => {
-            // khối sau được bake với màu tối (backTint): đưa về màu gốc trước khi Block ghi nhớ màu nền
-            for (const sp of c.getComponentsInChildren(Sprite)) if (near(sp.color)) sp.color = Color.WHITE;
-            return new Block(c, Lanes.sizeOf(c));
-        }));
-    }
-
-    private baked: Block[][] = [];
-
-    /** Kích thước khối theo cấu trúc prefab: Body/Slot_i (pack) hoặc ô đơn. */
-    static sizeOf(n: Node): number {
-        const body = n.getChildByName('Body');
-        if (!body) return 1;
-        const k = body.children.filter(c => c.name.startsWith('Slot_')).length;
-        return Math.max(1, k);
+        // scene cũ còn khối do Map Composer bake sẵn: bỏ, khối giờ tạo lúc chạy
+        for (const r of this.laneRoots) for (const c of r.children.slice()) c.destroy();
     }
 
     /** Gom các ô liền nhau cùng pack id (>0) thành 1 khối (tối đa 3 ô / pack). */
@@ -261,10 +233,42 @@ export class Lanes extends Component {
         // Level có nhiều cột hơn số lane: dồn khối thừa vào lane ngắn nhất.
         for (let c = this.columns; c < grid.length; c++) for (const u of Lanes.units(grid[c])) this.lanes[this.shortest()].push(u);
         this.concealed = false;
+        this.warmed = false;
+        this.prewarm();
         for (let l = 0; l < this.columns; l++) this.sync(l, false);
-        // khối bake dư (level đổi mà chưa bake lại) cất vào pool
-        for (const pre of this.baked) while (pre.length) this.release(pre.pop()!);
+        this.warmed = true;
     }
+
+    /**
+     * Tạo trước đủ khối cho cả level: với mỗi lane, giả lập lấy dần khối trước và đếm số khối mỗi kích thước cùng nằm
+     * trong mask; cộng mức cao nhất của các lane. Lane lấy theo thứ tự nào thì số khối hiện cùng lúc cũng không vượt
+     * tổng này, nên lúc chơi pool không cạn. Ghost: 2 cái mỗi kích thước có trong level.
+     */
+    private prewarm() {
+        const need = new Map<number, number>();
+        for (let l = 0; l < this.columns; l++) {
+            const units = this.lanes[l];
+            const depth = this.visibleDepth(l);
+            const peak = new Map<number, number>();
+            for (let t = 0; t < units.length; t++) {
+                const rest = units.slice(t);
+                const n = this.rowY(rest, [], depth).length;
+                const cnt = new Map<number, number>();
+                for (let r = 0; r < n; r++) { const k = Lanes.key(rest[r].tiles.length); cnt.set(k, (cnt.get(k) ?? 0) + 1); }
+                cnt.forEach((v, k) => peak.set(k, Math.max(peak.get(k) ?? 0, v)));
+            }
+            peak.forEach((v, k) => need.set(k, (need.get(k) ?? 0) + v));
+        }
+        need.forEach((n, size) => {
+            const pool = this.poolOf(size);
+            while (pool.length < n) pool.push(this.create(size));
+            const gp = this.ghostPool(size);
+            while (gp.length < 2) gp.push(this.createGhost(size));
+        });
+    }
+
+    /** Khóa pool theo prefab thực dùng (khối > 3 ô dùng ToppingPack3). */
+    private static key(size: number) { return Math.min(3, Math.max(1, size)); }
 
     private shortest(): number {
         let best = 0;
@@ -323,7 +327,7 @@ export class Lanes extends Component {
     /** Lấy hết khối front: ghost khay, lane cuộn lên. */
     take(lane: number) {
         const cell = this.frontCell(lane);
-        if (cell) cell.makeGhost(this.takeScale, this.takeLift, this.takeDuration);
+        if (cell) this.playGhost(cell);
         this.lanes[lane].shift();
         if (cell) { this.shown[lane].shift(); this.despawn(cell); }
         this.sync(lane, true);
@@ -373,7 +377,6 @@ export class Lanes extends Component {
         if (view && view.size === size) return { top: view.top, bottom: view.bottom };
         let e = this.ext.get(size);
         if (!e) {
-            for (const pre of this.baked) for (const b of pre) if (b.size === size) { e = { top: b.top, bottom: b.bottom }; this.ext.set(size, e); return e; }
             const b = this.make(size);
             e = { top: b.top, bottom: b.bottom };
             this.ext.set(size, e);
@@ -467,31 +470,98 @@ export class Lanes extends Component {
         }, sineInOut).start();
     }
 
-    private make(size: number): Block {
-        const pool = this.pools.get(size);
-        if (pool && pool.length) return pool.pop()!;
+    private poolOf(size: number): Block[] {
+        const k = Lanes.key(size);
+        let pool = this.pools.get(k);
+        if (!pool) { pool = []; this.pools.set(k, pool); }
+        return pool;
+    }
+
+    /** Số lần phải instantiate sau init (đáng ra = 0); preview in cảnh báo để biết prewarm tính thiếu. */
+    static lateMade = 0;
+    private warmed = false;
+
+    private noteMade(what: string) {
+        if (!this.warmed) return;
+        Lanes.lateMade++;
+        if (PREVIEW) console.warn(`[Lanes] instantiate ${what} khi đang chơi: prewarm tính thiếu`);
+    }
+
+    private create(size: number): Block {
         const prefab = this.prefabFor(size);
         const node = prefab ? instantiate(prefab) : new Node('Block');
-        return new Block(node, size);
+        node.active = false;
+        return new Block(node, Lanes.key(size));
+    }
+
+    private make(size: number): Block {
+        const pool = this.poolOf(size);
+        if (pool.length) return pool.pop()!;
+        this.noteMade('khối ' + size + ' ô');
+        return this.create(size);
     }
 
     private release(b: Block) {
         kill(b.node);
         b.node.removeFromParent();
         b.node.active = false;
-        let pool = this.pools.get(b.size);
-        if (!pool) { pool = []; this.pools.set(b.size, pool); }
-        pool.push(b);
+        this.poolOf(b.size).push(b);
     }
 
     private spawn(lane: number, size: number): Block {
-        const pre = this.baked[lane];
-        const at = pre ? pre.findIndex(x => x.size === size) : -1;
-        const b = at >= 0 ? pre.splice(at, 1)[0] : this.make(size);
+        const b = this.make(size);
         b.node.setParent(this.laneRoots[lane]);
         b.reset();
         return b;
     }
 
     private despawn(c: Block) { this.release(c); }
+
+    // ---------- ghost: bản sao khay (không icon) bay lên, mờ dần khi lấy hết ô ----------
+
+    private ghosts = new Map<number, Node[]>();
+
+    private ghostPool(size: number): Node[] {
+        const k = Lanes.key(size);
+        let pool = this.ghosts.get(k);
+        if (!pool) { pool = []; this.ghosts.set(k, pool); }
+        return pool;
+    }
+
+    /** Khay rỗng dựng một lần từ prefab: tắt icon, viền và số. */
+    private createGhost(size: number): Node {
+        const prefab = this.prefabFor(size);
+        const g = prefab ? instantiate(prefab) : new Node('Ghost');
+        g.name = 'Ghost';
+        for (const sp of g.getComponentsInChildren(Sprite)) if (sp.node.name === 'Topping' || sp.node.name === 'Glow') sp.node.active = false;
+        const cnt = g.getChildByName('Count');
+        if (cnt) cnt.active = false;
+        g.active = false;
+        return g;
+    }
+
+    /** ToppingColumns.Ghost: khay bay lên takeLift, phóng takeScale, mờ dần trong takeDuration rồi về pool. */
+    private playGhost(cell: Block) {
+        const pool = this.ghostPool(cell.size);
+        let g = pool.pop();
+        if (!g) { this.noteMade('ghost ' + cell.size + ' ô'); g = this.createGhost(cell.size); }
+        const node = g;
+        kill(node);
+        node.setParent(cell.node.parent);
+        node.active = true;
+        node.angle = 0;
+        node.setPosition(cell.node.position);
+        const s0 = cell.node.scale.clone();
+        node.setScale(s0);
+        const op = opacityOf(node);
+        Tween.stopAllByTarget(op);
+        op.opacity = 255;
+        const dur = this.takeDuration, up = this.takeScale;
+        tween(node).to(dur, { scale: new Vec3(s0.x * up, s0.y * up, 1), position: new Vec3(node.position.x, node.position.y + this.takeLift, 0) }, { easing: quadOut }).start();
+        tween(op).to(dur, { opacity: 0 }, { easing: quadIn }).call(() => {
+            node.removeFromParent();
+            node.active = false;
+            pool.push(node);
+        }).start();
+    }
 }
