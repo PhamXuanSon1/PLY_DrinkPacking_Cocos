@@ -38,6 +38,9 @@
     "_components": [
       {
         "__id__": 76
+      },
+      {
+        "__id__": 83
       }
     ],
     "_prefab": {
@@ -1802,5 +1805,83 @@
     },
     "fileId": "db8tI3HVRGf7TIlH+LFn2L",
     "targetOverrides": null
+  },
+  {
+    "__type__": "CupLayer",
+    "id": "Lemon",
+    "node": {
+      "__id__": 23
+    }
+  },
+  {
+    "__type__": "CupLayer",
+    "id": "IceCream",
+    "node": {
+      "__id__": 33
+    }
+  },
+  {
+    "__type__": "CupLayer",
+    "id": "Jasmine",
+    "node": {
+      "__id__": 43
+    }
+  },
+  {
+    "__type__": "CupLayer",
+    "id": "Peach",
+    "node": {
+      "__id__": 63
+    }
+  },
+  {
+    "__type__": "dfd4de6RFVFopUnY9gsy/hB",
+    "_name": "",
+    "_objFlags": 0,
+    "__editorExtras__": {},
+    "node": {
+      "__id__": 1
+    },
+    "_enabled": true,
+    "__prefab": {
+      "__id__": 84
+    },
+    "squash": 0.08,
+    "squashDuration": 0.25,
+    "layerPopDuration": 0.3,
+    "spawnScale": 0.3,
+    "settleDuration": 0.28,
+    "anticipateAngle": 5,
+    "anticipatePeriod": 0.06,
+    "base": {
+      "__id__": 5
+    },
+    "done": {
+      "__id__": 15
+    },
+    "mouth": {
+      "__id__": 8
+    },
+    "layers": [
+      {
+        "__id__": 79
+      },
+      {
+        "__id__": 80
+      },
+      {
+        "__id__": 81
+      },
+      {
+        "__id__": 82
+      }
+    ],
+    "decoNode": {
+      "__id__": 53
+    }
+  },
+  {
+    "__type__": "cc.CompPrefabInfo",
+    "fileId": "F7r+ST0ObHzFKD1jwGHX0S"
   }
 ]

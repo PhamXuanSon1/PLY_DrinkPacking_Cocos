@@ -38,6 +38,9 @@
     "_components": [
       {
         "__id__": 52
+      },
+      {
+        "__id__": 57
       }
     ],
     "_prefab": {
@@ -1248,5 +1251,61 @@
     },
     "fileId": "4b/NVQyllEwZy296mrZPxx",
     "targetOverrides": null
+  },
+  {
+    "__type__": "CupLayer",
+    "id": "Peach",
+    "node": {
+      "__id__": 23
+    }
+  },
+  {
+    "__type__": "CupLayer",
+    "id": "IceCream",
+    "node": {
+      "__id__": 33
+    }
+  },
+  {
+    "__type__": "dfd4de6RFVFopUnY9gsy/hB",
+    "_name": "",
+    "_objFlags": 0,
+    "__editorExtras__": {},
+    "node": {
+      "__id__": 1
+    },
+    "_enabled": true,
+    "__prefab": {
+      "__id__": 58
+    },
+    "squash": 0.08,
+    "squashDuration": 0.25,
+    "layerPopDuration": 0.3,
+    "spawnScale": 0.3,
+    "settleDuration": 0.28,
+    "anticipateAngle": 5,
+    "anticipatePeriod": 0.06,
+    "base": {
+      "__id__": 5
+    },
+    "done": {
+      "__id__": 15
+    },
+    "mouth": {
+      "__id__": 8
+    },
+    "layers": [
+      {
+        "__id__": 55
+      },
+      {
+        "__id__": 56
+      }
+    ],
+    "decoNode": null
+  },
+  {
+    "__type__": "cc.CompPrefabInfo",
+    "fileId": "3SDbTA/1XwcjbOLi3FvWx7"
   }
 ]
