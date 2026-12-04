@@ -515,7 +515,7 @@ export class Lanes extends Component {
     private previewStop() {
         if (this.pvTimer) clearInterval(this.pvTimer);
         this.pvTimer = null;
-        this.previewClear();
+        this.previewClear(false);
     }
 
     /** Dựng lại khi level / config / số khối đổi (Map Composer áp dụng level mới, sửa levelData tay...). */
@@ -531,8 +531,9 @@ export class Lanes extends Component {
     }
 
     /** Xoá hết khối xem trước. */
-    private previewClear() {
-        for (const n of this.pvNodes) if (n.isValid) { n.removeFromParent(); n.destroy(); }
+    /** detach = false khi đang tắt / xoá component: Cocos cấm đổi cây node lúc đang kích hoạt / tắt node cha, chỉ destroy. */
+    private previewClear(detach = true) {
+        for (const n of this.pvNodes) if (n.isValid) { if (detach) n.removeFromParent(); n.destroy(); }
         this.pvNodes = [];
     }
 

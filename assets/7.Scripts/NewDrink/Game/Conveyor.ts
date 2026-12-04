@@ -288,7 +288,7 @@ export class Conveyor extends Component {
     private previewStop() {
         if (this.pvTimer) clearInterval(this.pvTimer);
         this.pvTimer = null;
-        this.previewClear();
+        this.previewClear(false);
     }
 
     /** Dựng lại khi level / config / số trạm đổi (Map Composer áp dụng level mới, sửa levelData tay...). */
@@ -304,10 +304,11 @@ export class Conveyor extends Component {
     }
 
     /** Xoá các bản sao xem trước rồi đăng ký lại uuid của Slot thật trong editor. */
-    private previewClear() {
+    /** detach = false khi đang tắt / xoá component: Cocos cấm đổi cây node lúc đang kích hoạt / tắt node cha, chỉ destroy. */
+    private previewClear(detach = true) {
         // cấp uuid mới trước khi destroy: editor gỡ node khỏi bảng uuid theo uuid, nếu bản sao còn trùng uuid Slot thật
         // thì destroy bản sao sẽ gỡ luôn Slot thật khỏi bảng
-        for (const n of this.pvNodes) if (n.isValid) { Conveyor.reId(n); n.removeFromParent(); n.destroy(); }
+        for (const n of this.pvNodes) if (n.isValid) { Conveyor.reId(n); if (detach) n.removeFromParent(); n.destroy(); }
         this.pvNodes = [];
         this.restoreIds();
     }
