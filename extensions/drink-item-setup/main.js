@@ -285,7 +285,9 @@ exports.methods = {
             const b = await board();
             const stations = [];
             for (let i = 0; i < 4; i++) stations.push(await readStation(must(child(b, 'Station_' + i), 'Station_' + i), cat));
-            const conveyor = await readConveyor(must(child(b, 'CupConveyor'), 'CupConveyor'), cat);
+            // scene MixBelt không có băng ly: trả mảng rỗng
+            const conv = child(b, 'CupConveyor');
+            const conveyor = conv ? await readConveyor(conv, cat) : [];
             const area = must(child(b, 'CustomerArea'), 'CustomerArea');
             const orders = { right: await readOrder(area, 'right', cat), left: await readOrder(area, 'left', cat) };
             return { ok: true, state: { stations, conveyor, orders } };
@@ -318,7 +320,9 @@ exports.methods = {
             if (areas.counter) {
                 for (let i = 0; i < 4; i++) await applyStation(must(child(b, 'Station_' + i), 'Station_' + i), state.stations[i], cat, log);
             }
-            if (areas.conveyor) await applyConveyor(must(child(b, 'CupConveyor'), 'CupConveyor'), state.conveyor, cat, log);
+            const conv = child(b, 'CupConveyor');
+            if (areas.conveyor && conv) await applyConveyor(conv, state.conveyor, cat, log);
+            else if (areas.conveyor) log.push('Scene không có CupConveyor (MixBelt): bỏ qua băng chuyền.');
             if (areas.orders) {
                 const area = must(child(b, 'CustomerArea'), 'CustomerArea');
                 await applyOrder(area, 'right', state.orders.right, cat, log);
