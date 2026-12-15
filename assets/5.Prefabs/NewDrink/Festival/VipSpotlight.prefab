@@ -225,9 +225,9 @@
     "_color": {
       "__type__": "cc.Color",
       "r": 255,
-      "g": 209,
-      "b": 77,
-      "a": 153
+      "g": 214,
+      "b": 92,
+      "a": 235
     },
     "_spriteFrame": {
       "__uuid__": "96c2b8ee-3739-493b-9a30-c5cfc998d86a@f9941",
@@ -361,9 +361,9 @@
     "_color": {
       "__type__": "cc.Color",
       "r": 255,
-      "g": 217,
-      "b": 102,
-      "a": 242
+      "g": 196,
+      "b": 64,
+      "a": 255
     },
     "_spriteFrame": {
       "__uuid__": "c75f6c94-1d7e-4c37-a200-186ef486f623@f9941",
@@ -1049,8 +1049,8 @@
         "__id__": 33
       }
     ],
-    "centerHeightRatio": 0.68,
-    "glowSizeRatio": 1.35,
+    "centerHeightRatio": 0.72,
+    "glowSizeRatio": 2,
     "showDuration": 0.3,
     "hideDuration": 0.25,
     "pulseScale": 1.06,
@@ -1058,7 +1058,15 @@
     "twinkleDuration": 0.9,
     "twinkleInterval": 0.35,
     "raysSpinDuration": 8,
-    "_id": ""
+    "_id": "",
+    "starFrame": {
+      "__uuid__": "1af22895-1066-4b1a-8a4b-7fef82f880d7@f9941",
+      "__expectedType__": "cc.SpriteFrame"
+    },
+    "dustFrame": {
+      "__uuid__": "b0a43932-9727-4430-a77b-df6e8726e8eb@f9941",
+      "__expectedType__": "cc.SpriteFrame"
+    }
   },
   {
     "__type__": "cc.CompPrefabInfo",
