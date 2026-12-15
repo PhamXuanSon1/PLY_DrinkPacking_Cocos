@@ -153,8 +153,17 @@ export class IntroLogo extends Component {
         if (this.matchSplash) {
             // Engine splash: logo height = 18.5% of screen height * displayRatio,
             // centred horizontally at 3.5/6 of the height from the bottom.
-            size = (screen.height * 0.185 * this.splashDisplayRatio) / logoH;
-            this.from.set(screen.x + screen.width / 2, screen.y + screen.height * (3.5 / 6), logo.worldPosition.z);
+            // The splash draws the WHOLE image (transparent margin included). A trimmed sprite's
+            // content size is only the opaque rect, so scale by the original height and shift the
+            // flyer by the trim offset, otherwise the logo jumps bigger / off-centre on the first frame.
+            const sf = sprite.spriteFrame;
+            // trim = true: the quad (content size) covers only the trimmed rect, whatever the size mode
+            const trimmed = !!sf && sprite.trim;
+            const fullH = trimmed ? logoH * sf!.originalSize.height / Math.max(1, sf!.rect.height) : logoH;
+            size = (screen.height * 0.185 * this.splashDisplayRatio) / fullH;
+            const ox = trimmed ? sf!.offset.x * (logoW / Math.max(1, sf!.rect.width)) * size * signX : 0;
+            const oy = trimmed ? sf!.offset.y * (logoH / Math.max(1, sf!.rect.height)) * size * signY : 0;
+            this.from.set(screen.x + screen.width / 2 + ox, screen.y + screen.height * (3.5 / 6) + oy, logo.worldPosition.z);
         } else {
             size = (Math.min(screen.width, screen.height * 1.2) * this.centerWidthRatio) / logoW;
             this.from.set(screen.x + screen.width / 2, screen.y + screen.height / 2, logo.worldPosition.z);
