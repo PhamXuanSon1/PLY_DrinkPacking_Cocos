@@ -159,7 +159,10 @@ function normalize(j) {
     if (guests.some(g => g.look)) o.looks = guests.map(g => g.look); else delete o.looks;
     o.cups = (o.cups || []).filter(c => c && c.drink != null).map(c => Object.assign({}, c, { drink: Number(c.drink) }));
     o.grid = (o.grid || []).map(col => (col || []).filter(t => t && t.t != null && t.t >= 0).map(t => Object.assign({}, t, { t: Number(t.t), n: Math.max(1, Number(t.n) || 1) })));
-    while (o.grid.length < 4) o.grid.push([]);
+    // số line của level: trường `lanes` (panel Level chỉnh), không có thì theo số cột grid (tối thiểu 4 như cũ)
+    const lanes = Number(o.lanes) > 0 ? Math.floor(Number(o.lanes)) : 0;
+    if (lanes) o.lanes = lanes; else delete o.lanes;
+    while (o.grid.length < (lanes || 4)) o.grid.push([]);
     return o;
 }
 
@@ -254,7 +257,7 @@ function normalizeForSave(d) {
         if (!x.pack) delete x.pack;
         return x;
     }));
-    while (o.grid.length > 4 && !o.grid[o.grid.length - 1].length) o.grid.pop();
+    while (o.grid.length > (o.lanes || 4) && !o.grid[o.grid.length - 1].length) o.grid.pop();
     return o;
 }
 
@@ -340,6 +343,14 @@ async function plan(ctx, data, opts) {
         }
     }
 
+    // ----- số line: Lanes.laneCount = số line của level (scene phải có đủ lane dựng sẵn) -----
+    const lanesNode = childPath(board, String(cfg.lanes || '').split('/')[0]);
+    const nLanes = lvl.lanes || lvl.grid.length;
+    if (lanesNode && nLanes > 0) {
+        watch.add(lanesNode.uuid);
+        set({ uuid: lanesNode.uuid, rel: '' }, 'laneCount', 'Integer', nLanes, { comp: 'Lanes', what: `ToppingLanes: ${nLanes} line` });
+    }
+
     // ----- trạm pha: trạm i = ly i -----
     const stations = childPath(board, cfg.stations);
     if (!stations) notes.push(`⚠ Không thấy ${cfg.stations} trong Board: bỏ qua trạm.`);
@@ -376,8 +387,9 @@ async function plan(ctx, data, opts) {
     }
 
     // ----- băng chuyền: Conveyor đặt ly lúc chạy từ levelData, scene để Slot tắt (editor xem trước qua Conveyor) -----
-    const conv = childPath(board, cfg.conveyor);
-    if (!conv) notes.push(`⚠ Không thấy ${cfg.conveyor} trong Board: bỏ qua băng chuyền.`);
+    // scene MixBelt (layout_mixbelt.json: level.conveyor = null) không có băng ly
+    const conv = cfg.conveyor ? childPath(board, cfg.conveyor) : null;
+    if (!conv && cfg.conveyor) notes.push(`⚠ Không thấy ${cfg.conveyor} trong Board: bỏ qua băng chuyền.`);
     else {
         for (let s = 0; s < 4; s++) {
             const slot = childPath(conv, 'Slot_' + s);

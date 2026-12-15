@@ -30,9 +30,34 @@ const LAYOUT_FILE = path.join(__dirname, 'data', 'layout.json');
 
 const req = (...a) => Editor.Message.request(...a);
 
-/** Đọc lại mỗi lần gọi để sửa layout.json không cần tải lại extension. */
-function readLayout() {
-    return JSON.parse(fs.readFileSync(LAYOUT_FILE, 'utf8'));
+/** Tên scene đang mở (không đuôi .scene); '' nếu không biết. */
+async function currentSceneName() {
+    try {
+        const uuid = await Editor.Message.request('scene', 'query-current-scene');
+        const info = uuid ? await Editor.Message.request('asset-db', 'query-asset-info', uuid) : null;
+        return info ? String(info.name).replace(/\.(scene|prefab)$/, '') : '';
+    } catch (e) {
+        return '';
+    }
+}
+
+/**
+ * Đọc lại mỗi lần gọi để sửa layout.json không cần tải lại extension.
+ * Scene đang mở có trong `sceneLayouts` (vd MixBeltScene -> layout_mixbelt.json) thì ghi đè: mảng slots / migrate
+ * và các khoá đơn thay hẳn; level, kinds, themeAlias gộp vào bản gốc.
+ */
+async function readLayout() {
+    const L = JSON.parse(fs.readFileSync(LAYOUT_FILE, 'utf8'));
+    const file = L.sceneLayouts && L.sceneLayouts[await currentSceneName()];
+    if (!file) return L;
+    const o = JSON.parse(fs.readFileSync(path.join(path.dirname(LAYOUT_FILE), file), 'utf8'));
+    delete o.note;
+    return Object.assign({}, L, o, {
+        level: Object.assign({}, L.level, o.level || {}),
+        kinds: Object.assign({}, L.kinds, o.kinds || {}),
+        themeAlias: Object.assign({}, L.themeAlias, o.themeAlias || {}),
+        layoutFile: file,
+    });
 }
 
 const urlToFs = url => path.join(Editor.Project.path, url.replace(/^db:\/\//, '').split('/').join(path.sep));
@@ -650,7 +675,7 @@ exports.methods = {
 
     async catalog() {
         try {
-            const L = readLayout();
+            const L = await readLayout();
             const prefabs = await scanPrefabs(L);
             // default = tên prefab (hoặc đường dẫn trong prefabRoot): chuyển thư mục vẫn tìm được
             const defs = slotDefaults(L, prefabs);
@@ -667,7 +692,7 @@ exports.methods = {
     /** Prefab đang nằm ở từng slot: { board, slots: { id: { asset, node } | null } }. */
     async readScene() {
         try {
-            const L = readLayout();
+            const L = await readLayout();
             const boardUuid = await findBoard(L, false);
             if (!boardUuid) {
                 const canBuild = !!findPath(await tree(), L.board.parent);
@@ -690,7 +715,7 @@ exports.methods = {
     /** Chọn node của slot trong Hierarchy để biết dòng trên panel ứng với node nào. */
     async selectSlot(id) {
         try {
-            const L = readLayout();
+            const L = await readLayout();
             const s = L.slots.find(x => x.id === id);
             const boardUuid = s && (await findBoard(L, false));
             const cur = boardUuid && (await locate(await tree(boardUuid), s));
@@ -713,7 +738,7 @@ exports.methods = {
         let closeRecording = null;
         try {
             opts = opts || {};
-            const L = readLayout();
+            const L = await readLayout();
             const t0 = Date.now();
             // Cả lần áp dụng là MỘT bước Undo. Bước Undo chỉ khôi phục đúng các node được ghi: Board + node cha
             // của từng slot sắp đổi + cả cây của instance cũ (để cốc / khách / block đã chuyển sang instance mới
@@ -838,9 +863,9 @@ exports.methods = {
         }
     },
 
-    listMaps() {
+    async listMaps() {
         try {
-            const L = readLayout();
+            const L = await readLayout();
             const dir = urlToFs(L.mapsDir);
             if (!fs.existsSync(dir)) return { ok: true, maps: [] };
             const maps = fs.readdirSync(dir).filter(f => f.endsWith('.json')).map(f => {
@@ -859,7 +884,7 @@ exports.methods = {
     /** Trả về selection { slotId: uuid|null } của map; prefab tìm theo uuid trước, mất thì theo đường dẫn. */
     async loadMap(file) {
         try {
-            const L = readLayout();
+            const L = await readLayout();
             const data = JSON.parse(fs.readFileSync(path.join(urlToFs(L.mapsDir), file), 'utf8'));
             const selection = {}, missing = [];
             for (const [id, v] of Object.entries(data.slots || {})) {
@@ -900,7 +925,7 @@ exports.methods = {
     /** file (tuỳ chọn): ghi đè đúng file map đang sửa thay vì đặt tên file theo tên map. */
     async saveMap(name, selection, theme, file, pool) {
         try {
-            const L = readLayout();
+            const L = await readLayout();
             file = file ? path.basename(String(file)).replace(/\.json$/i, '') : safeName(name);
             if (!file) return { ok: false, error: 'Chưa đặt tên map.' };
             const slots = {};
@@ -935,7 +960,7 @@ exports.methods = {
     /** Topping / đồ uống (icon = đường dẫn file để panel hiện ảnh) + thư mục level. */
     async levelCatalog(refresh) {
         try {
-            const L = readLayout();
+            const L = await readLayout();
             if (refresh) level.resetCatalog();
             const cat = await level.loadCatalog(L);
             return { ok: true, catalog: { toppings: cat.toppings, drinks: cat.drinks, levelsDir: cat.levelsDir, customers: await customerLooks(L) } };
@@ -947,7 +972,7 @@ exports.methods = {
 
     async levelRead(uuidOrUrl) {
         try {
-            return Object.assign({ ok: true }, await level.readLevel(readLayout(), uuidOrUrl));
+            return Object.assign({ ok: true }, await level.readLevel(await readLayout(), uuidOrUrl));
         } catch (e) {
             return { ok: false, error: e.message };
         }
@@ -956,7 +981,7 @@ exports.methods = {
     /** opts = { overwrite }: không có thì chỉ tạo file mới. */
     async levelSave(name, data, opts) {
         try {
-            return Object.assign({ ok: true }, await level.saveLevel(readLayout(), name, data, opts));
+            return Object.assign({ ok: true }, await level.saveLevel(await readLayout(), name, data, opts));
         } catch (e) {
             return { ok: false, error: e.message };
         }
@@ -970,7 +995,7 @@ exports.methods = {
         const log = [];
         let undoId = null, mark = null;
         try {
-            const L = readLayout();
+            const L = await readLayout();
             const t0 = Date.now();
             const cat = await level.loadCatalog(L);
             const boardUuid = await findBoard(L, false);
@@ -1022,7 +1047,7 @@ exports.methods = {
 
     async deleteMap(file) {
         try {
-            const L = readLayout();
+            const L = await readLayout();
             const url = `${L.mapsDir}/${path.basename(String(file || ''))}`;
             if (!file || !fs.existsSync(urlToFs(url))) return { ok: false, error: 'Không thấy file map ' + file };
             await req('asset-db', 'delete-asset', url);

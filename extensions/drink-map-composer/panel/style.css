@@ -326,3 +326,12 @@ td.label.sub { color: var(--c-text-faint); font-size: 10px; text-align: right; }
 .guest.on { border-color: var(--c-accent); background: var(--c-scene-bg); color: var(--c-scene); font-weight: 600; }
 .guest.on .portrait { opacity: 1; filter: none; }
 .guest.on::after { content: '✓'; position: absolute; top: 2px; right: 4px; font-size: 12px; color: var(--c-accent); font-weight: 700; }
+
+/* tab Level: nút cờ festival trên thẻ khách (★ VIP, ♥ khách đôi) đang bật */
+.icon-btn.on { opacity: 1; background: var(--c-scene-bg); color: #ffd34d; border-color: var(--c-accent); }
+.gc-fest { margin-right: 6px; }
+.gc-fest .num { width: 54px; }
+
+/* tab Level: hàng Random (khay nối + nhân số lượng) */
+.rnd-row { gap: 4px; padding: 4px 6px; border: 1px dashed var(--c-border-strong); border-radius: 6px; }
+.rnd-row .num { width: 52px; }

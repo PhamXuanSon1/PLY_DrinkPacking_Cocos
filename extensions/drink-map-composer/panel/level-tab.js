@@ -140,6 +140,18 @@ module.exports = function createLevelTab(api) {
             const looks = d.looks || [];
             d.guests = Array.isArray(d.orders) ? d.orders.map((o, i) => ({ look: String(looks[i] || ''), cups: o })) : guestsFrom(d);
         }
+        // cờ festival của từng khách lấy từ festival.vip / couple / waits (chỉ số theo customers); nháp tạo trước khi
+        // có cờ (g.vip chưa có) cũng được gán một lần
+        if (d.guests.some(g => g.vip === undefined)) {
+            const f = d.festival || {};
+            let k = 0;
+            d.guests.forEach(g => {
+                const i = g.cups && g.cups.length ? k++ : -1;
+                g.vip = i >= 0 && (f.vip || []).includes(i);
+                g.couple = !g.vip && i >= 0 && (f.couple || []).includes(i);
+                g.wait = i >= 0 ? Number((f.waits || [])[i]) || 0 : 0;
+            });
+        }
         delete d.orders;
         return d.guests;
     }
@@ -155,6 +167,54 @@ module.exports = function createLevelTab(api) {
             const full = dd && x.pour.length === dd.recipe.length && x.pour.every((v, i) => v === dd.recipe[i]);
             d.cups.push(full || !dd ? { drink: x.drink } : { drink: x.drink, pour: x.pour.slice() });
         }
+        syncFestival(d, gs);
+    }
+
+    /** festival.vip / couple / waits sinh lại từ cờ của khách (chỉ số theo customers đã lọc khách trống). */
+    function syncFestival(d, gs) {
+        const f = d.festival;
+        if (!f) return;
+        f.vip = []; f.couple = [];
+        const waits = [];
+        gs.forEach((g, i) => {
+            if (g.vip) f.vip.push(i); else if (g.couple) f.couple.push(i);
+            waits.push(g.wait > 0 ? g.wait : 0);
+        });
+        if (waits.some(w => w > 0)) f.waits = waits; else delete f.waits;
+    }
+
+    /** Thẻ Festival: bật/tắt, giờ chơi, thời gian chờ mặc định của VIP, scene. */
+    function festivalCard(d) {
+        const f = d.festival;
+        const on = !!f;
+        const toggle = el('button', { class: 'chip' + (on ? ' on' : ''), text: on ? 'Festival: bật' : 'Festival: tắt',
+            title: 'Level festival: có giờ chơi, khách VIP (đồng hồ chờ, hào quang), khách đôi, banner FESTIVAL!' });
+        toggle.addEventListener('click', () => editGuests(on ? 'Tắt festival' : 'Bật festival', D => {
+            if (on) { delete D.festival; return; }
+            D.festival = { time: 150, vipTime: 45, vip: [], couple: [] };
+            if (!D.scene) D.scene = 'mixbelt';
+        }));
+        const sceneBtn = (key, label) => {
+            const cur = (d.scene || '') === key;
+            return el('button', { class: 'chip' + (cur ? ' on' : ''), text: label, title: key ? 'Level dùng MixBeltScene (băng chuyền trạm pha)' : 'Level dùng PlayScene (scene thường)',
+                onclick: () => { if (!cur) edit(`Scene: ${label}`, D => { if (key) D.scene = key; else delete D.scene; }); } });
+        };
+        const rows = [el('div', { class: 'inline-row' }, toggle, el('span', { class: 'spacer' }),
+            el('span', { class: 'hint', text: 'Scene' }), sceneBtn('', 'Thường'), sceneBtn('mixbelt', 'MixBelt'))];
+        if (on) {
+            const gs = ensureGuests(d);
+            const nv = gs.filter(g => g.vip).length, nc = gs.filter(g => !g.vip && g.couple).length, nw = gs.filter(g => g.wait > 0).length;
+            rows.push(el('div', { class: 'inline-row' },
+                el('span', { class: 'hint', text: 'Giờ chơi (giây, 0 = không giới hạn)' }),
+                numBox(f.time || 0, 0, 3600, v => edit(`Giờ chơi: ${v}s`, D => (D.festival.time = v)), 'Hết giờ thì thua (game có thể tắt bằng Use Timer)'),
+                el('span', { class: 'hint', text: 'VIP chờ mặc định (giây)' }),
+                numBox(f.vipTime || 0, 0, 600, v => edit(`VIP chờ: ${v}s`, D => (D.festival.vipTime = v)), 'Khách VIP không đặt thời gian chờ riêng thì dùng giá trị này'),
+                el('span', { class: 'spacer' }),
+                el('span', { class: 'hint', text: `${nv} VIP · ${nc} khách đôi · ${nw} khách có giờ chờ riêng — đặt trên từng thẻ khách (★ ♥ ⏱)` })));
+        }
+        return el('div', { class: 'sub-card' },
+            el('div', { class: 'sub-head' }, el('b', { text: 'Festival' }), el('span', { class: 'hint', text: 'giờ chơi, khách VIP, khách đôi, thời gian chờ từng khách' })),
+            ...rows);
     }
 
     function editGuests(label, fn) {
@@ -470,6 +530,10 @@ module.exports = function createLevelTab(api) {
         };
         const pool = poolOf();
         const sub = [spot];
+        const fest = !!(S.draft && S.draft.data && S.draft.data.festival);
+        if (fest && g.vip) sub.push('★ VIP');
+        if (fest && !g.vip && g.couple) sub.push('♥ khách đôi');
+        if (fest && (g.wait > 0 || g.vip)) sub.push(`⏱ chờ ${g.wait > 0 ? g.wait : (S.draft.data.festival.vipTime || 0)}s`);
         if (c && pool.length && !pool.includes(c.uuid)) sub.push('⚠ ngoài danh sách random');
         if (c && !c.angry) sub.push('tint đỏ khi giận');
         const head = el('div', { class: 'gc-head' },
@@ -479,6 +543,14 @@ module.exports = function createLevelTab(api) {
                 el('b', { text: c ? shortName(c.name) : 'Ngẫu nhiên' }),
                 el('span', { class: 'hint', text: sub.join(' · ') })),
             el('span', { class: 'spacer' }),
+            fest ? el('span', { class: 'gc-acts gc-fest' },
+                el('button', { class: 'icon-btn' + (g.vip ? ' on' : ''), text: '★', title: g.vip ? 'Bỏ VIP' : 'Khách VIP (hào quang, đồng hồ chờ; khách VIP dùng prefab VIP)',
+                    onclick: () => editGuests(`Khách ${i + 1}: ${g.vip ? 'bỏ VIP' : 'VIP'}`, D => { const X = D.guests[i]; X.vip = !X.vip; if (X.vip) X.couple = false; }) }),
+                el('button', { class: 'icon-btn' + (g.couple ? ' on' : ''), text: '♥', title: g.couple ? 'Bỏ khách đôi' : 'Khách đôi (nữ + nam đi kèm, bong bóng hồng)',
+                    onclick: () => editGuests(`Khách ${i + 1}: ${g.couple ? 'bỏ khách đôi' : 'khách đôi'}`, D => { const X = D.guests[i]; X.couple = !X.couple; if (X.couple) X.vip = false; }) }),
+                el('span', { class: 'hint', text: '⏱' }),
+                numBox(g.wait || 0, 0, 600, v => editGuests(`Khách ${i + 1}: chờ ${v}s`, D => { D.guests[i].wait = v; }),
+                    'Thời gian chờ riêng của khách này (giây). 0 = VIP dùng thời gian VIP mặc định, khách thường không đếm giờ. Hết giờ: khách giận và bị đuổi, ly đã nhận trả về quầy')) : null,
             el('span', { class: 'gc-acts' },
                 el('button', { class: 'icon-btn', text: '▲', title: 'Lên trước', disabled: i === 0, onclick: () => editGuests(`Khách ${i + 1}: lên`, D => D.guests.splice(i - 1, 0, D.guests.splice(i, 1)[0])) }),
                 el('button', { class: 'icon-btn', text: '▼', title: 'Xuống sau', disabled: i === gs.length - 1, onclick: () => editGuests(`Khách ${i + 1}: xuống`, D => D.guests.splice(i + 1, 0, D.guests.splice(i, 1)[0])) }),
@@ -527,9 +599,31 @@ module.exports = function createLevelTab(api) {
             list);
     }
 
-    /** Lấy nguyên liệu từ các ly, chia đều lần lượt cho 4 lane (thứ tự theo ly để món đầu ở gần đầu lane). */
+    /** Số line của level: trường lanes nếu có, không thì số cột grid (tối thiểu 4). */
+    function laneCountOf(d) { return d.lanes > 0 ? d.lanes : Math.max(4, (d.grid || []).length); }
+
+    /**
+     * Đổi số line: thêm line trống, hoặc bỏ các line cuối và dồn từng khối của chúng (giữ nguyên khay / số phần)
+     * sang line đang ngắn nhất, nên không mất nguyên liệu nào.
+     */
+    function setLanes(D, n) {
+        n = Math.max(1, Math.min(8, Math.round(n)));
+        while (D.grid.length < n) D.grid.push([]);
+        const extra = D.grid.splice(n);
+        for (const col of extra) {
+            for (const u of unitsOf(col)) {
+                let best = 0;
+                for (let l = 1; l < n; l++) if (D.grid[l].length < D.grid[best].length) best = l;
+                D.grid[best].push(...col.slice(u.start, u.start + u.size));
+            }
+        }
+        D.lanes = n;
+        renumberPacks(D);
+    }
+
+    /** Lấy nguyên liệu từ các ly, chia đều lần lượt cho các line (thứ tự theo ly để món đầu ở gần đầu line). */
     function fillFromDrinks(D, onlyMissing) {
-        const lanes = 4;
+        const lanes = laneCountOf(D);
         while (D.grid.length < lanes) D.grid.push([]);
         let list = demandList(D);
         if (onlyMissing) {
@@ -548,6 +642,161 @@ module.exports = function createLevelTab(api) {
         D.grid = Array.from({ length: lanes }, () => []);
         list.forEach((t, k) => D.grid[k % lanes].push({ t, n: 1 }));
         return list.length;
+    }
+
+    // ---------- random lưới: khay nối + nhân số lượng (giống Data.randomGrid của game), sinh ngay trong tool ----------
+    const RND_KEY = PKG + '.random';
+    const RND_DEF = { pack: 30, packMin: 2, packMax: 3, mult: 40, multMin: 2, multMax: 3, look: 8 };
+    function rndOpts() {
+        try { return Object.assign({}, RND_DEF, JSON.parse(localStorage.getItem(RND_KEY) || '{}')); } catch (e) { return Object.assign({}, RND_DEF); }
+    }
+    function setRndOpt(k, v) {
+        const o = rndOpts();
+        o[k] = v;
+        localStorage.setItem(RND_KEY, JSON.stringify(o));
+        render();
+    }
+
+    /**
+     * Sinh lại lưới từ nguyên liệu các món, không thừa / thiếu: trải nguyên liệu theo thứ tự ly; mỗi khối với xác suất
+     * pack% gom 2–3 nguyên liệu KHÁC loại liền kề thành 1 khay, còn lại là ô đơn, với xác suất nhân% gộp thêm nguyên liệu
+     * CÙNG loại trong `look` nguyên liệu kế tiếp thành ×min..×max. Khối chia vòng tròn qua các line (đầu line = cần sớm).
+     */
+    function randomFill(D, o) {
+        const lanes = laneCountOf(D);
+        const pool = demandList(D).slice();
+        const between = (a, b) => { const lo = Math.min(a, b), hi = Math.max(a, b); return lo + Math.floor(Math.random() * (hi - lo + 1)); };
+        const units = [];
+        let packId = 1;
+        while (pool.length) {
+            const first = pool[0];
+            if (Math.random() * 100 < o.pack) {
+                const want = Math.max(2, Math.min(3, between(o.packMin, o.packMax)));
+                const picked = [0];
+                const seen = new Set([first]);
+                for (let i = 1; i < pool.length && picked.length < want && i <= Math.max(want, o.look); i++) {
+                    if (seen.has(pool[i])) continue;
+                    seen.add(pool[i]);
+                    picked.push(i);
+                }
+                if (picked.length >= 2) {
+                    const tiles = picked.map(i => ({ t: pool[i], n: 1, pack: packId }));
+                    for (let k = picked.length - 1; k >= 0; k--) pool.splice(picked[k], 1);
+                    units.push(tiles);
+                    packId++;
+                    continue;
+                }
+            }
+            let n = 1;
+            pool.splice(0, 1);
+            if (Math.random() * 100 < o.mult) {
+                const want = Math.max(1, between(o.multMin, o.multMax));
+                for (let i = 0; i < pool.length && n < want && i < o.look; i++) {
+                    if (pool[i] !== first) continue;
+                    pool.splice(i, 1);
+                    i--;
+                    n++;
+                }
+            }
+            units.push([{ t: first, n }]);
+        }
+        D.grid = Array.from({ length: lanes }, () => []);
+        balanceInto(D.grid, units);
+        renumberPacks(D);
+        return { packs: units.filter(u => u.length > 1).length, mults: units.filter(u => u.length === 1 && u[0].n > 1).length };
+    }
+
+    /**
+     * Chia khối (giữ thứ tự cần dùng) cho các line sao cho tổng phần nguyên liệu mỗi line gần bằng nhau:
+     * khối kế tiếp vào line đang ít phần nhất (bằng nhau thì line kế sau line vừa nhận, như chia vòng tròn).
+     * Lệch tối đa = 1 khối lớn nhất (≤ 3 phần với khay, ≤ ×max với ô nhân).
+     */
+    function balanceInto(grid, units) {
+        const lanes = grid.length;
+        const tot = grid.map(col => col.reduce((a, t) => a + (t.n || 1), 0));
+        let last = -1;
+        for (const u of units) {
+            let best = -1;
+            for (let k = 1; k <= lanes; k++) {
+                const l = (last + k) % lanes;
+                if (best < 0 || tot[l] < tot[best]) best = l;
+            }
+            for (const t of u) { grid[best].push(t); tot[best] += t.n || 1; }
+            last = best;
+        }
+        // sửa đuôi: chuyển khối cuối (1 trong 2 khối cuối) của line nhiều nhất sang cuối line ít nhất khi làm giảm độ lệch
+        for (let guard = 0; guard < 50; guard++) {
+            let hi = 0, lo = 0;
+            tot.forEach((v, l) => { if (v > tot[hi]) hi = l; if (v < tot[lo]) lo = l; });
+            const diff = tot[hi] - tot[lo];
+            if (diff <= 1) break;
+            const us = unitsOf(grid[hi]).slice(-2);
+            let pick = null;
+            for (const u of us) {
+                const sz = grid[hi].slice(u.start, u.start + u.size).reduce((a, t) => a + (t.n || 1), 0);
+                if (sz < diff && (!pick || Math.abs(diff - 2 * sz) < Math.abs(diff - 2 * pick.sz))) pick = { u, sz };
+            }
+            if (pick) {
+                const moved = grid[hi].splice(pick.u.start, pick.u.size);
+                grid[lo].push(...moved);
+                tot[hi] -= pick.sz; tot[lo] += pick.sz;
+                continue;
+            }
+            // không chuyển được: đổi chéo khối cuối của 2 line (khối line nhiều lớn hơn khối line ít 1..diff-1 phần)
+            const size = (col, u) => col.slice(u.start, u.start + u.size).reduce((a, t) => a + (t.n || 1), 0);
+            const ua = unitsOf(grid[hi]).pop(), ub = unitsOf(grid[lo]).pop();
+            const d = ua && ub ? size(grid[hi], ua) - size(grid[lo], ub) : 0;
+            if (d <= 0 || d >= diff) break;
+            const a = grid[hi].splice(ua.start, ua.size), b = grid[lo].splice(ub.start, ub.size);
+            grid[hi].push(...b); grid[lo].push(...a);
+            tot[hi] -= d; tot[lo] += d;
+        }
+    }
+
+    /** Cân bằng lưới có sẵn: đọc khối xen kẽ các line (khối 1 mọi line, rồi khối 2…) để giữ thứ tự chạm, chia lại. */
+    function rebalance(D) {
+        const per = D.grid.map(col => unitsOf(col).map(u => col.slice(u.start, u.start + u.size)));
+        const units = [];
+        for (let i = 0; per.some(us => i < us.length); i++) for (const us of per) if (i < us.length) units.push(us[i]);
+        D.grid = D.grid.map(() => []);
+        balanceInto(D.grid, units);
+        renumberPacks(D);
+    }
+
+    /** Tổng phần nguyên liệu từng line, vd "36 · 35 · 36 · 35". */
+    const laneTotals = d => (d.grid || []).map(col => col.reduce((a, t) => a + (t.n || 1), 0));
+
+    function randomRow(d, need) {
+        const o = rndOpts();
+        const num = (k, min, max, title) => numBox(o[k], min, max, v => setRndOpt(k, v), title);
+        const go = el('ui-button', { type: 'primary', text: '🎲 Random', title: 'Xoá line hiện tại, sinh lại từ nguyên liệu các món với khay nối và số lượng nhân theo thông số bên trái (bấm lại để ra kiểu khác, ↶ để quay lại)' });
+        if (!need) go.setAttribute('disabled', '');
+        go.addEventListener('confirm', () => {
+            let r = null;
+            edit('Random line (khay nối + nhân)', D => { r = randomFill(D, rndOpts()); });
+            if (r) status(`Random: ${r.packs} khay nối, ${r.mults} ô nhân số lượng — tổng nguyên liệu vẫn khớp các món`);
+        });
+        return el('div', { class: 'inline-row rnd-row' },
+            el('span', { class: 'hint', text: '🎲 Khay nối' }), num('pack', 0, 100, 'Tỉ lệ % một khối là khay nối nhiều nguyên liệu khác loại'), el('span', { class: 'hint', text: '%, gồm' }),
+            num('packMin', 2, 3, 'Ít nhất bấy nhiêu nguyên liệu trong 1 khay'), el('span', { class: 'hint', text: '–' }), num('packMax', 2, 3, 'Nhiều nhất bấy nhiêu nguyên liệu trong 1 khay'),
+            el('span', { class: 'hint', text: 'ô · Nhân' }), num('mult', 0, 100, 'Tỉ lệ % một ô đơn được nhân số lượng'), el('span', { class: 'hint', text: '%, ×' }),
+            num('multMin', 2, 9, 'Hệ số nhân nhỏ nhất'), el('span', { class: 'hint', text: '–' }), num('multMax', 2, 9, 'Hệ số nhân lớn nhất'),
+            el('span', { class: 'hint', text: '· Gom trong' }), num('look', 1, 50, 'Chỉ nối / gộp nguyên liệu trong bấy nhiêu nguyên liệu kế tiếp theo thứ tự cần dùng (nhỏ = sát thứ tự, dễ chơi hơn)'),
+            el('span', { class: 'hint', text: 'nguyên liệu kế' }),
+            el('span', { class: 'spacer' }), go);
+    }
+
+    function balanceRow(d) {
+        const tots = laneTotals(d);
+        const spread = tots.length ? Math.max(...tots) - Math.min(...tots) : 0;
+        const btn = el('ui-button', { text: '⚖ Cân bằng', title: 'Chia lại các khối (giữ khay nối, số lượng và thứ tự chạm) để tổng nguyên liệu mỗi line gần bằng nhau' });
+        if (spread <= 1) btn.setAttribute('disabled', '');
+        btn.addEventListener('confirm', () => edit('Cân bằng nguyên liệu các line', D => rebalance(D)));
+        return el('div', { class: 'inline-row' },
+            el('span', { class: 'hint', text: 'Nguyên liệu mỗi line' }),
+            el('b', { class: spread > 3 ? 'warn-text' : '', text: tots.join(' · ') || '—' }),
+            el('span', { class: 'hint', text: spread <= 1 ? '✓ cân bằng' : `lệch ${spread}` }),
+            el('span', { class: 'spacer' }), btn);
     }
 
     /** Gỡ 1 phần topping t khỏi lưới (ưu tiên ô đơn ×1 ở cuối lane), trừ ô `skip`. Trả về true nếu gỡ được. */
@@ -569,12 +818,13 @@ module.exports = function createLevelTab(api) {
         const ids = Array.from(new Set(Object.keys(demand).concat(Object.keys(supply)).map(Number)));
         const need = demandList(d).length;
         const have = Object.values(supply).reduce((a, b) => a + b, 0);
-        const take = el('ui-button', { type: 'primary', text: '⇩ Lấy từ các món', title: 'Xoá line hiện tại, lấy toàn bộ nguyên liệu của các món và chia đều lần lượt cho 4 line' });
+        const nLanes = laneCountOf(d);
+        const take = el('ui-button', { type: 'primary', text: '⇩ Lấy từ các món', title: `Xoá line hiện tại, lấy toàn bộ nguyên liệu của các món và chia đều lần lượt cho ${nLanes} line` });
         if (!need) take.setAttribute('disabled', '');
         take.addEventListener('confirm', async () => {
             const has = (d.grid || []).some(c => c.length);
             if (has && !(await confirmBox('Lấy lại nguyên liệu sẽ thay toàn bộ line hiện tại (khay / số lượng đã chỉnh sẽ mất). Tiếp tục?', 'Lấy lại'))) return;
-            edit(`Lấy ${need} phần nguyên liệu, chia đều 4 line`, D => fillFromDrinks(D, false));
+            edit(`Lấy ${need} phần nguyên liệu, chia đều ${nLanes} line`, D => fillFromDrinks(D, false));
         });
         const missing = ids.some(id => (supply[id] || 0) < (demand[id] || 0));
         const addMissing = el('ui-button', { text: '＋ Thêm phần thiếu', title: 'Chỉ thêm các phần line đang thiếu so với các món, vào line ngắn nhất (giữ nguyên sắp xếp)' });
@@ -584,10 +834,17 @@ module.exports = function createLevelTab(api) {
         if (!have) clear.setAttribute('disabled', '');
         clear.addEventListener('confirm', async () => {
             if (!(await confirmBox('Xoá toàn bộ nguyên liệu trên các line?', 'Xoá'))) return;
-            edit('Xoá hết nguyên liệu trên line', D => { D.grid = [[], [], [], []]; });
+            edit('Xoá hết nguyên liệu trên line', D => { D.grid = Array.from({ length: laneCountOf(D) }, () => []); });
         });
-        const bar = el('div', { class: 'inline-row' }, el('span', { class: 'hint', text: 'Line' }), el('b', { text: String(Math.max(4, d.grid.length)) }),
+        const lessLane = el('button', { class: 'icon-btn', text: '－', title: 'Bớt 1 line (khối của line cuối dồn sang line ngắn nhất, không mất nguyên liệu)', disabled: nLanes <= 1,
+            onclick: () => edit(`Số line: ${nLanes - 1}`, D => setLanes(D, nLanes - 1)) });
+        const moreLane = el('button', { class: 'icon-btn', text: '＋', title: 'Thêm 1 line trống (scene phải có đủ lane dựng sẵn trong ToppingLanes, MixBelt có 6)', disabled: nLanes >= 8,
+            onclick: () => edit(`Số line: ${nLanes + 1}`, D => setLanes(D, nLanes + 1)) });
+        const bar = el('div', { class: 'inline-row' }, el('span', { class: 'hint', text: 'Line' }), lessLane, el('b', { text: String(nLanes) }), moreLane,
+            el('span', { class: 'hint', text: 'áp dụng: Lane Count của ToppingLanes theo số này' }),
             el('span', { class: 'spacer' }), clear, addMissing, take);
+        const rndBar = randomRow(d, need);
+        const balBar = balanceRow(d);
         const legend = el('div', { class: 'legend' },
             el('span', { text: '⠿ kéo khối để đổi thứ tự / chuyển line' }),
             el('span', { text: '🔗 nối ô với ô trên thành 1 khay (≤ 3 ô)' }),
@@ -607,7 +864,7 @@ module.exports = function createLevelTab(api) {
         if (!ids.length) bal.append(el('span', { class: 'hint', text: 'Chưa có nguyên liệu: thêm khách + món ở bảng trên.' }));
         return el('div', { class: 'sub-card' },
             el('div', { class: 'sub-head' }, el('b', { text: 'Nguyên liệu → ToppingLanes' }), el('span', { class: 'hint', text: 'mỗi cột = 1 line, từ trên xuống = thứ tự ra' })),
-            el('div', { class: 'pool' }, bar, legend, sum, laneTable(d),
+            el('div', { class: 'pool' }, bar, rndBar, balBar, legend, sum, laneTable(d),
                 el('div', { class: 'bal-head' }, el('b', { text: 'Cân bằng' }), el('span', { class: 'hint', text: 'line có / món cần' })), bal));
     }
 
@@ -645,15 +902,15 @@ module.exports = function createLevelTab(api) {
     }
 
     function laneTable(d) {
-        const cols = Math.max(4, d.grid.length);
+        const cols = laneCountOf(d);
         const used = new Set(demandList(d));
         const wrap = el('div', { class: 'ltable' });
         for (let l = 0; l < cols; l++) {
             const col = d.grid[l] || [];
             const us = unitsOf(col);
             const parts = col.reduce((s, t) => s + (t.n || 1), 0);
-            const box = el('div', { class: 'lcol' + (l >= 4 ? ' extra' : '') },
-                el('div', { class: 'lcol-head' }, el('b', { text: l < 4 ? `Line ${l + 1}` : `Cột ${l + 1}` }), el('span', { class: 'hint', text: `${us.length} khối · ${parts} phần` })));
+            const box = el('div', { class: 'lcol' },
+                el('div', { class: 'lcol-head' }, el('b', { text: `Line ${l + 1}` }), el('span', { class: 'hint', text: `${us.length} khối · ${parts} phần` })));
             us.forEach((u, ui) => {
                 box.append(dropZone(l, u.start));
                 const pk = col[u.start].pack || 0;
@@ -778,7 +1035,7 @@ module.exports = function createLevelTab(api) {
             el('span', { class: 'hint', text: 'Level' }), numBox(d.level || 1, 1, 9999, v => edit(`Số level: ${v}`, X => (X.level = v)), 'Số level'));
         return [
             el('div', { class: 'sub-card' }, el('div', { class: 'sub-head' }, el('b', { text: 'Bản nháp' }), el('span', { class: 'scope map', text: D.url ? 'FILE · ' + D.name : 'NHÁP' })), srcRow, fileRow, metaRow),
-            guestsCard(d), poolCard(d), checkCard(d),
+            festivalCard(d), guestsCard(d), poolCard(d), checkCard(d),
         ];
     }
 

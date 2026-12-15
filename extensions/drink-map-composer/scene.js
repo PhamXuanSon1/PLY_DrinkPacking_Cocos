@@ -116,7 +116,34 @@ exports.methods.boardLinks = function (boardUuid, holdersOnly) {
         if (!isScript(ctor)) continue;
         for (const prop of ctor.__props__ || []) {
             const t = (Attr.attr(ctor, prop) || {}).ctor;
-            if (!t || !cc.js.isChildClassOf(t, cc.Component) || !isScript(t)) continue;
+            if (!t) continue;
+            // Trường kiểu Node (vd MixBelt.followY -> ServeCounter): node cũ bị thay khi đổi prefab của slot thì nối
+            // sang node còn sống trong Board có CÙNG TÊN (chỉ khi tên đó là duy nhất).
+            if (t === cc.Node || cc.js.isChildClassOf(t, cc.Node)) {
+                const cur = comp[prop];
+                if (!cur || Array.isArray(cur)) continue;
+                holders.add(comp.node.uuid);
+                if (holdersOnly) continue;
+                let n = cur, live = false;
+                while (n && n.parent) n = n.parent;
+                live = n === scene && cur.isValid;
+                if (live) continue;
+                const same = [];
+                const walk = x => { if (x.name === cur.name) same.push(x); for (const c of x.children) walk(c); };
+                walk(board);
+                if (same.length !== 1) continue;
+                out.push({
+                    uuid: comp.node.uuid,
+                    index: comp.node.components.indexOf(comp),
+                    prop,
+                    type: 'cc.Node',
+                    value: same[0].uuid,
+                    node: true,
+                    what: `${comp.node.name}.${cc.js.getClassName(ctor)}.${prop} = node ${same[0].name}`,
+                });
+                continue;
+            }
+            if (!cc.js.isChildClassOf(t, cc.Component) || !isScript(t)) continue;
             const cur = comp[prop];
             if (Array.isArray(cur)) continue;
             holders.add(comp.node.uuid);

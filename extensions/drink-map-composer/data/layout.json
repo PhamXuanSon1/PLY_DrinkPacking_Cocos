@@ -1,6 +1,9 @@
 {
   "prefabRoot": "db://assets/5.Prefabs/NewDrink/MapComposer",
   "mapsDir": "db://assets/9.Levels/NewDrink/Maps",
+  "sceneLayouts": {
+    "MixBeltScene": "layout_mixbelt.json"
+  },
   "defaultTheme": "Mongolia",
   "themeAlias": {
     "mgo": "Mongolia",
@@ -65,6 +68,10 @@
     "OrderPanel": {
       "label": "Bong bóng đơn",
       "match": "^OrderPanel(?:_(?<theme>.+))?$"
+    },
+    "MixBelt": {
+      "label": "Băng trạm pha (6 trạm chạy ngang)",
+      "match": "^MixBelt(?:_(?<theme>.+))?$"
     }
   },
   "groups": {
