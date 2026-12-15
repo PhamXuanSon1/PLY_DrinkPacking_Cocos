@@ -38,12 +38,21 @@ export class CustomerView extends Component {
     /** hệ số màu theo cảm xúc (trắng = không đổi, angryTint khi giận) */
     private moodMul = new Color(255, 255, 255, 255);
 
-    /** Đổi nét mặt; giận mà prefab không có mặt giận riêng (hoặc angryTintAlways) thì tint dần sang angryTint. */
-    setMood(m: Mood) {
+    /** Khách đi kèm (khách đôi): node con của khách này, đổi mặt theo; màu do tintTree của khách này tô luôn. */
+    partner: CustomerView | null = null;
+
+    /** Chỉ bật mặt theo cảm xúc, không đổi màu (dùng cho khách đi kèm, màu do khách chính tô). */
+    setFaces(m: Mood) {
         this.mood = m;
         if (this.faceNormal) this.faceNormal.node.active = m === Mood.Normal;
         if (this.faceHappy) this.faceHappy.node.active = m === Mood.Happy;
         if (this.faceAngry) this.faceAngry.node.active = m === Mood.Angry;
+    }
+
+    /** Đổi nét mặt; giận mà prefab không có mặt giận riêng (hoặc angryTintAlways) thì tint dần sang angryTint. */
+    setMood(m: Mood) {
+        this.setFaces(m);
+        this.partner?.setFaces(m);
         const want = m === Mood.Angry && (this.angryTintAlways || !this.hasArt(this.faceAngry)) ? this.angryTint : Color.WHITE;
         if (!want.equals(this.moodMul)) {
             const from = this.moodMul.clone(), to = want.clone();

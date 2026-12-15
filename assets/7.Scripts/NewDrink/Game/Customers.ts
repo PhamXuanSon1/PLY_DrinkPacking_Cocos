@@ -1,10 +1,11 @@
-import { _decorator, CCFloat, Color, Component, instantiate, JsonAsset, Node, Prefab, Sprite, SpriteFrame, Vec3 } from 'cc';
+import { _decorator, CCFloat, Color, Component, instantiate, JsonAsset, Node, Prefab, Sprite, SpriteFrame, Tween, tween, Vec3 } from 'cc';
 import { DrinkDef } from './Data';
 import { Mood, CustomerView } from './CustomerView';
 import { OrderPanelView } from '../OrderPanelView';
 import { Fx } from './Fx';
-import { quadOut, sineInOut, sineOut } from './Tw';
-import { newNode, playHappyVoice, px2world } from './Kit';
+import { backIn, quadOut, sineInOut, sineOut } from './Tw';
+import { VipSpotlight } from './VipSpotlight';
+import { makeSprite, newNode, opacityOf, playAngryVoice, playHappyVoice, px2world } from './Kit';
 const { ccclass, property } = _decorator;
 
 /** Chỉ số chỗ đứng: 0 = trước quầy bên phải (Spot_Right), 1 = trước quầy bên trái (Spot_Left); 2, 3 = chỗ chờ Wait_1, Wait_2. */
@@ -29,6 +30,18 @@ export class Active {
     claimed: boolean[];
     /** giá trị của từng ly lúc giao (Serve truyền vào deliver) */
     values: number[];
+    /** Festival: khách VIP (có đồng hồ chờ vipTime, hào quang) */
+    vip = false;
+    /** Festival: khách đôi (thêm một khách đi kèm `partner` + tim trên đầu) */
+    couple = false;
+    partner: CustomerView | null = null;
+    heart: Node | null = null;
+    /** Đồng hồ chờ (giây còn lại / tổng); patienceMax = 0 = không đếm */
+    patience = 0;
+    patienceMax = 0;
+    /** Hết giờ chờ (DemoCustomerQueue.Expire): giận, không còn hào quang; Serve đuổi đi khi không còn ly bay tới */
+    expired = false;
+    light: VipSpotlight | null = null;
     constructor(public visual: CustomerView, public prefab: string, public orders: DrinkDef[]) {
         this.served = orders.map(() => false);
         this.claimed = orders.map(() => false);
@@ -84,6 +97,23 @@ export class Customers extends Component {
     @property({ tooltip: 'Thời gian một nhịp nhún khi nhận món (giây)' }) receiveBeatDuration = 0.22;
     @property({ tooltip: 'Giữ mặt vui bao lâu sau khi nhận món rồi quay về mặt thường / giận (giây)' }) receiveHappyTime = 0.6;
 
+    @property({ type: [Prefab], group: 'Festival', tooltip: 'Prefab khách VIP (Customer_<vùng>_5) cho khách VIP của festival' }) vipPrefabs: Prefab[] = [];
+    @property({ type: Prefab, group: 'Festival', tooltip: 'Prefab VipSpotlight (hào quang sau lưng khách VIP); trống = không có' }) spotlightPrefab: Prefab | null = null;
+    @property({ tooltip: 'Hào quang rộng bằng bề ngang thân khách × hệ số này (gốc 1.5)', group: 'Festival' }) spotlightWidthRatio = 1.5;
+    @property({ type: Node, group: 'Festival', tooltip: 'Lớp vẽ hào quang VIP: node trong Board đặt TRƯỚC ServeCounter (vẽ sau nền, dưới quầy / trạm / mọi khách, như sortingOrder −11 của Unity). Trống = gắn vào khách (tia sáng sẽ đè lên quầy)' }) lightLayer: Node | null = null;
+    @property({ type: SpriteFrame, group: 'Festival', tooltip: 'Tim nhún trên đầu khách đôi (CoupleHeart)' }) coupleHeart: SpriteFrame | null = null;
+    @property({ group: 'Festival', tooltip: 'Vị trí khách đi kèm so với khách chính (px local prefab khách; gốc −1.43, 0.07 unit)' }) partnerOffset = new Vec3(-143, 7, 0);
+    @property({ group: 'Festival', tooltip: 'Scale khách đi kèm so với khách chính (gốc 0.96)' }) partnerScale = 0.96;
+    @property({ group: 'Festival', tooltip: 'Khách đôi đứng lệch phải bấy nhiêu (px Board ở chỗ trái; gốc 0.21 unit)' }) coupleShift = 21;
+    @property({ group: 'Festival', tooltip: 'Màu bong bóng order của khách đôi (gốc 1, 0.85, 0.9)' }) coupleBubble = new Color(255, 217, 230, 255);
+    @property({ group: 'Festival', tooltip: 'Vị trí tim trên đầu khách đôi (px local prefab khách; gốc −0.72, 1.04 unit)' }) heartOffset = new Vec3(-72, 104, 0);
+    @property({ group: 'Festival', tooltip: 'Scale tim (gốc 0.42)' }) heartScale = 0.42;
+    @property({ group: 'Festival', tooltip: 'Biên độ nhún tim (px local khách; gốc 0.13 unit)' }) heartBob = 13;
+    @property({ group: 'Festival', tooltip: 'Nửa chu kỳ nhún tim (giây)' }) heartBobDuration = 0.6;
+    @property({ group: 'Festival', tooltip: 'Khách đôi đủ món: tim bay lên bấy nhiêu (px local khách; gốc 0.6 unit)' }) coupleHeartRise = 60;
+    @property({ group: 'Festival', tooltip: 'Thời gian tim bay lên (giây)' }) coupleHeartRiseDuration = 0.5;
+    @property({ group: 'Festival', tooltip: 'Tim phóng to khi bay lên (gốc 1.25)' }) coupleHeartPop = 1.25;
+
     /** Gọi mỗi khi có khách trước quầy vừa ready (Serve gán để xem các ly đang đỗ ở quầy có giao được chưa). */
     onReady: () => void = () => { };
     /** Gọi khi khách cuối cùng nhận đủ món (Game gán -> thắng). */
@@ -94,6 +124,8 @@ export class Customers extends Component {
     fullOf: (d: DrinkDef) => SpriteFrame | null = () => null;
     /** mép phải màn hình (world x), Game gán theo camera */
     rightEdge: () => number = () => 1e4;
+    /** Khách hết giờ chờ (VIP festival). */
+    onExpired: (a: Active) => void = () => { };
 
     /** Khách theo chỗ đứng: [Right, Left, Wait_1, Wait_2], null = trống. */
     slots: (Active | null)[] = [null, null, null, null];
@@ -118,9 +150,23 @@ export class Customers extends Component {
     private busy: Active[] = [];
     /** khách bake sẵn trong chỗ đứng, chưa dùng tới */
     private baked: Node[] = [];
+    /** Festival: danh sách order (đúng object trong data) của khách VIP / khách đôi */
+    private vipLists = new Set<DrinkDef[]>();
+    private coupleLists = new Set<DrinkDef[]>();
+    private vipWait = 0;
+    /** thời gian chờ riêng theo order của khách (level festival.waits), ghi đè vipWait */
+    private waitOf = new Map<DrinkDef[], number>();
+    /** Hào quang VIP tạo sẵn (≤ 2 khách VIP cùng đứng trước quầy) */
+    private lights: VipSpotlight[] = [];
+    /** Hào quang nằm ở lightLayer -> node khách nó bám theo (giữ cả lúc đang tắt dần) */
+    private lightOwner = new Map<VipSpotlight, Node>();
+    /** prefab -> giới tính (đọc từ CustomerView.gender / customers.json), cho khách đôi */
+    private prefabGender = new Map<string, number>();
 
-    /** Tổng số khách của level. */
-    get total() { return this.data.length; }
+    /** Tổng số khách của level (khách bị đuổi rồi xếp lại cuối hàng chỉ tính một lần — DemoCustomerQueue.Total). */
+    get total() { return this.data.length - this.requeued; }
+    /** Số order bị đuổi (kick) rồi xếp lại cuối hàng. */
+    private requeued = 0;
 
     /**
      * Tìm / tạo node Crowd và đặt thứ tự vẽ, đo vị trí + scale + tint từng chỗ đứng,
@@ -168,11 +214,23 @@ export class Customers extends Component {
      * Bắt đầu level (Game gọi): customers[i] = các món khách i order; looks[i] = tên prefab khách i (Map Composer), '' = ngẫu nhiên.
      * Trả hết khách cũ về pool, đóng 2 bong bóng order, cho khách mới đi vào theo kiểu mở màn.
      */
-    init(customers: DrinkDef[][], looks: string[] = []) {
+    init(customers: DrinkDef[][], looks: string[] = [], fest: { vipTime: number; vips: Set<number>; couples: Set<number>; waits?: Map<number, number> } | null = null) {
         this.data = customers.map(c => c.slice());
         this.looks = looks.slice();
+        this.vipLists.clear();
+        this.coupleLists.clear();
+        this.waitOf.clear();
+        this.vipWait = fest ? Math.max(0, fest.vipTime) : 0;
+        if (fest) this.data.forEach((list, k) => {
+            const w = fest.waits?.get(k);
+            if (w && w > 0) this.waitOf.set(list, w);
+            if (fest.vips.has(k)) this.vipLists.add(list);
+            else if (fest.couples.has(k)) this.coupleLists.add(list);
+        });
+        this.prewarmFestival();
         this.nextData = 0;
         this.doneCount = 0;
+        this.requeued = 0;
         // huỷ hẹn giờ của level trước (khách đi ra sau leaveDelay, khách chờ đi vào): chạy lại init khi còn hẹn giờ cũ
         // thì leave() sẽ release một Active đã về pool -> cùng node bị đẩy vào pool 2 lần, 2 khách dùng chung node
         this.unscheduleAllCallbacks();
@@ -192,6 +250,218 @@ export class Customers extends Component {
         this.baked = [];
     }
 
+    /**
+     * Festival: tạo sẵn 2 hào quang VIP (ẩn) và 1 khách VIP / 2 khách cho cặp đôi vào pool, để lúc chơi không instantiate.
+     */
+    private prewarmFestival() {
+        if (this.vipLists.size && this.spotlightPrefab) {
+            while (this.lights.length < 2) {
+                const n = instantiate(this.spotlightPrefab);
+                n.active = false;
+                (this.lightLayer ?? this.crowd!).addChild(n);
+                const l = n.getComponent(VipSpotlight);
+                if (!l) { console.error('[Customers] spotlightPrefab thiếu VipSpotlight'); n.destroy(); break; }
+                this.lights.push(l);
+            }
+        }
+        const warm = (p: Prefab | undefined) => {
+            if (!p) return;
+            const pool = this.pool(p.data.name);
+            if (pool.length) return;
+            const n = instantiate(p);
+            n.active = false;
+            n.setParent(this.crowd);
+            pool.push(n);
+        };
+        if (this.vipLists.size) for (const p of this.vipPrefabs) warm(p);
+    }
+
+    /** Giới tính theo tên prefab: CustomerView.gender trên prefab, không có thì customers.json. */
+    private genderOfPrefab(p: Prefab): number {
+        const name = p.data.name as string;
+        let g = this.prefabGender.get(name);
+        if (g !== undefined) return g;
+        g = (p.data as Node).getComponent(CustomerView)?.gender ?? 0;
+        if (!g) g = this.loadGenders().get(name.replace(/^Customer_/, '')) ?? 0;
+        this.prefabGender.set(name, g);
+        return g;
+    }
+
+    /** Lấy node khách theo prefab (pool trước, thiếu mới instantiate), gắn vào Crowd. */
+    private take(p: Prefab): Node {
+        const name = p.data.name as string;
+        const node = this.pool(name).pop() ?? instantiate(p);
+        node.setParent(this.crowd);
+        return node;
+    }
+
+    /** Chọn ngẫu nhiên một prefab trong list, ưu tiên mặt chưa có trên màn. */
+    private pick(list: Prefab[]): Prefab | null {
+        const ok = list.filter(p => !!p);
+        if (!ok.length) return null;
+        const used = new Set(this.busy.map(a => a.prefab));
+        const fresh = ok.filter(p => !used.has(p.data.name));
+        const from = fresh.length ? fresh : ok;
+        return from[Math.floor(Math.random() * from.length)];
+    }
+
+    /** Tạo Active từ node đã lấy (đảm bảo có CustomerView). */
+    private activeOf(node: Node, orders: DrinkDef[]): Active {
+        let v = node.getComponent(CustomerView);
+        if (!v) { console.error('[Customers] prefab khách thiếu component CustomerView: ' + node.name); v = node.addComponent(CustomerView); }
+        const a = new Active(v, node.name, orders);
+        this.busy.push(a);
+        return a;
+    }
+
+    /** Khách VIP: prefab trong vipPrefabs; không có thì null (khách thường thay thế nhưng vẫn là VIP). */
+    private spawnVip(orders: DrinkDef[]): Active | null {
+        const p = this.pick(this.vipPrefabs);
+        return p ? this.activeOf(this.take(p), orders) : null;
+    }
+
+    /** Khách đôi (SpawnCouple): nữ đứng trước + nam đi kèm phía sau, cả hai random trong prefabs; thiếu một giới thì null. */
+    private spawnCouple(orders: DrinkDef[]): Active | null {
+        const list = this.prefabs.filter(p => !!p);
+        const females = list.filter(p => this.genderOfPrefab(p) === 2), males = list.filter(p => this.genderOfPrefab(p) === 1);
+        if (!females.length || !males.length) return null;
+        const front = this.activeOf(this.take(females[Math.floor(Math.random() * females.length)]), orders);
+        const pn = this.take(males[Math.floor(Math.random() * males.length)]);
+        const pv = pn.getComponent(CustomerView);
+        // khách đi kèm là con của khách chính, vẽ sau lưng (sibling 0), bám theo mọi bước đi / scale / tint
+        pn.setParent(front.visual.node, false);
+        pn.setSiblingIndex(0);
+        pn.setPosition(this.partnerOffset);
+        pn.setScale(this.partnerScale, this.partnerScale, 1);
+        pn.angle = 0;
+        pn.active = true;
+        if (pv) { pv.stopAnim(); pv.setBaseScale(pn.scale); pv.setFaces(Mood.Normal); }
+        front.couple = true;
+        front.partner = pv;
+        front.visual.partner = pv;
+        this.addHeart(front);
+        return front;
+    }
+
+    /** Tim nhún lặp trên đầu khách đôi. */
+    private addHeart(a: Active) {
+        if (!this.coupleHeart) return;
+        const sp = makeSprite(a.visual.node, this.coupleHeart, { name: 'CoupleHeart' });
+        const h = sp.node;
+        h.setPosition(this.heartOffset);
+        h.setScale(this.heartScale, this.heartScale, 1);
+        const y = this.heartOffset.y;
+        tween(h).to(this.heartBobDuration, { position: new Vec3(this.heartOffset.x, y + this.heartBob, 0) }, { easing: sineInOut })
+            .to(this.heartBobDuration, { position: new Vec3(this.heartOffset.x, y, 0) }, { easing: sineInOut }).union().repeatForever().start();
+        a.heart = h;
+    }
+
+    /** Khách đôi đủ món (FlyCoupleHeart): tim phồng, bay lên, mờ dần rồi nổ tim như khách thường. Trả false nếu không có tim. */
+    private flyCoupleHeart(a: Active): boolean {
+        const h = a.heart;
+        if (!h || !h.isValid) return false;
+        a.heart = null;
+        Tween.stopAllByTarget(h);
+        const d = this.coupleHeartRiseDuration, s = h.scale.x, p = h.position.clone();
+        const op = opacityOf(h);
+        tween(h).to(d * 0.3, { scale: new Vec3(s * this.coupleHeartPop, s * this.coupleHeartPop, 1) }, { easing: quadOut }).start();
+        tween(h).to(d, { position: new Vec3(p.x, p.y + this.coupleHeartRise, 0) }, { easing: sineOut }).start();
+        tween(h).delay(d * 0.6).to(d * 0.4, { scale: new Vec3(s * 0.6, s * 0.6, 1) }, { easing: backIn() }).start();
+        tween(op).delay(d * 0.6).to(d * 0.4, { opacity: 0 }).start();
+        tween(h).delay(d * 0.75).call(() => this.fx?.hearts(h.getWorldPosition())).delay(d * 0.25).call(() => h.destroy()).start();
+        return true;
+    }
+
+    /** Vị trí chỗ đứng của khách (khách đôi lệch phải coupleShift, tỉ lệ theo scale chỗ). */
+    private spotPos(a: Active, spot: number): Vec3 {
+        const p = this.pos[spot].clone();
+        if (!a.couple || !this.scales[SpotLeft]) return p;
+        p.x += this.pxLocal(this.coupleShift * this.scales[spot] / this.scales[SpotLeft]);
+        return p;
+    }
+
+    /** Bật hào quang ở chân khách VIP (còn hạn chờ). */
+    private playLight(a: Active) {
+        if (a.light || !a.vip || a.expired) return;
+        const l = this.lights.find(x => !x.node.active);
+        if (!l) return;
+        const v = a.visual.node;
+        if (this.lightLayer) {
+            // lớp riêng sau quầy: không bị tint theo khách, bám chân khách mỗi frame (lateUpdate)
+            if (l.node.parent !== this.lightLayer) l.node.setParent(this.lightLayer, false);
+            this.lightOwner.set(l, v);
+            this.followLight(l, v);
+        } else {
+            l.node.setParent(v, false);
+            l.node.setSiblingIndex(0);
+            l.node.setPosition(0, 0, 0);
+            l.node.setScale(1, 1, 1);
+        }
+        const b = a.visual.bodyBounds(), k = Math.abs(v.worldScale.x) || 1;
+        l.play(b.h / k, b.w * this.spotlightWidthRatio / k);
+        a.light = l;
+    }
+
+    /** Đặt hào quang ở chân khách, cùng scale world với khách. */
+    private followLight(l: VipSpotlight, v: Node) {
+        l.node.setWorldPosition(v.worldPosition);
+        const s = v.worldScale;
+        l.node.setWorldScale(Math.abs(s.x), Math.abs(s.y), 1);
+    }
+
+    lateUpdate() {
+        this.lightOwner.forEach((v, l) => {
+            if (!l.node.active || !v.isValid) { this.lightOwner.delete(l); return; }
+            this.followLight(l, v);
+        });
+    }
+
+    private hideLight(a: Active) {
+        const l = a.light;
+        if (!l) return;
+        a.light = null;
+        l.hide();
+    }
+
+    /** Đếm giờ chờ của khách trước quầy (DemoCustomerQueue.Update). */
+    update(dt: number) {
+        if (!this.running()) return;
+        for (const s of [SpotRight, SpotLeft]) {
+            const a = this.slots[s];
+            if (!a || !a.ready || a.expired || a.leaving || a.patienceMax <= 0 || a.delivered >= a.orders.length) continue;
+            a.patience -= dt;
+            this.panelOf(a.spot)?.setTimer(a.patience / a.patienceMax);
+            if (a.patience <= 0) this.expire(a);
+        }
+    }
+
+    /** Hết giờ chờ: giận, tắt hào quang, giọng giận, báo onExpired (Serve sẽ đuổi khách khi không còn ly bay tới). */
+    private expire(a: Active) {
+        a.expired = true;
+        a.angry = true;
+        a.patience = 0;
+        this.hideLight(a);
+        a.visual.setMood(Mood.Angry);
+        playAngryVoice(this.genderOf(a));
+        this.panelOf(a.spot)?.setTimer(0);
+        this.onExpired(a);
+    }
+
+    /** Đuổi được chưa (CanKick): đã hết giờ, đang đứng trước quầy, không còn ly bay tới. */
+    canKick(a: Active | null): a is Active { return !!a && a.expired && !a.leaving && a.ready && !a.hasIncoming; }
+
+    /** Chỉ số các món khách đã nhận (Serve trả ly về quầy khi đuổi). */
+    servedIndices(a: Active): number[] { const r: number[] = []; a.served.forEach((v, i) => { if (v) r.push(i); }); return r; }
+
+    /** Kick: khách bỏ đi (không tính xong), order của khách xếp lại cuối hàng như khách thường. */
+    kick(a: Active) {
+        a.leaving = true;
+        this.data.push(a.orders.slice());
+        this.looks.push('');
+        this.requeued++;
+        this.leave(a, false);
+    }
+
     /** Pool node của prefab `name` (tạo mảng rỗng nếu chưa có). */
     private pool(name: string) {
         let p = this.pools.get(name);
@@ -201,6 +471,19 @@ export class Customers extends Component {
 
     /** độ dài px Board -> độ dài local Crowd */
     private pxLocal(v: number) { return px2world(v) / (Math.abs(this.crowd!.worldScale.x) || 1); }
+
+    /** Khách VIP không vào thẳng chỗ phải (SkipVip): đưa khách thường kế tiếp lên trước. */
+    private skipVip() {
+        if (!this.vipLists.has(this.data[this.nextData])) return;
+        for (let k = this.nextData + 1; k < this.data.length; k++) {
+            if (this.vipLists.has(this.data[k])) continue;
+            const [normal] = this.data.splice(k, 1);
+            this.data.splice(this.nextData, 0, normal);
+            const [look] = this.looks.splice(k, 1);
+            this.looks.splice(this.nextData, 0, look ?? '');
+            return;
+        }
+    }
 
     /** Còn khách chưa vào màn hoặc đang đứng ở chỗ chờ? */
     private hasWaiting() { return this.nextData < this.data.length || !!this.slots[2] || !!this.slots[3]; }
@@ -263,6 +546,20 @@ export class Customers extends Component {
         const i = this.busy.indexOf(a);
         if (i < 0) return; // đã release rồi: không đẩy node vào pool lần nữa
         this.busy.splice(i, 1);
+        this.hideLight(a);
+        if (a.light) a.light = null;
+        for (const l of this.lights) if (l.node.parent === a.visual.node) { l.node.setParent(this.crowd!, false); l.node.active = false; }
+        if (a.heart && a.heart.isValid) { Tween.stopAllByTarget(a.heart); a.heart.destroy(); }
+        a.heart = null;
+        if (a.partner) {
+            const pn = a.partner.node;
+            a.visual.partner = null;
+            pn.setParent(this.crowd!, false);
+            pn.active = false;
+            a.partner.setFaces(Mood.Normal);
+            this.pool(pn.name).push(pn);
+            a.partner = null;
+        }
         a.visual.unscheduleAllCallbacks();
         a.visual.stopWalk();
         a.visual.stopAnim();
@@ -275,14 +572,19 @@ export class Customers extends Component {
     private fillTail() {
         for (let i = 0; i < this.slots.length; i++) {
             if (this.slots[i] || this.nextData >= this.data.length || !this.spots[i]) continue;
-            const a = this.spawn(this.data[this.nextData], i, this.looks[this.nextData] || '');
+            if (i === SpotRight) this.skipVip();
+            const list = this.data[this.nextData];
+            const vip = this.vipLists.has(list);
+            const a = (vip ? this.spawnVip(list) : this.coupleLists.has(list) ? this.spawnCouple(list) : null)
+                ?? this.spawn(list, i, this.looks[this.nextData] || '');
+            a.vip = vip;
             this.slots[i] = a;
             this.nextData++;
             const v = a.visual;
             v.node.active = true;
             v.stopAnim();
             v.setMood(Mood.Normal);
-            const p = this.pos[i];
+            const p = this.spotPos(a, i);
             v.node.setPosition(p.x - this.pxLocal(this.enterOffset), p.y, 0);
             v.node.setScale(this.scales[i], this.scales[i], 1);
             v.setBaseScale(v.node.scale);
@@ -300,7 +602,7 @@ export class Customers extends Component {
         const v = a.visual;
         let delay = 0;
         if (spot === SpotRight) {
-            const p = this.pos[SpotLeft];
+            const p = this.spotPos(a, SpotLeft);
             v.node.setPosition(p.x - this.pxLocal(this.enterOffset), p.y, 0);
             v.node.setScale(this.scales[SpotLeft], this.scales[SpotLeft], 1);
             v.setTint(this.tints[SpotLeft]);
@@ -327,7 +629,7 @@ export class Customers extends Component {
         this.sortOrder();
         v.tintTo(this.tints[spot], duration);
         const sc = this.scales[spot];
-        v.walk(this.pos[spot].clone(), new Vec3(sc, sc, 1), duration, ease, 1, this.stepDuration, this.stepSquash, () => {
+        v.walk(this.spotPos(a, spot), new Vec3(sc, sc, 1), duration, ease, 1, this.stepDuration, this.stepSquash, () => {
             if (a.spot !== spot || a.leaving) return;
             v.setBaseScale(new Vec3(sc, sc, 1));
             v.playIdle();
@@ -358,9 +660,18 @@ export class Customers extends Component {
         if (!panel) return;
         const transfer = from === SpotLeft && a.spot === SpotRight;
         this.syncPanels();
+        panel.tintBubble(a.couple ? this.coupleBubble : Color.WHITE);
+        panel.screenRight ??= () => this.rightEdge();
+        const wait = this.waitOf.get(a.orders) ?? (a.vip ? this.vipWait : 0);
+        if (wait > 0 && a.patienceMax <= 0) { a.patienceMax = wait; a.patience = wait; }
+        // bật / tắt đồng hồ TRƯỚC khi mở: lề trong của bong bóng phụ thuộc có đồng hồ hay không
+        const timed = a.patienceMax > 0;
+        panel.showTimer(timed);
         panel.open(a.orders.map(o => this.fullOf(o)), a.served, transfer, () => {
             if (this.slots[a.spot] === a && !a.ready && !a.leaving) { a.ready = true; this.onReady(); }
         });
+        if (timed) panel.setTimer(a.expired ? 0 : a.patience / a.patienceMax);
+        if (a.vip && !a.expired) this.playLight(a);
     }
 
     /** Thứ tự vẽ: đang đi ra < spot 3 < spot 2 < spot 1 < spot 0. */
@@ -432,8 +743,9 @@ export class Customers extends Component {
         }
         if (a.delivered < a.orders.length) return false;
         a.leaving = true;
+        this.hideLight(a);
         const b = v.bodyBounds();
-        this.fx?.hearts(new Vec3(b.cx, b.maxY - b.h * 0.08, 0));
+        if (!this.flyCoupleHeart(a)) this.fx?.hearts(new Vec3(b.cx, b.maxY - b.h * 0.08, 0));
         playHappyVoice(this.genderOf(a));
         this.scheduleOnce(() => this.leave(a, true), this.leaveDelay);
         return true;
@@ -449,6 +761,7 @@ export class Customers extends Component {
         a.leaving = true;
         if (a.spot >= 0 && this.slots[a.spot] === a) this.slots[a.spot] = null;
         this.panelOf(a.spot)?.close();
+        this.hideLight(a);
         const v = a.visual;
         v.setMood(done ? Mood.Happy : Mood.Angry);
         v.killTint();
@@ -504,12 +817,17 @@ export class Customers extends Component {
     /** Giới tính khách (1 nam, 2 nữ, 0 không rõ): CustomerView.gender, không có thì tra customers.json theo tên prefab. */
     genderOf(a: Active): number {
         if (a.visual.gender > 0) return a.visual.gender;
-        if (!this.genders) {
-            this.genders = new Map();
-            const regions = (this.customerData?.json as { regions?: { vip?: { prefab?: string; gender?: number }; customers?: { prefab?: string; gender?: number }[] }[] } | undefined)?.regions ?? [];
-            for (const r of regions) for (const c of [...(r.customers ?? []), ...(r.vip ? [r.vip] : [])]) if (c.prefab) this.genders.set(c.prefab, c.gender ?? 0);
-        }
         const name = (a.prefab || a.visual.node.name).replace(/^Customer_/, '');
-        return this.genders.get(name) ?? 0;
+        return this.loadGenders().get(name) ?? 0;
+    }
+
+    /** Bảng giới tính theo tên prefab (bỏ tiền tố Customer_) từ customers.json, đọc lười. */
+    private loadGenders(): Map<string, number> {
+        if (this.genders) return this.genders;
+        const map = new Map<string, number>();
+        const regions = (this.customerData?.json as { regions?: { vip?: { prefab?: string; gender?: number }; customers?: { prefab?: string; gender?: number }[] }[] } | undefined)?.regions ?? [];
+        for (const r of regions) for (const c of [...(r.customers ?? []), ...(r.vip ? [r.vip] : [])]) if (c.prefab) map.set(c.prefab, c.gender ?? 0);
+        this.genders = map;
+        return map;
     }
 }

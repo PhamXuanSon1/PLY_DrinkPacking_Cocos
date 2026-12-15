@@ -1,7 +1,7 @@
 import { _decorator, Component, Node, Sprite, UITransform, Vec3 } from 'cc';
 import { DrinkDef } from './Data';
 import { ServeQueue } from './ServeQueue';
-import { Claim, Customers } from './Customers';
+import { Claim, Customers, SpotLeft, SpotRight } from './Customers';
 import { Fx } from './Fx';
 import { Cup } from './Cup';
 import { px2world, sfx, FxType } from './Kit';
@@ -33,6 +33,8 @@ export class Serve extends Component {
     releaseHeld: () => void = () => { };
     /** Board gán: còn trạm giữ ly không. */
     hasHeld: () => boolean = () => false;
+    /** Game gán: đuổi khách hết giờ mà quầy không đủ chỗ trả ly (DemoLoseReason.ServeFull) -> thua. */
+    onServeFull: () => void = () => { };
 
     /** Số ly đã rời trạm nhưng chưa tới route() (đang pop) — coi như đã chiếm trước 1 ô quầy. */
     private routing = 0;
@@ -50,6 +52,8 @@ export class Serve extends Component {
 
     update(dt: number) {
         if (!this.customers || this.ended()) return;
+        this.tryKick(SpotRight);
+        this.tryKick(SpotLeft);
         this.settleTime = this.customers.settling ? this.settleTime + dt : 0;
         const s = this.settling;
         this.releaseHeld();
@@ -152,6 +156,34 @@ export class Serve extends Component {
         const done = this.customers!.deliver(claim, value);
         sfx(done ? FxType.LandEnd : FxType.LandNormal);
         if (done) sfx(FxType.OrderComplete);
+        this.checkMoves();
+    }
+
+    /**
+     * TryKick (DemoServe): khách hết giờ chờ (VIP festival) và không còn ly bay tới thì bỏ đi, order xếp lại cuối hàng;
+     * các ly khách đã nhận bay từ bong bóng order về ô quầy trống. Quầy không đủ chỗ: đợi ly đang về, không thì thua.
+     */
+    private tryKick(spot: number) {
+        const c = this.customers!, q = this.queue!;
+        const a = c.at(spot);
+        if (!c.canKick(a)) return;
+        const served = c.servedIndices(a);
+        if (served.length > q.freeCount() - this.routing) {
+            if (this.routing > 0 || q.hasIncoming) return;
+            this.onServeFull();
+            return;
+        }
+        const drops = served.map(i => {
+            const claim: Claim = { customer: a, index: i, drink: a.orders[i] };
+            return { drink: a.orders[i], value: a.values[i], from: c.targetOf(claim) };
+        });
+        c.kick(a);
+        for (const d of drops) {
+            const slot = q.freeIndex();
+            if (slot < 0) break;
+            const fly = this.fx!.makeDrinkFly(c.fullOf(d.drink), d.from, q.drinkHeight);
+            this.park(fly, d.drink, d.value, slot);
+        }
         this.checkMoves();
     }
 

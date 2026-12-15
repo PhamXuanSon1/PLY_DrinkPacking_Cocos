@@ -37,6 +37,8 @@ export class ServeQueue extends Component {
     /** Ô trống trái nhất (-1 = quầy đầy). Ô đã giữ chỗ tính là không trống. */
     freeIndex() { return this.items.indexOf(null); }
     freeCount() { return this.items.filter(i => i === null).length; }
+    /** Còn ô đã giữ chỗ mà ly chưa đáp. */
+    get hasIncoming() { return this.items.some((it, i) => it !== null && !this.arrived[i]); }
 
     /** Giữ chỗ ô i cho ly đang bay tới (chưa đáp). */
     reserve(i: number, drink: DrinkDef, value: number) {

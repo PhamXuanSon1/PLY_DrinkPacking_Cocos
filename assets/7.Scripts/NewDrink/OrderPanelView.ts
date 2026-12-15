@@ -1,6 +1,7 @@
-import { _decorator, CCFloat, CCInteger, Color, Component, Node, Sprite, SpriteFrame, Tween, tween, UITransform, Vec3 } from 'cc';
+import { _decorator, CCFloat, CCInteger, Color, Component, game, Material, Node, Sprite, SpriteFrame, Tween, tween, UITransform, Vec3, Vec4 } from 'cc';
 import { backIn, backOut, kill, punchScale, quadOut, tw } from './Game/Tw';
 import { lerpColor, spriteCenterWorld } from './Game/Kit';
+import { EDITOR } from 'cc/env';
 const { ccclass, property, executeInEditMode } = _decorator;
 
 /**
@@ -10,6 +11,8 @@ const { ccclass, property, executeInEditMode } = _decorator;
  * Cấu trúc node:
  * OrderPanel (OrderPanelView)
  * ├── Bubble   (Sprite sliced, anchor trái-giữa)
+ * │   └── TimerFrame (tuỳ chọn: đồng hồ chờ khách VIP = ảnh viền trắng cắt từ chính ảnh bong bóng, chồng khít lên bong bóng,
+ * │                   tô màu theo thời gian, material RadialFill cắt theo cung từ 12 giờ)
  * └── Items
  *     ├── Item_0..3 (Sprite món, con Check ẩn)
  *
@@ -47,7 +50,8 @@ export class OrderPanelView extends Component {
     /** Cạnh ô một món (px), như port: (refHeight − 2·padding − gap) / 2 = 77.2 */
     get cell() { return (this.refHeight - 2 * this.itemPadding - this.itemGap) / 2; }
     get gap() { return this.itemGap; }
-    get padding() { return this.itemPadding; }
+    /** Lề trong thực dùng: có đồng hồ chờ thì nới ra để viền đồng hồ (margin + border) không đè lên hình món. */
+    get padding() { return this.timerOn ? Math.max(this.itemPadding, this.timerBorder + this.timerItemGap) : this.itemPadding; }
 
     @property({ type: CCFloat, tooltip: 'Phần mỏ nhọn bên trái bong bóng (px), gốc = 0' })
     pointerWidth = 0;
@@ -57,6 +61,19 @@ export class OrderPanelView extends Component {
 
     @property({ type: CCFloat, tooltip: 'Cạnh dấu tích (px)' })
     checkSize = 26;
+
+    @property({ type: Sprite, group: 'Timer', tooltip: 'Viền đồng hồ chờ: node con của Bubble, Sprite SLICED ảnh chat_timer_ring (viền trắng cắt từ chat.png, cùng 9-slice), material RadialFill. Tự khớp cỡ bong bóng. Trống = không có đồng hồ' }) timerFrame: Sprite | null = null;
+    @property({ type: CCFloat, group: 'Timer', tooltip: 'Độ dày viền trắng tính theo px local panel (ảnh viền dày 8 px × scale Bubble 0.795 ≈ 6.4); dùng để nới lề trong cho món' }) timerBorder = 6.4;
+    @property({ type: [Color], group: 'Timer', tooltip: 'Màu viền theo phần còn lại 0 → 1 (chia đều khoảng; gốc đỏ, cam, vàng, xanh tại 0, 0.3, 0.55, 1)' })
+    timerColors: Color[] = [new Color(235, 51, 38, 255), new Color(242, 140, 31, 255), new Color(250, 209, 46, 255), new Color(92, 204, 64, 255)];
+    @property({ type: [CCFloat], group: 'Timer', tooltip: 'Mốc (0–1) của từng màu timerColors' }) timerStops: number[] = [0, 0.3, 0.55, 1];
+    @property({ type: CCFloat, group: 'Timer', tooltip: 'Khe giữa mép trong viền đồng hồ và hình món (px). Có đồng hồ thì lề trong = max(itemPadding, timerBorder + khe này)' }) timerItemGap = 2;
+    @property({ type: CCFloat, group: 'Timer', tooltip: 'Còn dưới phần này thì viền nháy trắng (gốc 0.3)' }) timerWarnAt = 0.3;
+    @property({ group: 'Screen', tooltip: 'Giữ bong bóng trong màn hình: lố mép phải thì cả panel dịch sang trái (Customers gán mép màn hình lúc chạy)' }) keepOnScreen = true;
+    @property({ type: CCFloat, group: 'Screen', tooltip: 'Chừa lại bấy nhiêu px (màn hình) giữa bong bóng và mép phải' }) screenMargin = 16;
+    @property({ type: CCFloat, group: 'Screen', tooltip: 'Tốc độ panel trượt vào / về chỗ (càng lớn càng nhanh; 0 = dịch ngay)' }) screenShiftSpeed = 14;
+    @property({ type: CCFloat, group: 'Timer', tooltip: 'Tốc độ nháy (rad / giây, gốc 6)' }) timerWarnPulse = 6;
+    @property({ type: CCFloat, group: 'Timer', tooltip: 'Độ nháy trắng tối đa (0–1, gốc 0.35)' }) timerWarnFlash = 0.35;
 
     @property({ group: 'Anim', tooltip: 'Thời gian panel bật từ 0 lên đủ cỡ khi mở (giây, OutBack); thực tế chia cho hệ số tăng tốc' }) openDuration = 0.25;
     @property({ group: 'Anim', tooltip: 'Thời gian bong bóng nở thêm khi hiện thêm một món / khi đổi cỡ (giây)' }) growDuration = 0.22;
@@ -97,6 +114,11 @@ export class OrderPanelView extends Component {
     /** setSizeCount gọi lúc đang mở dần: mở xong thì co / giãn theo cỡ mới. */
     private sizeDirty = false;
 
+    /** Phần còn lại của đồng hồ chờ (0–1). */
+    private timerFill = 1;
+    private timerMat: Material | null = null;
+    private bubbleBase: Color | null = null;
+
     /** ItemSize (world): cạnh ô × scale world của panel. */
     get itemSize() { return this.cell * Math.abs(this.node.worldScale.x); }
 
@@ -135,6 +157,109 @@ export class OrderPanelView extends Component {
         if (!this.bubble) return;
         const s = this.bubble.scale;
         this.bubble.getComponent(UITransform)?.setContentSize(w / Math.abs(s.x || 1), h / Math.abs(s.y || 1));
+        this.layoutTimer();
+    }
+
+    /**
+     * Viền đồng hồ là con của Bubble, cùng anchor / cỡ với bong bóng nên chồng khít lên ảnh bong bóng
+     * (ảnh viền được cắt từ chính chat.png, cùng 9-slice) ở mọi cỡ, kể cả lúc bong bóng đang nở.
+     */
+    private layoutTimer() {
+        const f = this.timerFrame, b = this.bubble;
+        if (!f || !b) return;
+        const bu = b.getComponent(UITransform), fu = f.node.getComponent(UITransform);
+        if (!bu || !fu) return;
+        if (f.node.position.lengthSqr() > 1e-6) f.node.setPosition(0, 0, 0);
+        if (Math.abs(f.node.scale.x - 1) > 1e-6 || Math.abs(f.node.scale.y - 1) > 1e-6) f.node.setScale(1, 1, 1);
+        if (fu.anchorX !== bu.anchorX || fu.anchorY !== bu.anchorY) fu.setAnchorPoint(bu.anchorX, bu.anchorY);
+        if (fu.width !== bu.width || fu.height !== bu.height) fu.setContentSize(bu.width, bu.height);
+    }
+
+    /** Bật / tắt đồng hồ chờ (khách VIP có, khách thường không). */
+    showTimer(on: boolean) {
+        const changed = on !== this.timerOn;
+        this.timerOn = on && !!this.timerFrame;
+        if (this.timerFrame) this.timerFrame.node.active = on;
+        if (on) { this.layoutTimer(); this.setTimer(this.timerFill); }
+        // lề trong đổi -> xếp lại bong bóng + món (đang mở dần thì để anim mở tự xếp)
+        if (changed && this.node.active && !this.opening) this.applyLayout(this.shown, false, 0);
+    }
+
+    /** Có đang hiện đồng hồ chờ không (ảnh hưởng lề trong của bong bóng). */
+    private timerOn = false;
+    /** Game / Customers gán: mép phải màn hình (world X). null = không giữ trong màn hình. */
+    screenRight: (() => number) | null = null;
+    /** Độ dịch hiện tại của panel (px local cha) để bong bóng không lố mép phải, và X gốc của panel. */
+    private shiftX = 0;
+    private baseX: number | null = null;
+
+    /** Dịch panel sang trái đúng phần bong bóng lố mép phải (trượt mượt), không lố thì trượt về chỗ cũ. */
+    private keepInside(dt: number) {
+        if (!this.keepOnScreen || !this.screenRight || !this.bubble || !this.node.parent) return;
+        if (this.baseX === null) this.baseX = this.node.position.x;
+        const box = this.bubble.getComponent(UITransform)!.getBoundingBoxToWorld();
+        const ps = Math.abs(this.node.parent.worldScale.x) || 1;
+        // mép phải nếu panel ở chỗ gốc (bỏ phần đang dịch)
+        const right = box.x + box.width - this.shiftX * ps;
+        const want = Math.min(0, (this.screenRight() - this.screenMargin - right) / ps);
+        const k = this.screenShiftSpeed > 0 ? Math.min(1, dt * this.screenShiftSpeed) : 1;
+        this.shiftX += (want - this.shiftX) * k;
+        if (Math.abs(want - this.shiftX) < 0.05) this.shiftX = want;
+        const p = this.node.position;
+        if (Math.abs(p.x - (this.baseX + this.shiftX)) > 1e-3) this.node.setPosition(this.baseX + this.shiftX, p.y, p.z);
+    }
+
+    /** Phần thời gian chờ còn lại (0–1): viền tròn còn lại theo chiều kim đồng hồ từ 12 giờ, màu đổi dần đỏ khi sắp hết. */
+    setTimer(fill: number) {
+        this.timerFill = Math.min(1, Math.max(0, fill));
+        const f = this.timerFrame;
+        if (!f) return;
+        if (!this.timerMat && f.customMaterial) this.timerMat = f.getMaterialInstance(0);
+        this.applyTimerMat();
+        f.color = this.timerColor(this.timerFill, game.totalTime / 1000 * this.timerWarnPulse);
+    }
+
+    /** Đẩy fill + tâm cung (tâm thân bong bóng, world) vào material RadialFill của viền. */
+    private applyTimerMat() {
+        const m = this.timerMat, f = this.timerFrame;
+        if (!m || !f) return;
+        const box = f.node.getComponent(UITransform)!.getBoundingBoxToWorld();
+        // tâm cung = tâm phần thân (bỏ mỏ nhọn bên trái nếu có)
+        const px = this.pointerWidth * Math.abs(this.node.worldScale.x);
+        m.setProperty('fill', this.timerFill);
+        m.setProperty('center', new Vec4(box.x + px + (box.width - px) / 2, box.y + box.height / 2, 0, 0));
+    }
+
+    /** Màu viền theo phần còn lại (gradient timerColors / timerStops), dưới timerWarnAt thì nháy trắng. */
+    private timerColor(fill: number, phase: number): Color {
+        const cs = this.timerColors, st = this.timerStops;
+        let c = cs.length ? cs[cs.length - 1].clone() : Color.WHITE.clone();
+        for (let i = 1; i < cs.length; i++) {
+            const a = st[i - 1] ?? (i - 1) / (cs.length - 1), b = st[i] ?? i / (cs.length - 1);
+            if (fill > b) continue;
+            c = lerpColor(cs[i - 1], cs[i], b > a ? (fill - a) / (b - a) : 1);
+            break;
+        }
+        if (fill <= this.timerWarnAt) {
+            const pulse = 0.5 + 0.5 * Math.sin(phase);
+            c = lerpColor(c, Color.WHITE, pulse * this.timerWarnFlash * (1 - fill / Math.max(1e-4, this.timerWarnAt)));
+        }
+        return c;
+    }
+
+    lateUpdate(dt: number) {
+        if (!EDITOR) this.keepInside(dt);
+        // panel / khách di chuyển thì tâm cung phải theo (Unity LateUpdate ApplyTimerBlock)
+        if (this.timerFrame && this.timerFrame.node.activeInHierarchy) this.applyTimerMat();
+    }
+
+    /** Tô bong bóng (khách đôi màu hồng); Color.WHITE = màu gốc. */
+    tintBubble(c: Color) {
+        const sp = this.bubble?.getComponent(Sprite);
+        if (!sp) return;
+        this.bubbleBase ??= sp.color.clone();
+        const b = this.bubbleBase;
+        sp.color = new Color(b.r * c.r / 255, b.g * c.g / 255, b.b * c.b / 255, b.a * c.a / 255);
     }
 
     /** Cỡ bong bóng hiện tại (px local panel). */

@@ -82,6 +82,11 @@ export class HandManager extends Component {
             if (this.target) this.hide();
             return;
         }
+        // Banner FESTIVAL! đang chờ / đang hiện (phủ nền tối lên bàn chơi) -> chưa hiện tay
+        if (game.bannerBusy) {
+            if (this.target) this.hide();
+            return;
+        }
 
         if (!this.target) {
             this.secondsUntilHint = Math.max(0, this.secondsUntilHint - dt);

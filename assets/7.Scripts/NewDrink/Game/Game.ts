@@ -1,10 +1,15 @@
-import { _decorator, Camera, Component, EventTouch, Input, input, JsonAsset, Node, Vec3, view } from 'cc';
-import { buildLevel, DrinkBookJson, DrinkLevel, LevelJson } from './Data';
+import { _decorator, Camera, CCInteger, Component, EventTouch, Input, input, JsonAsset, Node, Vec3, view } from 'cc';
+import { EDITOR } from 'cc/env';
+import { buildLevel, DrinkBookJson, DrinkLevel, LevelJson, randomGrid, seededRandom } from './Data';
 import { Config } from './Config';
 import { LevelSource } from './LevelSource';
 import { Board } from './Board';
 import { Serve } from './Serve';
 import { Customers } from './Customers';
+import { FestivalTimer } from './FestivalTimer';
+import { FestivalBanner } from './FestivalBanner';
+import { IntroLogo } from '../../Intro/IntroLogo';
+import { AutoPlay } from './AutoPlay';
 import { Space } from './Kit';
 import { INGREDIENT_TAP_EVENT, LEVEL_LOSE_EVENT, LEVEL_START_EVENT, LEVEL_WIN_EVENT } from '../../Gameplay/GameEvents';
 import { ui } from '../../Manager/UI';
@@ -17,6 +22,8 @@ const { ccclass, property } = _decorator;
  * Dữ liệu level: `levelData` (JSON do composer bake, ưu tiên) hoặc `level` (JsonAsset trong 9.Levels/NewDrink/Levels).
  * Thắng: phát LEVEL_WIN_EVENT trên node này (WinPopup nghe) + ui.onWin nếu có.
  * Thua: kẹt (không còn nước đi) quá Config.noMoveLoseDelay giây -> LEVEL_LOSE_EVENT (+ ui.onLose nếu bật useBaseEndcard).
+ * Festival (level có `festival`, scene MixBelt): hết `festival.time` giây cũng thua; đuổi khách VIP hết giờ mà quầy
+ * không đủ chỗ trả ly cũng thua. Board có `belt` thì chạy chế độ băng chuyền trạm pha (không cần Conveyor / MixStations).
  *
  * Vị trí trong scene: node điều khiển chính của PlayScene. Game nhận chạm toàn màn (input global) rồi chuyển cho Board,
  * nối callback giữa Board / Serve / Customers, và tự tìm bù các component con nếu liên kết bị rơi khi lưu scene.
@@ -35,7 +42,22 @@ export class Game extends LevelSource {
     @property({ type: Customers, tooltip: 'Hàng khách gọi món; trống = tự tìm trong Board' }) customers: Customers | null = null;
     @property({ type: Node, tooltip: 'Node Board (gốc hệ px bàn chơi); dùng đổi px Board sang world và tìm component con' }) boardSpace: Node | null = null;
     @property({ type: Camera, tooltip: 'Camera vẽ bàn chơi, dùng đổi toạ độ chạm sang world và tính mép màn hình' }) camera: Camera | null = null;
-    @property({ tooltip: 'Bật = không bao giờ thua khi kẹt (như tutorial gốc)' }) disableLose = false;
+    @property({ tooltip: 'Dùng đồng hồ festival (TimeBar): bật = đếm festival.time của level, hết giờ thì thua; tắt = ẩn TimeBar, chơi không giới hạn thời gian' }) useTimer = true;
+    @property({ type: FestivalTimer, tooltip: 'Đồng hồ festival trên Canvas (level có festival.time); level không có hoặc tắt useTimer thì bị ẩn', visible(this: Game) { return this.useTimer; } }) timer: FestivalTimer | null = null;
+    @property({ type: FestivalBanner, tooltip: 'Banner "FESTIVAL!" chạy lúc vào màn festival (trống = không có); đồng hồ chỉ bắt đầu đếm sau khi banner tắt' }) banner: FestivalBanner | null = null;
+    @property({ type: IntroLogo, tooltip: 'Intro logo (LogoFlyIntro): banner đợi logo bay xong mới chạy; trống = chạy sau bannerDelay' }) introLogo: IntroLogo | null = null;
+    @property({ tooltip: 'Banner chạy sớm nhất sau bấy nhiêu giây kể từ lúc vào màn (giây)', visible(this: Game) { return !!this.banner; } }) bannerDelay = 0.3;
+    @property({ tooltip: 'Bật = không bao giờ thua khi kẹt / hết giờ (như tutorial gốc)' }) disableLose = false;
+
+    @property({ group: { name: 'Random lane', id: 'rnd' }, tooltip: 'Bật = bỏ lưới lane của level, sinh lại từ chính các ly: random pack (nối 2–3 nguyên liệu) và nhân số lượng, tổng nguyên liệu đúng bằng số cần (không thừa, không thiếu)' }) randomLanes = false;
+    @property({ group: { name: 'Random lane', id: 'rnd' }, slide: true, range: [0, 1, 0.05], tooltip: 'Xác suất một khối là pack (khay nối nhiều nguyên liệu khác loại)', visible(this: Game) { return this.randomLanes; } }) packChance = 0.3;
+    @property({ group: { name: 'Random lane', id: 'rnd' }, type: CCInteger, range: [2, 3, 1], tooltip: 'Số nguyên liệu ít nhất trong một pack', visible(this: Game) { return this.randomLanes; } }) packMin = 2;
+    @property({ group: { name: 'Random lane', id: 'rnd' }, type: CCInteger, range: [2, 3, 1], tooltip: 'Số nguyên liệu nhiều nhất trong một pack', visible(this: Game) { return this.randomLanes; } }) packMax = 3;
+    @property({ group: { name: 'Random lane', id: 'rnd' }, slide: true, range: [0, 1, 0.05], tooltip: 'Xác suất một khối thường được nhân (×2, ×3…)', visible(this: Game) { return this.randomLanes; } }) multChance = 0.4;
+    @property({ group: { name: 'Random lane', id: 'rnd' }, type: CCInteger, min: 1, tooltip: 'Hệ số nhân nhỏ nhất', visible(this: Game) { return this.randomLanes; } }) multMin = 2;
+    @property({ group: { name: 'Random lane', id: 'rnd' }, type: CCInteger, min: 1, tooltip: 'Hệ số nhân lớn nhất', visible(this: Game) { return this.randomLanes; } }) multMax = 3;
+    @property({ group: { name: 'Random lane', id: 'rnd' }, type: CCInteger, min: 1, tooltip: 'Chỉ gộp / nối nguyên liệu trong bấy nhiêu nguyên liệu kế tiếp theo thứ tự ly (nhỏ = giữ sát thứ tự cần dùng, dễ hơn)', visible(this: Game) { return this.randomLanes; } }) lookAhead = 8;
+    @property({ group: { name: 'Random lane', id: 'rnd' }, type: CCInteger, min: 0, tooltip: 'Seed: 0 = mỗi lần chơi một kiểu khác; > 0 = luôn ra cùng một lưới (editor xem trước theo seed này, 0 thì dùng số level)', visible(this: Game) { return this.randomLanes; } }) randomSeed = 0;
     @property({ tooltip: 'Độ trễ từ lúc thắng tới khi phát event / mở popup thắng (giây)' }) winPopupDelay = 1;
     @property({ tooltip: 'Độ trễ từ lúc thua tới khi phát event / mở popup thua (giây)' }) losePopupDelay = 0.6;
     @property({ tooltip: 'Gọi thêm ui.onWin / onLose của base (tắt nếu chỉ dùng WinPopup qua event)' }) useBaseEndcard = false;
@@ -50,6 +72,13 @@ export class Game extends LevelSource {
     /** Đã hẹn giờ thua (playOutOfMove) chưa. */
     private loseArmed = false;
     private tmp = new Vec3();
+    /** Festival: giây còn lại (< 0 = không đếm) và tổng giây. */
+    private timeLeft = -1;
+    private timeTotal = 0;
+    /** Đồng hồ festival chưa đếm (đang chờ banner). */
+    private timerHold = false;
+    /** Giây còn phải chờ trước khi chạy banner (< 0 = không có banner chờ chạy). */
+    private bannerWait = -1;
 
     /**
      * Dựng DrinkLevel từ levelData (ưu tiên) hoặc JsonAsset `level`, cùng bảng đồ uống.
@@ -64,17 +93,29 @@ export class Game extends LevelSource {
         }
         if (!json && this.level) json = this.level.json as LevelJson;
         if (!json) return null;
-        return buildLevel(json, book, this.config!.coinPerTopping);
+        const lvl = buildLevel(json, book, this.config!.coinPerTopping);
+        if (this.randomLanes) {
+            const seed = this.randomSeed > 0 ? this.randomSeed : EDITOR ? lvl.number * 7919 + 17 : Math.floor(Math.random() * 1e9) + 1;
+            lvl.grid = randomGrid(lvl.cups, {
+                lanes: lvl.lanes || this.board?.lanes?.columns || Math.max(1, lvl.grid.length),
+                packChance: this.packChance, packMin: this.packMin, packMax: this.packMax,
+                multChance: this.multChance, multMin: this.multMin, multMax: this.multMax, lookAhead: this.lookAhead,
+            }, seededRandom(seed));
+        }
+        return lvl;
     }
 
     /** Config cho bản xem trước trong editor (LevelSource). */
     get levelConfig(): Config | null { return this.config; }
 
     /** Số trạm pha trong MixStations (LevelSource); chưa kéo Board/MixStations thì coi là 4. */
-    get stationCount(): number { return this.board?.mix?.stations.length || 4; }
+    get stationCount(): number { return this.board?.belt?.stations.length || this.board?.mix?.stations.length || 4; }
 
     /** Dữ liệu level đầu vào để Lanes/Conveyor biết khi nào dựng lại bản xem trước (LevelSource). */
-    previewDeps(): unknown[] { return [this.levelData, this.level, this.drinks, this.config, this.config?.toppings, this.config?.cups]; }
+    previewDeps(): unknown[] {
+        return [this.levelData, this.level, this.drinks, this.config, this.config?.toppings, this.config?.cups,
+            this.randomLanes, this.packChance, this.packMin, this.packMax, this.multChance, this.multMin, this.multMax, this.lookAhead, this.randomSeed];
+    }
 
     /** Vào màn: đặt hệ px Board, dựng level, nối callback giữa Board/Serve/Customers, đổ ly vào trạm, bật nghe chạm. */
     start() {
@@ -93,14 +134,32 @@ export class Game extends LevelSource {
         cust.onAllDone = () => this.win();
         cust.running = () => !this.ended;
         cust.rightEdge = () => this.edgeX(1);
+        serve.onServeFull = () => { if (!this.disableLose) this.lose(); };
+        if ((lvl.scene === 'mixbelt') !== !!board.belt)
+            console.warn(`[Game] level ${lvl.number} scene="${lvl.scene}" nhưng Board ${board.belt ? 'có' : 'không có'} MixBelt — có thể sai scene`);
+        if (board.belt) {
+            board.belt.edges = () => [this.edgeX(0), this.edgeX(1)];
+            board.belt.canRun = () => !this.ended && !this.locked;
+        }
         board.build(lvl);
         board.fillStations();
         serve.init();
-        cust.init(lvl.customers, lvl.looks);
+        cust.init(lvl.customers, lvl.looks, lvl.festival);
+        this.startTimer(this.useTimer ? lvl.festival?.time ?? 0 : 0);
+        // Banner FESTIVAL!: chờ intro logo xong rồi chạy; đồng hồ giữ nguyên tới khi banner tắt
+        if (lvl.festival && this.banner) { this.bannerWait = this.bannerDelay; this.timerHold = true; }
         input.on(Input.EventType.TOUCH_START, this.onDown, this);
         input.on(Input.EventType.TOUCH_END, this.onUp, this);
         input.on(Input.EventType.TOUCH_CANCEL, this.onUp, this);
         this.node.emit(LEVEL_START_EVENT);
+        // Ply Preview "Tự chơi": đăng ký bot cho shim gọi vào
+        this.auto = new AutoPlay(this);
+        const bot = this.auto;
+        (globalThis as unknown as { __plyAutoPlay?: unknown }).__plyAutoPlay = {
+            start: (o?: { speed?: number }) => bot.start(o?.speed ?? 1),
+            stop: () => bot.stop(),
+            state: () => bot.state(),
+        };
     }
 
     /**
@@ -114,14 +173,17 @@ export class Game extends LevelSource {
         board.customers ??= customers;
         serve.customers ??= customers;
 
-        const missing = Object.entries({
-            Customers: customers,
-            Lanes: board.lanes,
-            Tray: board.tray,
-            Conveyor: board.conveyor,
-            MixStations: board.mix,
-            ServeQueue: serve.queue,
-        }).filter(([, component]) => !component).map(([name]) => name);
+        const need: Record<string, unknown> = { Customers: customers, Lanes: board.lanes, Tray: board.tray, ServeQueue: serve.queue };
+        // scene MixBelt: trạm nằm trên băng (Board.belt), không có băng ly / dãy trạm đứng yên
+        if (!board.belt) { need.Conveyor = board.conveyor; need.MixStations = board.mix; }
+        const missing = Object.entries(need).filter(([, component]) => !component).map(([name]) => name);
+        // khay / lane / trạm bị tắt trong scene thì component không onLoad, chơi sẽ lỗi: bật lại và báo
+        for (const c of [board.tray, board.lanes, board.belt, board.mix]) {
+            if (c && !c.node.activeInHierarchy) {
+                console.warn('[Game] ' + c.node.name + ' đang bị tắt trong scene, tự bật lại (bàn chơi cần node này)');
+                for (let n: Node | null = c.node; n && n !== root.parent; n = n.parent) n.active = true;
+            }
+        }
         if (missing.length) {
             console.error('[Game] Chưa kéo liên kết trong Inspector (' + root.name + '): ' + missing.join(', '));
             return null;
@@ -130,9 +192,42 @@ export class Game extends LevelSource {
     }
 
     onDestroy() {
+        this.auto?.stop();
+        const w = globalThis as unknown as { __plyAutoPlay?: unknown };
+        if (this.auto && w.__plyAutoPlay) delete w.__plyAutoPlay;
         input.off(Input.EventType.TOUCH_START, this.onDown, this);
         input.off(Input.EventType.TOUCH_END, this.onUp, this);
         input.off(Input.EventType.TOUCH_CANCEL, this.onUp, this);
+    }
+
+    /** Banner FESTIVAL! đang chờ chạy hoặc đang hiện (HandManager ẩn tay gợi ý trong lúc này). */
+    get bannerBusy(): boolean { return this.bannerWait >= 0 || !!this.banner?.isPlaying; }
+
+    /** Bật đồng hồ festival `seconds` giây (0 = không giới hạn: ẩn đồng hồ). */
+    private startTimer(seconds: number) {
+        this.timeTotal = Math.max(0, seconds);
+        this.timeLeft = this.timeTotal > 0 ? this.timeTotal : -1;
+        if (this.timer) {
+            this.timer.node.active = this.timeLeft > 0;
+            if (this.timeLeft > 0) this.timer.show(this.timeLeft, this.timeTotal);
+        }
+    }
+
+    /** Đếm giờ festival (TickTimer): dừng khi hết game / bị khoá; về 0 thì thua (trừ disableLose). */
+    update(dt: number) {
+        if (this.bannerWait >= 0) {
+            this.bannerWait = Math.max(0, this.bannerWait - dt);
+            if (this.bannerWait <= 0 && !this.introLogo?.IsPlaying) {
+                this.bannerWait = -1;
+                this.banner!.play(() => { this.timerHold = false; });
+            }
+        }
+        if (this.timerHold || this.timeLeft <= 0 || this.ended || this.locked) return;
+        this.timeLeft = Math.max(0, this.timeLeft - dt);
+        this.timer?.show(this.timeLeft, this.timeTotal);
+        if (this.timeLeft > 0) return;
+        if (this.disableLose) { this.timeLeft = -1; this.timer?.stop(); return; }
+        this.lose();
     }
 
     /** Mép trái (0) / phải (1) màn hình, toạ độ world (không có camera thì trả ±1e4). */
@@ -152,6 +247,10 @@ export class Game extends LevelSource {
 
     /** Khoá thao tác bàn chơi từ ngoài (StoreRedirect khi đủ số click / hết giờ). */
     inputLocked = false;
+    /** Bot tự chơi của Ply Preview đang chạy: StoreRedirect không khoá màn để ra store. */
+    autoPlaying = false;
+    /** Bot tự chơi (window.__plyAutoPlay cho Ply Preview). */
+    private auto: AutoPlay | null = null;
     /** Khoá mọi thao tác trên bàn chơi (khối nguyên liệu, ly băng chuyền...): đã ra store (gc.stopGame) hoặc bị khoá từ ngoài. */
     private get locked(): boolean { return this.inputLocked || !!gc?.stopped; }
 
@@ -217,6 +316,7 @@ export class Game extends LevelSource {
     win() {
         if (this.ended) return;
         this.ended = true;
+        this.timer?.stop();
         this.scheduleOnce(() => {
             this.node.emit(LEVEL_WIN_EVENT);
             if (this.useBaseEndcard) try { ui?.onWin(); } catch (e) { /* base không có UI */ }
@@ -227,6 +327,7 @@ export class Game extends LevelSource {
     lose() {
         if (this.ended) return;
         this.ended = true;
+        this.timer?.stop();
         this.scheduleOnce(() => {
             this.node.emit(LEVEL_LOSE_EVENT);
             if (this.useBaseEndcard) try { ui?.onLose(); } catch (e) { /* base không có UI */ }
