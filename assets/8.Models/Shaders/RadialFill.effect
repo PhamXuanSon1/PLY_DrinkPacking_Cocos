@@ -1,0 +1,85 @@
+// Port Custom/Demo/RadialFill (Unity): giữ phần sprite nằm trong cung [0, fill] quanh tâm `center` (world),
+// bắt đầu từ startAngle (0 = 12 giờ), chiều kim đồng hồ. Dùng cho viền đồng hồ chờ của khách VIP trên bong bóng order
+// (sprite 9-slice nên không dùng Sprite FILLED được). Mỗi sprite cần material instance riêng (OrderPanelView tự lấy).
+CCEffect %{
+  techniques:
+  - passes:
+    - vert: sprite-vs:vert
+      frag: sprite-fs:frag
+      depthStencilState:
+        depthTest: false
+        depthWrite: false
+      blendState:
+        targets:
+        - blend: true
+          blendSrc: src_alpha
+          blendDst: one_minus_src_alpha
+          blendDstAlpha: one_minus_src_alpha
+      rasterizerState:
+        cullMode: none
+      properties:
+        fill: { value: 1.0, editor: { range: [0, 1] } }
+        center: { value: [0, 0, 0, 0], editor: { tooltip: 'Tâm cung (world xy)' } }
+        startAngle: { value: 0.0, editor: { tooltip: 'Góc bắt đầu (độ), 0 = 12 giờ' } }
+        clockwise: { value: 1.0 }
+        soft: { value: 0.004 }
+}%
+
+CCProgram sprite-vs %{
+  precision highp float;
+  #include <builtin/uniforms/cc-global>
+  #if USE_LOCAL
+    #include <builtin/uniforms/cc-local>
+  #endif
+  in vec3 a_position;
+  in vec2 a_texCoord;
+  in vec4 a_color;
+
+  out vec4 color;
+  out vec2 uv0;
+  out vec2 worldPos;
+
+  vec4 vert () {
+    vec4 pos = vec4(a_position, 1);
+    #if USE_LOCAL
+      pos = cc_matWorld * pos;
+    #endif
+    worldPos = pos.xy;
+    pos = cc_matViewProj * pos;
+    uv0 = a_texCoord;
+    color = a_color;
+    return pos;
+  }
+}%
+
+CCProgram sprite-fs %{
+  precision highp float;
+  #include <builtin/internal/embedded-alpha>
+
+  in vec4 color;
+  in vec2 uv0;
+  in vec2 worldPos;
+  #pragma builtin(local)
+  layout(set = 2, binding = 12) uniform sampler2D cc_spriteTexture;
+
+  uniform Radial {
+    vec4 center;
+    float fill;
+    float startAngle;
+    float clockwise;
+    float soft;
+  };
+
+  vec4 frag () {
+    vec4 o = color;
+    o *= CCSampleWithAlphaSeparated(cc_spriteTexture, uv0);
+    vec2 d = worldPos - center.xy;
+    float ang = atan(d.x, d.y) / 6.2831853;
+    ang = clockwise > 0.5 ? ang : -ang;
+    ang = fract(ang - startAngle / 360.0);
+    float keep = 1.0 - smoothstep(fill - soft, fill + soft, ang);
+    keep = fill >= 1.0 ? 1.0 : (fill <= 0.0 ? 0.0 : keep);
+    o.a *= keep;
+    return o;
+  }
+}%
