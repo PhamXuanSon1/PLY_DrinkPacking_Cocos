@@ -10,7 +10,8 @@ const { ccclass, property } = _decorator;
  * - Click khối nguyên liệu đủ `clickLimit` lần (khi bật `useClickLimit`), hoặc hết `timeLimit` giây (khi bật `useTimeLimit`):
  *   khoá bàn chơi (khối không bay, ly băng chuyền không phản hồi), rồi lần click tiếp theo ở BẤT KỲ ĐÂU mới ra store.
  *   Khối ở lần click thứ `clickLimit` vẫn bay bình thường.
- * - Thua: ra store sau `loseDelay` giây (để kịp nghe sound thua).
+ * - Thua: nếu `loseUsesEndcard` (mặc định) thì KHÔNG tự ra store, để endcard thua (LosePopup) hiện + chạy xong
+ *   animation rồi người chơi chạm mới ra store. Tắt `loseUsesEndcard` (scene không có endcard thua) thì ra store sau `loseDelay` giây.
  * Sau khi đã ra store, mọi click tiếp theo đều mở lại store. Thắng thì tắt luật này (WinPopup tự lo CTA).
  *
  * Chỉ đếm click khối nguyên liệu bấm được (INGREDIENT_TAP_EVENT do Game phát lúc thả tay);
@@ -34,10 +35,13 @@ export class StoreRedirect extends Component {
     @property({ tooltip: 'Sau bao nhiêu giây trong màn chơi thì khoá bàn chơi, click tiếp ở đâu cũng ra store', visible(this: StoreRedirect) { return this.useTimeLimit; } })
     timeLimit = 20;
 
-    @property({ tooltip: 'Thua thì ra store' })
+    @property({ tooltip: 'Thua thì để endcard thua (LosePopup) lo: hiện endcard, chạy xong animation, chạm mới ra store. Tắt khi scene không có endcard thua' })
+    loseUsesEndcard = true;
+
+    @property({ tooltip: 'Thua thì tự ra store sau loseDelay giây (chỉ dùng khi tắt loseUsesEndcard)', visible(this: StoreRedirect) { return !this.loseUsesEndcard; } })
     redirectOnLose = true;
 
-    @property({ tooltip: 'Chờ bao nhiêu giây sau khi thua rồi mới ra store' })
+    @property({ tooltip: 'Chờ bao nhiêu giây sau khi thua rồi mới ra store', visible(this: StoreRedirect) { return !this.loseUsesEndcard && this.redirectOnLose; } })
     loseDelay = 1;
 
     /** Đang trong màn chơi: bắt đầu từ LEVEL_START, dừng khi thắng / thua / đã khoá. */
@@ -98,7 +102,8 @@ export class StoreRedirect extends Component {
 
     private onLose(): void {
         this.unscheduleAllCallbacks();
-        if (!this.redirectOnLose) return;
+        this.playing = false;
+        if (this.loseUsesEndcard || !this.redirectOnLose) return;
         this.playing = false;
         this.scheduleOnce(() => this.redirect(), this.loseDelay);
     }
@@ -112,6 +117,8 @@ export class StoreRedirect extends Component {
     /** Khoá bàn chơi; click tiếp theo ở bất kỳ đâu sẽ mở store. */
     private arm(): void {
         if (!this.playing) return;
+        // Ply Preview đang cho bot tự chơi: không khoá màn để ra store (thử lại khi bot tắt)
+        if (this.game && this.game.autoPlaying) { this.scheduleOnce(() => this.arm(), 1); return; }
         this.playing = false;
         this.unscheduleAllCallbacks();
         if (this.game) this.game.inputLocked = true;

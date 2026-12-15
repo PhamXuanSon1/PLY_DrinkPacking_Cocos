@@ -35,7 +35,8 @@ const SPARK_COLORS = [new Color(255, 214, 90, 255), new Color(255, 170, 50, 255)
  * — cùng animation nhưng không pháo hoa / tia lửa, phát sound thua.
  * Nền tối + tia sáng xoay sau logo → ruy băng bật ra → logo bật ra → nút bật ra rồi chạy anim
  * nhún có sẵn (Animation trên nút), pháo hoa hai bên logo, tia lửa bay lên.
- * Chạm bất kỳ đâu (hoặc nút) mở store.
+ * Chạm bất kỳ đâu (hoặc nút) mở store, nhưng chỉ sau khi animation hiện endcard đã chạy xong (nút bật ra hết
+ * + `clickDelay`); chạm trong lúc đang chạy animation bị bỏ qua.
  *
  * Cấu trúc node:
  * WinPopup (WinPopup, BlockInputEvents)
@@ -97,10 +98,15 @@ export class WinPopup extends Component {
     @property({ tooltip: 'Chờ bao lâu sau khi thắng mới hiện endcard (giây), để animation khách cuối chạy xong', group: GROUP.timing })
     showDelay = 1;
 
+    @property({ tooltip: 'Sau khi animation hiện endcard xong (nút bật ra hết) chờ thêm bao lâu mới nhận chạm (giây)', group: GROUP.timing })
+    clickDelay = 0.1;
+
     @property({ slide: true, range: [0, 255, 1], tooltip: 'Độ tối của nền', group: GROUP.timing })
     dimAlpha = 190;
 
     private shown = false;
+    /** Animation hiện endcard đã xong: từ lúc này chạm mới mở store / chơi lại. */
+    private interactable = false;
 
     onLoad(): void {
         this.blocker ??= this.addComponent(BlockInputEvents);
@@ -131,6 +137,7 @@ export class WinPopup extends Component {
     show(): void {
         if (this.shown) return;
         this.shown = true;
+        this.interactable = false;
         // Endcard hiện thì tắt nhạc nền, chỉ còn sound thắng / thua.
         Ply_SoundManager.Ins?.stopBGM();
         if (this.result === PopupResult.Lose) Ply_SoundManager.Ins?.playFail();
@@ -157,6 +164,8 @@ export class WinPopup extends Component {
         this.popIn(this.levelComplete, 0.1);
         this.popIn(this.logo, 0.3);
         this.popIn(this.button, 0.5, () => buttonAnim?.play());
+        // nút bật ra xong (0.5 + 0.25 + 0.12 s) là hết animation hiện endcard -> mới cho chạm
+        this.scheduleOnce(() => { this.interactable = true; }, 0.5 + 0.25 + 0.12 + Math.max(0, this.clickDelay));
 
         if (!this.celebrate) return;
         this.scheduleOnce(() => this.fireworks(), 0.35);
@@ -181,10 +190,12 @@ export class WinPopup extends Component {
     }
 
     private onDownload(): void {
+        if (!this.interactable) return;
         gc?.redirectToStore();
     }
 
     private onButton(): void {
+        if (!this.interactable) return;
         // Đã ra store thì không cho chơi lại: nút nào cũng mở store.
         if (this.buttonAction !== PopupButton.Replay || gc?.stopped) return this.onDownload();
         // Chơi lại: tải lại scene, lần này vào thẳng màn chơi.

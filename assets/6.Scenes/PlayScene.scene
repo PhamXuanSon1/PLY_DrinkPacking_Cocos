@@ -1530,6 +1530,7 @@
     "camera": {
       "__id__": 11
     },
+    "timer": null,
     "disableLose": false,
     "winPopupDelay": 1,
     "losePopupDelay": 0.6,
@@ -2690,6 +2691,7 @@
     "tray": null,
     "conveyor": null,
     "mix": null,
+    "belt": null,
     "fx": {
       "__id__": 109
     },
@@ -10910,7 +10912,9 @@
     "result": 0,
     "buttonAction": 0,
     "celebrate": true,
-    "eventSource": null,
+    "eventSource": {
+      "__id__": 57
+    },
     "dim": {
       "__id__": 483
     },
@@ -14315,7 +14319,9 @@
     "result": 1,
     "buttonAction": 1,
     "celebrate": false,
-    "eventSource": null,
+    "eventSource": {
+      "__id__": 57
+    },
     "dim": {
       "__id__": 571
     },
