@@ -537,7 +537,9 @@ export class Board extends Component {
             // khối thường được lấy một phần: phần thừa vượt khay chỉ là phần ở lại lane
             if (!u.isPack) over = Math.min(over, free);
             if (!u.isPack && over >= free && direct === 0) continue;
-            if (over > 0 && over > free - 1) continue;                     // khay đầy = thua: luôn chừa 1 ô
+            if (desperate && direct > 0 && over >= free) score -= 50;   // lấp kín khay: chỉ khi không còn cách khác
+            // khay đầy dễ thua: luôn chừa 1 ô, trừ khi đã chờ lâu (desperate) và khối có topping vào thẳng ly
+            if (over > 0 && over > free - (desperate && direct > 0 ? 0 : 1)) continue;
             if (!desperate && over > 0 && free - over < 2) continue;
             score -= over * 0.5;
             if (score > bestScore) { bestScore = score; best = l; }
