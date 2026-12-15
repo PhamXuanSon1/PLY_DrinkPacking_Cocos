@@ -256,7 +256,8 @@ export class Game extends LevelSource {
 
     /** Chạm xuống: trúng khối lane thì nhấn giữ khối đó (nhớ lane + id ngón); không trúng thì xử lý chạm khác (ly băng chuyền). */
     private onDown(e: EventTouch) {
-        if (this.locked || this.ended || this.pressed >= 0 || !this.board || !this.board.ready) return;
+        // banner FESTIVAL! (kể cả lúc chờ intro logo xong để bật banner) đang che màn: chưa cho chạm bàn chơi
+        if (this.locked || this.ended || this.bannerBusy || this.pressed >= 0 || !this.board || !this.board.ready) return;
         const w = this.world(e);
         const lane = this.board.toppingAt(w);
         if (lane >= 0) {
@@ -270,7 +271,7 @@ export class Game extends LevelSource {
         const lane = this.pressed;
         this.pressed = -1;
         this.board!.release(lane);
-        if (this.ended || this.locked) return;
+        if (this.ended || this.locked || this.bannerBusy) return;
         this.board!.tapTopping(lane);
         // Đếm click khối (chỉ khối bấm được, khối bị chặn không tính). Phát sau tapTopping để khối vừa bấm vẫn bay,
         // và phát ngay trong lúc thả tay để lần mở store nằm trong thao tác người chơi (không bị chặn popup).
