@@ -1050,7 +1050,7 @@
       }
     ],
     "centerHeightRatio": 0.72,
-    "glowSizeRatio": 2,
+    "glowSizeRatio": 1.3,
     "showDuration": 0.3,
     "hideDuration": 0.25,
     "pulseScale": 1.06,
@@ -1066,7 +1066,8 @@
     "dustFrame": {
       "__uuid__": "b0a43932-9727-4430-a77b-df6e8726e8eb@f9941",
       "__expectedType__": "cc.SpriteFrame"
-    }
+    },
+    "areaWidthRatio": 0.7
   },
   {
     "__type__": "cc.CompPrefabInfo",

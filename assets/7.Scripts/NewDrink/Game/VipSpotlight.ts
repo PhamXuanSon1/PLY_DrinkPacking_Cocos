@@ -17,7 +17,7 @@ export class VipSpotlight extends Component {
     @property({ type: Sprite, tooltip: 'Tia sáng (Rays), xoay chậm' }) rays: Sprite | null = null;
     @property({ type: [Node], tooltip: 'Các ngôi sao lấp lánh (Sparkle1..4)' }) sparkles: Node[] = [];
     @property({ tooltip: 'Tâm hào quang ở độ cao bấy nhiêu phần chiều cao thân (gốc 0.68)' }) centerHeightRatio = 0.68;
-    @property({ tooltip: 'Bề ngang quầng sáng = bề ngang khách × hệ số này (gốc 1.35; game thật ~2)' }) glowSizeRatio = 2;
+    @property({ tooltip: 'Bề ngang quầng sáng = bề ngang khách × hệ số này (gốc 1.35); tia sáng lan thêm ~15%' }) glowSizeRatio = 1.3;
     @property({ tooltip: 'Thời gian hiện (giây)' }) showDuration = 0.3;
     @property({ tooltip: 'Thời gian tắt (giây)' }) hideDuration = 0.25;
     @property({ tooltip: 'Biên độ đập của quầng sáng (scale, gốc 1.06)' }) pulseScale = 1.06;
@@ -34,7 +34,7 @@ export class VipSpotlight extends Component {
     @property({ group: { name: 'Hạt bay', id: 'p' }, tooltip: 'Cỡ sao nhỏ nhỏ nhất / lớn nhất = bề ngang khách × hệ số' }) dustSize = new Vec3(0.09, 0.18, 0);
     @property({ group: { name: 'Hạt bay', id: 'p' }, tooltip: 'Đời hạt nhỏ nhất / lớn nhất (giây, gốc 1.1–1.7)' }) life = new Vec3(1.1, 1.7, 0);
     @property({ group: { name: 'Hạt bay', id: 'p' }, tooltip: 'Tốc độ bay lên nhỏ nhất / lớn nhất = bề ngang khách × hệ số mỗi giây (gốc 0.5–1 unit/s)' }) riseSpeed = new Vec3(0.25, 0.5, 0);
-    @property({ group: { name: 'Hạt bay', id: 'p' }, tooltip: 'Vùng sinh hạt: rộng = bề ngang khách × hệ số (gốc 0.8)' }) areaWidthRatio = 0.8;
+    @property({ group: { name: 'Hạt bay', id: 'p' }, tooltip: 'Vùng sinh hạt: rộng = bề ngang khách × hệ số (gốc 0.8)' }) areaWidthRatio = 0.7;
     @property({ group: { name: 'Hạt bay', id: 'p' }, tooltip: 'Vùng sinh hạt: cao = chiều cao thân × hệ số (gốc 0.9)' }) areaHeightRatio = 0.9;
     @property({ group: { name: 'Hạt bay', id: 'p' }, tooltip: 'Tâm vùng sinh hạt ở độ cao bấy nhiêu phần chiều cao thân (gốc 0.5 = giữa thân; cao hơn để sao quanh đầu, không bị khách che)' }) areaCenterRatio = 0.85;
     @property({ group: { name: 'Hạt bay', id: 'p' }, tooltip: 'Màu hạt ngẫu nhiên giữa 2 màu này (gốc vàng cam → vàng nhạt)' }) colorA = new Color(255, 217, 77, 255);
