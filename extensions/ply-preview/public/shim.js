@@ -587,7 +587,9 @@
         try { paused = cc.game.isPaused ? cc.game.isPaused() : false; } catch (e) { /* bỏ qua */ }
         var fr = 0;
         try { fr = cc.game.frameRate; } catch (e) { /* bỏ qua */ }
-        return { stats: !!stats, paused: !!paused, frameRate: Number(fr) || 0, engine: cc.ENGINE_VERSION || '' };
+        var auto = null;
+        try { var ap = window.__plyAutoPlay; auto = ap && ap.state ? ap.state() : null; } catch (e) { auto = null; }
+        return { stats: !!stats, paused: !!paused, frameRate: Number(fr) || 0, engine: cc.ENGINE_VERSION || '', auto: auto };
     };
     P.ccCtl = function (action, value) {
         var cc = ccObj();
@@ -601,6 +603,19 @@
                 emit('info', value ? 'Tạm dừng game (cc.game.pause)' : 'Chạy tiếp (cc.game.resume)');
             } else if (action === 'step') {
                 if (cc.game.step) cc.game.step();
+            } else if (action === 'auto') {
+                // Tự chơi: game đăng ký window.__plyAutoPlay = { start({ speed }), stop(), state() } (bot của chính game)
+                var ap = window.__plyAutoPlay;
+                if (!ap) emit('console-warn', 'Game không có bot tự chơi (window.__plyAutoPlay)');
+                else if (value && value.on) {
+                    var was = ap.state ? ap.state() : null;
+                    ap.start({ speed: value.speed || 1 });
+                    if (!was || !was.running || was.speed !== (value.speed || 1)) emit('info', 'Tự chơi: bật, tốc độ x' + (value.speed || 1));
+                } else {
+                    var st0 = ap.state ? ap.state() : null;
+                    ap.stop();
+                    if (st0 && st0.running) emit('info', 'Tự chơi: tắt (' + st0.taps + ' lần bấm)');
+                }
             } else if (action === 'frameRate') {
                 cc.game.frameRate = Number(value) || 60;
                 emit('info', 'Frame rate = ' + cc.game.frameRate);

@@ -106,6 +106,9 @@ File không có tên kênh (ví dụ `single-file-3x.html` của adapter ppgee) 
     - **Tạm dừng / Chạy tiếp**;
     - **Bước** (chạy 1 frame khi đang dừng);
     - frame rate 60/30.
+    - **Tự chơi** (chỉ hiện khi game đăng ký bot `window.__plyAutoPlay = { start({ speed }), stop(), state() }`):
+      bot của chính game bấm như người chơi; chọn tốc độ x1 / x2 / x4 (tăng tốc cả game). Bật thì giữ qua Chơi lại / đổi bản,
+      nút ghi số lần bấm. Bản DrinkPacking: `assets/7.Scripts/NewDrink/Game/AutoPlay.ts` (không tính vào số click ra store).
   - `alert` / `confirm` / `prompt` của game (ví dụ `GameController` gọi `alert` khi preview) được ghi vào nhật ký thay vì hiện hộp thoại chặn khung.
 - **Cột phải**, hai tab (tab đang chọn được nhớ cho lần mở sau). Kéo mép trái của cột để đổi độ rộng (300 đến 1000 px, tool nhớ lại; bấm đúp vào mép để về mặc định), giống cột trái:
   - **Kiểm tra** (mở sẵn):
@@ -147,7 +150,7 @@ Phím tắt (dùng được cả khi đang chạm trong game):
 - `F5` tải lại trang như mọi trang web: quét lại thư mục, chạy lại bản / scene đang mở từ đầu, và **biến ở tab Biến về giá
   trị của scene**. `R` chỉ chơi lại (giữ biến đang chỉnh);
 - `R` chơi lại, `M` tắt tiếng, `H` ẩn app, `O` xoay, `D` đổi Điện thoại / Desktop, `S` chụp ảnh, `T` mở tab mới, `Q` mở hộp QR, `L` mở rộng / thu nhỏ Nhật ký;
-- game Cocos: `Space` tạm dừng / chạy tiếp, `N` chạy từng frame khi đang tạm dừng (giữ phím để chạy liên tục), `F` bật / tắt bảng FPS;
+- game Cocos: `Space` tạm dừng / chạy tiếp, `N` chạy từng frame khi đang tạm dừng (giữ phím để chạy liên tục), `F` bật / tắt bảng FPS, `A` bật / tắt Tự chơi;
 - phím tắt không chạy khi đang gõ trong ô nhập, và chỉ có tác dụng khi nút tương ứng đang hiện. Phím của mỗi nút ghi nhỏ ngay trên nút (thuộc tính `data-key` trong `index.html`), tooltip cũng có.
 
 ## Tab Biến (PlyVars)

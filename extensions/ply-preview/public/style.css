@@ -271,6 +271,8 @@ body.phone-ui .grp { padding: 10px; }
 .stats .shot { padding: 3px 8px; font-size: 12px; }
 .cc-box { display: inline-flex; gap: 4px; align-items: center; padding-left: 6px; border-left: 1px solid var(--line); }
 .cc-box select { padding: 4px 6px; }
+.auto-box { display: inline-flex; gap: 4px; align-items: center; padding-left: 6px; border-left: 1px solid var(--line); }
+.auto-box select { padding: 4px 6px; }
 
 /* ---------- tab cột phải: Biến | Kiểm tra */
 .ptabs { display: flex; gap: 2px; padding: 8px 10px 0; border-bottom: 1px solid var(--line); position: sticky; top: 0; background: var(--panel); z-index: 2; }

@@ -122,6 +122,10 @@
         <button id="btnPause" type="button" data-key="Space" title="Tạm dừng / chạy tiếp game (cc.game.pause) (Space)">Tạm dừng</button>
         <button id="btnStep" type="button" data-key="N" title="Chạy từng frame khi đang tạm dừng (cc.game.step) (N, giữ để chạy liên tục)" disabled>Bước</button>
         <select id="fps" title="Frame rate (cc.game.frameRate)" aria-label="Frame rate"><option value="60">60 fps</option><option value="30">30 fps</option></select>
+        <span class="auto-box" id="autoBox" hidden>
+          <button id="btnAuto" type="button" data-key="A" title="Bot của game tự chơi (chọn khối như người chơi); vẫn bật khi Chơi lại. Không tính vào số click ra store (A)">Tự chơi</button>
+          <select id="autoSpeed" title="Tốc độ tự chơi (tăng tốc cả game)" aria-label="Tốc độ tự chơi"><option value="1">x1</option><option value="2">x2</option><option value="4">x4</option></select>
+        </span>
       </span>
     </div>
   </main>

@@ -1232,6 +1232,7 @@
     function ccState() {
         try { const p = S.frame && S.frame.contentWindow && S.frame.contentWindow.__ply; return p && p.ccState ? p.ccState() : null; } catch (e) { return null; }
     }
+    const AUTO = LS.get('autoPlay', { on: false, speed: 1 });
     function renderCcControls() {
         const st = ccState();
         $('ccBox').hidden = !st;
@@ -1241,12 +1242,30 @@
         $('btnPause').textContent = st.paused ? 'Chạy tiếp' : 'Tạm dừng';
         $('btnStep').disabled = !st.paused;
         if (st.frameRate && document.activeElement !== $('fps')) $('fps').value = String(st.frameRate >= 59 ? 60 : st.frameRate <= 31 ? 30 : st.frameRate);
+        // Tự chơi: chỉ hiện khi game có bot (window.__plyAutoPlay). Trạng thái muốn (AUTO) giữ qua Chơi lại / đổi bản:
+        // game mới đăng ký bot thì lần render sau tự bật lại.
+        $('autoBox').hidden = !st.auto;
+        if (st.auto) {
+            if (st.auto.running !== AUTO.on || (AUTO.on && st.auto.speed !== AUTO.speed)) ccCall('auto', AUTO);
+            $('btnAuto').classList.toggle('on', AUTO.on);
+            $('btnAuto').textContent = AUTO.on ? 'Đang tự chơi' + (st.auto.taps ? ' · ' + st.auto.taps : '') : 'Tự chơi';
+        }
+        $('autoSpeed').value = String(AUTO.speed);
     }
+    function setAuto(on, speed) {
+        AUTO.on = on;
+        if (speed) AUTO.speed = speed;
+        LS.set('autoPlay', AUTO);
+        ccCall('auto', AUTO);
+        renderCcControls();
+    }
+    $('btnAuto').addEventListener('click', () => setAuto(!AUTO.on));
+    $('autoSpeed').addEventListener('change', () => setAuto(AUTO.on, Number($('autoSpeed').value) || 1));
     $('btnStats').addEventListener('click', () => { const st = ccState(); ccCall('stats', !(st && st.stats)); renderCcControls(); });
     $('btnPause').addEventListener('click', () => { const st = ccState(); ccCall('pause', !(st && st.paused)); renderCcControls(); });
     $('btnStep').addEventListener('click', () => { ccCall('step'); renderCcControls(); });
     $('fps').addEventListener('change', () => { ccCall('frameRate', Number($('fps').value)); renderCcControls(); });
-    setInterval(() => { if (S.session && !document.hidden) renderCcControls(); }, 1000);
+    setInterval(() => { if (S.session && !document.hidden) renderCcControls(); }, 500);
 
     // ------------------------------------------------------------ tab Biến (PlyVars: assets/7.Scripts/Tool/PlyVars.ts)
     const V = { sig: '', vars: {}, timer: null, tab: LS.get('rtab', 'check'), collapsed: LS.get('varsCollapsed', {}), fields: {} };
@@ -1847,6 +1866,7 @@
         else if (k === 'o') rotate();
         else if (k === 'n') press('btnStep');
         else if (k === 'f') press('btnStats');
+        else if (k === 'a') press('btnAuto');
         else if (k === 's') press('btnShot');
         else if (k === 'd') press(S.mode === 'desktop' ? 'modePhone' : 'modeDesk');
         else if (k === 'l') press('btnLogMax');
