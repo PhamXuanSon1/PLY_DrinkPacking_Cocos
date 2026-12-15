@@ -109,9 +109,17 @@ exports.methods.boardLinks = function (boardUuid, holdersOnly) {
         return n === scene;
     };
     const isScript = ctor => !cc.js.getClassName(ctor).startsWith('cc.');
+    // Game / Board / Serve / Config có thể nằm ngoài Board (node con của Manager): vẫn tính là một phần bàn chơi,
+    // cả khi là nơi giữ liên kết lẫn khi là đích để nối (vd Lanes.game của prefab ToppingLanes mới)
+    const under = (n, root) => { for (let x = n; x; x = x.parent) if (x === root) return true; return false; };
+    const extra = [];
+    for (const name of ['Game', 'Board', 'Serve', 'Config']) {
+        for (const c of scene.getComponentsInChildren(name)) if (!under(c.node, board) && !extra.includes(c.node)) extra.push(c.node);
+    }
+    const compsOf = t => board.getComponentsInChildren(t).concat(...extra.map(n => n.getComponents(t)));
     const out = [];
     const holders = new Set();
-    for (const comp of board.getComponentsInChildren(cc.Component)) {
+    for (const comp of compsOf(cc.Component)) {
         const ctor = comp.constructor;
         if (!isScript(ctor)) continue;
         for (const prop of ctor.__props__ || []) {
@@ -148,7 +156,7 @@ exports.methods.boardLinks = function (boardUuid, holdersOnly) {
             if (Array.isArray(cur)) continue;
             holders.add(comp.node.uuid);
             if (holdersOnly || alive(cur)) continue;
-            const cands = board.getComponentsInChildren(t);
+            const cands = compsOf(t);
             if (cands.length !== 1) continue;
             out.push({
                 uuid: comp.node.uuid,
