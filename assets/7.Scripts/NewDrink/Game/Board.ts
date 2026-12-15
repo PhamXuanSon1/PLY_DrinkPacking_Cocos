@@ -5,6 +5,7 @@ import { Lanes, Unit } from './Lanes';
 import { Tray } from './Tray';
 import { Conveyor } from './Conveyor';
 import { MixStations } from './MixStations';
+import { MixBelt } from './MixBelt';
 import { Station } from './Station';
 import { Fx } from './Fx';
 import { Serve } from './Serve';
@@ -37,7 +38,8 @@ export class Board extends Component {
     @property({ type: Lanes, tooltip: 'Các lane khối topping; người chơi chạm khối đầu lane để lấy topping' }) lanes: Lanes | null = null;
     @property({ type: Tray, tooltip: 'Khay chờ chứa topping dư khi chưa có ly nào cần (trống = Game tự tìm)' }) tray: Tray | null = null;
     @property({ type: Conveyor, tooltip: 'Băng chuyền ly (CupConveyor): cấp ly kế tiếp cho trạm trống (trống = Game tự tìm)' }) conveyor: Conveyor | null = null;
-    @property({ type: MixStations, tooltip: 'Dãy trạm pha Station_0..3 nơi ly nhận topping (trống = Game tự tìm)' }) mix: MixStations | null = null;
+    @property({ type: MixStations, tooltip: 'Dãy trạm pha Station_0..3 nơi ly nhận topping (scene thường; scene MixBelt để trống)' }) mix: MixStations | null = null;
+    @property({ type: MixBelt, tooltip: 'Băng chuyền trạm pha (scene MixBelt): có thì Board chạy chế độ belt, không cần Conveyor / MixStations' }) belt: MixBelt | null = null;
     @property({ type: Fx, tooltip: 'Lớp hiệu ứng: topping bay, bụi, ly hoàn thành, combo' }) fx: Fx | null = null;
     @property({ type: Serve, tooltip: 'Bộ giao ly: ly xong bay tới khách hoặc đỗ lên quầy' }) serve: Serve | null = null;
     @property({ type: Customers, tooltip: 'Hàng khách; dùng để ưu tiên ly khách đang muốn (trống = Game tự tìm)' }) customers: Customers | null = null;
@@ -63,8 +65,10 @@ export class Board extends Component {
     private trayFlights = 0;
     /** Cờ chống gọi lồng drainTray (fill -> checkMoves -> ... -> drainTray). */
     private draining = false;
+    /** Chế độ belt: ly chưa lên băng, theo thứ tự level.cups (DemoBoard.feed). */
+    private feed: DrinkDef[] = [];
 
-    get stations(): Station[] { return this.mix ? this.mix.stations : []; }
+    get stations(): Station[] { return this.belt ? this.belt.stations : this.mix ? this.mix.stations : []; }
     /** Đã build xong (có trạng thái trạm) thì mới nhận chạm. */
     get ready() { return this.states.length > 0; }
 
@@ -74,11 +78,26 @@ export class Board extends Component {
     /** Dựng màn từ level: nạp lane, xoá khay, nạp băng chuyền, tạo trạng thái trống cho từng trạm, nối callback với Serve. */
     build(level: DrinkLevel) {
         const cfg = this.config!;
+        // level chỉ định số line: bật / xếp đúng số lane đó (scene phải dựng sẵn đủ lane)
+        if (level.lanes > 0 && level.lanes !== this.lanes!.columns) {
+            if (level.lanes > this.lanes!.laneRoots.length) console.warn(`[Board] level cần ${level.lanes} line nhưng ToppingLanes chỉ có ${this.lanes!.laneRoots.length} lane dựng sẵn`);
+            this.lanes!.laneCount = level.lanes;
+        }
         this.lanes!.init(level.grid, id => this.icon(id));
         this.tray!.init();
-        this.conveyor!.pivotOf = c => { const d = cfg.cup(c); return d ? [d.plainPivot.x, d.plainPivot.y] : null; };
-        this.conveyor!.init(level.cups, c => cfg.cup(c)?.plain ?? null);
+        if (this.belt) {
+            this.belt.build();
+            this.belt.onExited = s => this.onBeltExit(s);
+            this.belt.onZoneChanged = () => this.refreshBoard();
+            // giữ ở exitX khi: còn topping bay tới, ly đang bay vào, hoặc ly vừa xong đang bật lên (closing, ly đã tách khỏi trạm)
+            this.belt.holdAtExit = s => { const st = this.states[s]; return !!st && (st.pending > 0 || st.arriving || (st.closing && !st.drink)); };
+            this.feed = level.cups.slice();
+        } else {
+            this.conveyor!.pivotOf = c => { const d = cfg.cup(c); return d ? [d.plainPivot.x, d.plainPivot.y] : null; };
+            this.conveyor!.init(level.cups, c => cfg.cup(c)?.plain ?? null);
+        }
         this.prewarmCups(level);
+        if (this.belt) for (const st of this.stations) st.hide();
         this.states = this.stations.map(() => new StationState());
         this.serve!.releaseHeld = () => this.releaseHeld();
         this.serve!.hasHeld = () => this.hasHeld;
@@ -112,7 +131,61 @@ export class Board extends Component {
     }
 
     /** Lúc vào màn: mọi trạm nhận ly đầu băng chuyền ngay (không animation). */
-    fillStations() { for (let i = 0; i < this.stations.length; i++) this.refill(i, false); }
+    fillStations() {
+        if (this.belt) { this.fillBelt(); return; }
+        for (let i = 0; i < this.stations.length; i++) this.refill(i, false);
+    }
+
+    /** Belt: xếp min(số trạm, số ly) trạm lên băng, mỗi trạm sống nhận một ly đầu hàng chờ (DemoBoard.FillBelt). */
+    private fillBelt() {
+        const belt = this.belt!;
+        belt.layout(Math.min(this.stations.length, this.feed.length));
+        for (let s = 0; s < this.stations.length; s++) {
+            this.stations[s].hide();
+            if (!belt.isAlive(s)) { this.states[s] = new StationState(); continue; }
+            this.seat(s, this.feed.shift()!);
+            this.stations[s].showCard();
+        }
+        this.refreshBoard();
+    }
+
+    /**
+     * Belt: trạm s qua mép phải. Còn ly (đang pha / đang chốt) thì để MixBelt đưa về cuối hàng giữ nguyên ly;
+     * trạm trống nhận ly kế tiếp, hết ly thì bỏ trạm khỏi băng (DemoBoard.OnBeltExit).
+     */
+    private onBeltExit(s: number) {
+        const st = this.states[s];
+        if (st && (st.drink || st.closing)) return;
+        if (this.feed.length === 0) { this.stations[s].hide(); this.belt!.remove(s); return; }
+        this.seat(s, this.feed.shift()!);
+        this.stations[s].showCard();
+        this.refreshBoard();
+    }
+
+    /** Trạm s trong vùng nhận topping (không có belt thì luôn đúng). */
+    private inZone(s: number) { return !this.belt || this.belt.inZone(s); }
+
+    /**
+     * Belt: topping `id` còn cần ở đâu đó — ô công thức chưa giữ chỗ của trạm trên băng (kể cả ngoài màn),
+     * hoặc ly trong hàng chờ khi còn trạm trống để nhận ly (DemoBoard.StillNeeded).
+     */
+    private stillNeeded(id: string): boolean {
+        for (const st of this.states) {
+            if (!st || !st.drink || st.closing) continue;
+            if (st.drink.toppings.some((t, j) => !st.reserved[j] && t === id)) return true;
+        }
+        if (!this.feedCanSeat()) return false;
+        return this.feed.some(d => d.toppings.indexOf(id) >= 0);
+    }
+
+    /** Belt: còn trạm sống đang trống (sẽ nhận ly từ hàng chờ khi qua mép phải). */
+    private feedCanSeat(): boolean {
+        for (let s = 0; s < this.states.length; s++) {
+            const st = this.states[s];
+            if (this.belt!.isAlive(s) && (!st || !st.drink)) return true;
+        }
+        return false;
+    }
 
     /**
      * LoadMore: lane / khay / băng mới; trạm trống nhận ly và trượt vào từ trái.
@@ -139,7 +212,7 @@ export class Board extends Component {
     }
 
     /** Trạm s đang mở nhận topping (có ly, chưa chốt, không đang bay vào). */
-    private live(s: number) { return !!this.states[s] && this.states[s].open; }
+    private live(s: number) { return !!this.states[s] && this.states[s].open && this.inZone(s); }
 
     /**
      * Targets: ô công thức chưa giữ chỗ khớp topping ở trạm sống; ưu tiên ly khách đang muốn, rồi trạm trái, rồi ô.
@@ -177,7 +250,7 @@ export class Board extends Component {
     getHintTile(drinkId: string | undefined): { lane: number; tile: number } | null {
         const lanes = this.lanes;
         if (!lanes) return null;
-        const station = this.states.find(state => state.open && state.drink?.id === drinkId);
+        const station = this.states.find((state, s) => this.live(s) && state.drink?.id === drinkId);
         const recipe = station?.drink?.toppings ?? [];
         let best: { lane: number; tile: number } | null = null;
         let bestRank = recipe.length;
@@ -199,7 +272,8 @@ export class Board extends Component {
 
     /** Chạm ngoài khối: trúng ly băng chuyền thì mở bong bóng công thức, chạm chỗ khác thì đóng bong bóng. */
     tapOther(world: Vec3) {
-        const cup = this.conveyor!.indexAt(world);
+        if (!this.conveyor) return;
+        const cup = this.conveyor.indexAt(world);
         if (cup >= 0) this.showRecipe(cup); else this.hideRecipe();
     }
 
@@ -429,9 +503,70 @@ export class Board extends Component {
         return { active, busy };
     }
 
+    /**
+     * Chọn lane cho bot tự chơi (Ply Preview "Tự chơi"); -1 = nên chờ (ly đang bay / trạm sắp vào vùng nhận).
+     * Chấm điểm từng khối đầu lane lấy được: topping vào thẳng ly đang cần +3, topping phải nằm khay +1 nếu vẫn còn cần
+     * về sau, -3 nếu không. Luôn chừa ≥ 1 ô khay. Điểm ≤ 0 chỉ lấy khi `desperate` (chờ lâu không có gì đổi) — đào lane.
+     */
+    autoPick(desperate = false): number {
+        const L = this.lanes;
+        if (!L || !this.ready) return -1;
+        const free = this.trayFree;
+        // topping trạm đang có ly (trên băng) còn thiếu, theo số ô chưa giữ chỗ
+        const onBelt = new Map<string, number>();
+        for (const st of this.states) {
+            if (!st || !st.drink || st.closing) continue;
+            st.drink.toppings.forEach((t, j) => { if (!st.reserved[j]) onBelt.set(t, (onBelt.get(t) ?? 0) + 1); });
+        }
+        const inTray = (id: string) => { let c = 0; for (let i = 0; i < this.tray!.capacity; i++) if (this.tray!.itemAt(i) === id) c++; return c; };
+        let best = -1, bestScore = -1e9;
+        for (let l = 0; l < L.columns; l++) {
+            const u = L.front(l);
+            if (!u || (this.tapFilter && !this.tapFilter(l)) || !this.canTake(u)) continue;
+            const per = new Map<string, number>();
+            for (const t of u.tiles) per.set(t.topping, (per.get(t.topping) ?? 0) + t.count);
+            let direct = 0, over = 0, score = 0;
+            per.forEach((n, id) => {
+                const d = Math.min(n, this.openFor(id));
+                direct += d;
+                over += n - d;
+                const later = Math.max(0, (onBelt.get(id) ?? 0) - d - inTray(id));   // trạm trên băng sẽ cần
+                const keep = Math.min(n - d, later);
+                score += d * 3 + keep * 1 + (n - d - keep) * -3;
+            });
+            // khối thường được lấy một phần: phần thừa vượt khay chỉ là phần ở lại lane
+            if (!u.isPack) over = Math.min(over, free);
+            if (!u.isPack && over >= free && direct === 0) continue;
+            if (over > 0 && over > free - 1) continue;                     // khay đầy = thua: luôn chừa 1 ô
+            if (!desperate && over > 0 && free - over < 2) continue;
+            score -= over * 0.5;
+            if (score > bestScore) { bestScore = score; best = l; }
+        }
+        if (best >= 0 && bestScore <= 0 && !desperate) return -1;
+        return best;
+    }
+
     /** Còn ít nhất một lane có khối đầu lấy được (không xét tapFilter). */
     canMove(): boolean {
+        if (this.belt) return this.canMoveBelt();
         for (let l = 0; l < this.lanes!.columns; l++) if (this.canTake(this.lanes!.front(l))) return true;
+        return false;
+    }
+
+    /**
+     * Belt (DemoBoard.CanMoveColumns khi có belt): khối thường lấy được nếu khay còn chỗ hoặc topping còn cần ở bất kỳ
+     * trạm nào (trạm ngoài màn sẽ chạy vào); pack vẫn phải PackReady. Topping trong khay mà còn cần cũng là còn nước.
+     */
+    private canMoveBelt(): boolean {
+        const lanes = this.lanes!, free = this.trayFree > 0;
+        for (let l = 0; l < lanes.columns; l++) {
+            const u = lanes.front(l);
+            if (!u) continue;
+            if (u.isPack) { if (this.packReady(u)) return true; continue; }
+            if (free || this.stillNeeded(u.tiles[0].topping)) return true;
+        }
+        const tray = this.tray!;
+        for (let i = 0; i < tray.capacity; i++) if (tray.isLanded(i) && this.stillNeeded(tray.itemAt(i)!)) return true;
         return false;
     }
 
@@ -461,12 +596,13 @@ export class Board extends Component {
             this.scheduleOnce(() => { this.refill(s, true); serve.route(fly, drink, value); }, this.fx!.revealHold);
             return;
         }
+        // trên băng MixBelt trạm vẫn chạy trong lúc ly bật: cho cú bật bám theo CupAnchor của trạm
         this.fx!.playCompletePop(cup, () => view.playCardOut(this.cardOutStagger, this.cardOutDuration), fly => {
             // Chỉ ẩn trạm nếu chưa có ly mới được đặt vào trong lúc pop.
             if (!this.states[s].drink) view.hide();
             this.refill(s, true);
             serve.route(fly, drink, value);
-        });
+        }, this.belt ? view.cupHolder : null);
     }
 
     /**
@@ -477,6 +613,13 @@ export class Board extends Component {
         // onExit được gán sau (bên dưới); Conveyor gọi callback khi ly rời đầu băng (bất đồng bộ), lúc đó onExit đã có.
         let onExit: ((p: Vec3) => void) | null = null;
         this.hideRecipe();
+        if (this.belt) {
+            // Belt: trạm vừa giao ly thành ô trống chạy tiếp, qua mép phải mới nhận ly mới (onBeltExit).
+            this.stations[s].hide();
+            this.states[s] = new StationState();
+            this.refreshBoard();
+            return;
+        }
         const drink = this.conveyor!.tryTake(animate, p => onExit && onExit(p));
         if (!drink) {
             this.states[s] = new StationState();

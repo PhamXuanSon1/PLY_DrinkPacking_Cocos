@@ -28,15 +28,22 @@ export class Tray extends Component {
     get capacity() { return this.slots.length; }
 
     /** Tắt icon mẫu của editor, tạo node con "Icon" cho từng ô, xoá khay. */
-    onLoad() {
+    onLoad() { this.ensureIcons(); this.init(); }
+
+    /**
+     * Tắt icon mẫu của editor, tạo node con "Icon" cho từng ô (một lần). Gọi cả từ init(): nếu node khay bị tắt
+     * lúc vào scene thì onLoad chưa chạy mà Board đã init() / land() -> trước đây lỗi `setting 'spriteFrame'` của undefined.
+     */
+    private ensureIcons() {
+        if (this.icons.length === this.slots.length) return;
         // icon mẫu đặt sẵn trên ô (editor) bị tắt; icon chạy thật là node con "Icon"
         for (const sp of this.sampleIcons) if (sp) sp.enabled = false;
         this.icons = this.slots.map(s => makeSprite(s, null, { name: 'Icon', pivot: [0.5, 0] }));
-        this.init();
     }
 
     /** Xoá sạch khay (vào màn / LoadMore). */
     init() {
+        this.ensureIcons();
         this.items = this.slots.map(() => null);
         this.landed = this.slots.map(() => false);
         this.frames = this.slots.map(() => null);

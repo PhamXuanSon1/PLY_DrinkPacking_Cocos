@@ -38,8 +38,27 @@ export class Unit {
 @ccclass('Lanes')
 @executeInEditMode
 export class Lanes extends Component {
-    @property({ type: [Node], tooltip: 'Node gốc từng lane Lane_0..3 (trái -> phải); khối được tạo làm con các node này' }) laneRoots: Node[] = [];
-    @property({ type: [Node], tooltip: 'Hoạ tiết băng chuyền belt_0..3 của từng lane, cuộn theo khi khối dịch (thiếu = không cuộn)' }) belts: Node[] = [];
+    @property({ type: [Node], tooltip: 'Node gốc từng lane Lane_0..N (trái -> phải), dựng sẵn tối đa số lane cần; khối được tạo làm con các node này' }) laneRoots: Node[] = [];
+    @property({ type: [Node], tooltip: 'Hoạ tiết băng chuyền belt_0..N của từng lane, cùng thứ tự laneRoots, cuộn theo khi khối dịch (thiếu = không cuộn)' }) belts: Node[] = [];
+
+    @property({ visible: false }) private _laneCount = 0;
+    /**
+     * Số lane dùng (1 → số laneRoots). Lane / belt thừa bị tắt; có laneSpacing thì xếp lại các lane dùng cho đều,
+     * căn giữa Mask, nới Mask và dời 2 thanh ray theo. 0 = dùng hết laneRoots.
+     */
+    @property({ type: CCInteger, min: 0, group: { name: 'Số lane', id: 'lanes' }, tooltip: 'Số lane topping dùng (0 = tất cả laneRoots). Đổi trong Inspector là tự bật/tắt lane và xếp lại theo Lane Spacing' })
+    get laneCount() { return this._laneCount; }
+    set laneCount(v: number) {
+        this._laneCount = Math.max(0, Math.min(this.laneRoots.length, Math.round(v)));
+        this.applyLaneCount();
+    }
+    @property({ visible: false }) private _laneSpacing = 0;
+    @property({ group: { name: 'Số lane', id: 'lanes' }, tooltip: 'Khoảng cách tâm 2 lane liền nhau (px trong BeltMask; scene thường 92.6, MixBelt 96). 0 = giữ nguyên vị trí lane, chỉ bật/tắt' })
+    get laneSpacing() { return this._laneSpacing; }
+    set laneSpacing(v: number) { this._laneSpacing = Math.max(0, v); this.applyLaneCount(); }
+    @property({ type: Node, group: { name: 'Số lane', id: 'lanes' }, tooltip: 'Thanh ray trái (node left) để dời theo bề rộng mới; trống = không dời' }) railLeft: Node | null = null;
+    @property({ type: Node, group: { name: 'Số lane', id: 'lanes' }, tooltip: 'Thanh ray phải (node right)' }) railRight: Node | null = null;
+    @property({ group: { name: 'Số lane', id: 'lanes' }, tooltip: 'Tâm thanh ray cách mép Mask bấy nhiêu px (scene thường ~11, MixBelt 13.6)' }) railGap = 13.6;
     @property({ type: Prefab, tooltip: 'Prefab khối topping ToppingCell (dựng sẵn khay ô đơn + khay pack + các ô): dùng cho mọi khối 1..n ô' }) cellPrefab: Prefab | null = null;
     @property({ type: CCInteger, min: 1, tooltip: 'Số ô tối đa ghép trong một khối pack (các ô liền nhau cùng pack id); không vượt quá số Slot dựng sẵn trong ToppingCell' }) maxPack = 3;
     @property({ type: Mask, tooltip: 'Mask bọc các lane (BeltMask): khối có đỉnh còn trong mép dưới Mask mới hiện; trống = cắt ở viewDepth' }) mask: Mask | null = null;
@@ -72,8 +91,36 @@ export class Lanes extends Component {
     private beltCur: number[] = [];
     private beltBase: number[] = [];
 
-    /** Số lane (= số laneRoots). */
-    get columns() { return this.laneRoots.length; }
+    /** Số lane đang dùng (laneCount, 0 = mọi laneRoots). */
+    get columns() { return this._laneCount > 0 ? Math.min(this._laneCount, this.laneRoots.length) : this.laneRoots.length; }
+    /** Các lane đang dùng (N lane đầu). */
+    get roots(): Node[] { return this.laneRoots.slice(0, this.columns); }
+
+    /**
+     * Bật N lane / belt đầu, tắt phần còn lại; nếu laneSpacing > 0 thì xếp N lane cách đều, căn giữa BeltMask,
+     * đặt bề rộng Mask = N × laneSpacing và dời 2 thanh ray ra mép Mask + railGap. Chạy trong editor khi đổi
+     * laneCount / laneSpacing (các thay đổi là active + vị trí + cỡ node nên lưu được vào scene / prefab).
+     */
+    applyLaneCount() {
+        const n = this.columns;
+        this.laneRoots.forEach((r, i) => { if (r) r.active = i < n; });
+        this.belts.forEach((b, i) => { if (b) b.active = i < n; });
+        const sp = this._laneSpacing;
+        if (sp <= 0 || n <= 0) return;
+        for (let i = 0; i < n; i++) {
+            const x = (i - (n - 1) / 2) * sp;
+            for (const node of [this.laneRoots[i], this.belts[i]]) if (node) node.setPosition(x, node.position.y, node.position.z);
+        }
+        const m = this.mask?.node;
+        const half = n * sp / 2;
+        if (m) {
+            m.getComponent(UITransform)?.setContentSize(n * sp, m.getComponent(UITransform)!.height);
+            const mx = m.position.x;
+            if (this.railLeft) this.railLeft.setPosition(mx - half - this.railGap, this.railLeft.position.y, this.railLeft.position.z);
+            if (this.railRight) this.railRight.setPosition(mx + half + this.railGap, this.railRight.position.y, this.railRight.position.z);
+        }
+        this.previewRefresh(true);
+    }
 
     /** Lúc chạy: nhớ y gốc của belt và dọn khối cũ trong lane. */
     onLoad() {
@@ -118,7 +165,7 @@ export class Lanes extends Component {
     init(grid: Tile[][], iconOf: (id: string) => SpriteFrame | null) {
         this.iconOf = iconOf;
         for (const lane of this.shown) for (const c of lane) this.despawn(c);
-        this.shown = this.laneRoots.map(() => []);
+        this.shown = this.roots.map(() => []);
         this.lanes = Lanes.layout(grid, this.columns, this.packLimit);
         this.concealed = false;
         // warmed = false trong lúc dựng: instantiate lúc này là bình thường, không cảnh báo
@@ -524,7 +571,7 @@ export class Lanes extends Component {
         const g = this.game;
         // so tham chiếu (===): đổi asset / mảng mới thì dựng lại; sửa giá trị bên trong cùng một object thì không nhận ra
         const seen = ([this.editorPreview, g] as unknown[]).concat(g ? g.previewDeps() : [],
-            [this.cellPrefab, this.maxPack, this.laneRoots.length]);
+            [this.cellPrefab, this.maxPack, this.columns]);
         if (!force && seen.length === this.pvSeen.length && seen.every((v, i) => v === this.pvSeen[i])) return;
         this.pvSeen = seen;
         this.previewBuild();

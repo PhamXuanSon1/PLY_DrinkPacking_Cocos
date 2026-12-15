@@ -100,6 +100,8 @@ export class Fx extends Component {
     private hit = new HitStop();
     private twinkles: TwinkleTrail[] = [];
     private lastHeart = -1;
+    /** Node hiệu ứng đang bám theo một node khác (ly hoàn thành bật lên trên trạm đang chạy theo băng). */
+    private follows: { node: Node; target: Node; offset: Vec3 }[] = [];
 
     /** Khoảng trễ giữa các topping bay ra từ cùng một lần chạm (Board nhân với thứ tự topping). */
     get stagger() { return this.multiFlyStagger; }
@@ -116,6 +118,7 @@ export class Fx extends Component {
     update(dt: number) {
         this.time += dt;
         this.hit.update(dt);
+        this.syncFollows();
         const unitWorld = U * Math.abs(this.node.worldScale.x);
         for (let i = this.twinkles.length - 1; i >= 0; i--) {
             const t = this.twinkles[i];
@@ -125,6 +128,16 @@ export class Fx extends Component {
             t.acc += Vec3.distance(p, t.last) / unitWorld * 10;
             t.last.set(p);
             while (t.acc >= 1) { t.acc -= 1; this.twinkle(p); }
+        }
+    }
+
+    /** Đặt từng node bám theo đích của nó (giữ nguyên độ lệch world lúc bắt đầu); node / đích đã huỷ thì bỏ. */
+    private syncFollows() {
+        const p = new Vec3();
+        for (let i = this.follows.length - 1; i >= 0; i--) {
+            const f = this.follows[i];
+            if (!f.node.isValid || !f.target.isValid) { this.follows.splice(i, 1); continue; }
+            f.node.setWorldPosition(Vec3.add(p, f.target.worldPosition, f.offset));
         }
     }
 
@@ -320,9 +333,9 @@ export class Fx extends Component {
     burst(atWorld: Vec3) { this.burstStars(atWorld); }
 
     /** UIBurstEffect trên canvas 1080×1920: 1 px canvas = 10/1920 unit = 1000/1920 px Board. */
-    private burstStars(atWorld: Vec3) {
+    private burstStars(atWorld: Vec3, parent: Node = this.node) {
         const frames = [this.sparkle, this.star].filter(f => !!f) as SpriteFrame[];
-        starBurst(this.node, this.local(atWorld), frames, (10 / 1920) * U);
+        starBurst(parent, parent.inverseTransformPoint(new Vec3(), atWorld), frames, (10 / 1920) * U);
     }
 
     /** CreateFly: ly thành phẩm dạng sprite, cao `heightWorld`, tâm tại atWorld. */
@@ -347,12 +360,17 @@ export class Fx extends Component {
      * PlayCompletePop: ly đủ topping bật lên, đổi sang ly thành phẩm, flash/glow/ring/burst, rồi trả node Fly để giao.
      * Trình tự: nén (squash) -> bật lên + kéo dài (hop) -> reveal ở đỉnh -> rơi về (drop) + nảy -> giữ revealHold
      * -> chuyển node ly sang node FlyDrink mới và gọi onDone(fly). onCardOut gọi lúc reveal (Board cho thẻ món bay ra).
-     * Side effect: node ly bị đổi cha (sang Pop rồi FlyDrink, giữ nguyên vị trí world).
+     * follow (tuỳ chọn, vd CupAnchor của trạm trên băng MixBelt): cả cú bật + vòng sáng / quầng sáng / sao bám theo node
+     * này cho tới lúc ly bay đi, không bị bỏ lại khi trạm chạy tiếp.
+     * Side effect: node ly bị đổi cha (sang PopAnchor/Pop rồi FlyDrink, giữ nguyên vị trí world).
      */
-    playCompletePop(cup: Cup, onCardOut: () => void, onDone: (fly: Node) => void) {
+    playCompletePop(cup: Cup, onCardOut: () => void, onDone: (fly: Node) => void, follow: Node | null = null) {
         const cn = cup.node;
-        const pop = newNode(this.node, 'Pop');
-        pop.setWorldPosition(cn.getWorldPosition());
+        // PopAnchor: gốc bám theo trạm (syncFollows); Pop bên trong lo nén / bật / rơi tương đối với gốc
+        const anchor = newNode(this.node, 'PopAnchor');
+        anchor.setWorldPosition(cn.getWorldPosition());
+        if (follow) this.follows.push({ node: anchor, target: follow, offset: Vec3.subtract(new Vec3(), anchor.worldPosition, follow.worldPosition) });
+        const pop = newNode(anchor, 'Pop');
         cn.setParent(pop, true);
         const p0 = pop.position.clone();
         const sq = this.squashScale, st = this.stretchScale;
@@ -370,6 +388,8 @@ export class Fx extends Component {
                 fly.setWorldPosition(center);
                 cn.setParent(fly, true);
                 pop.destroy();
+                // vòng sáng / quầng sáng còn đang mờ dần trong PopAnchor: để chạy nốt rồi mới huỷ
+                this.scheduleOnce(() => { if (anchor.isValid) anchor.destroy(); }, Math.max(this.glowDuration, this.ringDuration + this.ringDelay) + 0.1);
                 onDone(fly);
             })
             .start();
@@ -400,25 +420,31 @@ export class Fx extends Component {
             }
         }
         const idx = pop.getSiblingIndex();
+        // vẽ trong cùng cha với Pop (PopAnchor) để bám theo trạm; anchor bị huỷ thì sao thứ 2 vẽ ở lớp Fx
+        const parent = pop.parent ?? this.node;
         // Thứ tự vẽ như gốc: glow < ring < ly. Chèn cùng chỉ số: node chèn sau nằm dưới node chèn trước.
         if (this.ring) {
-            this.grow(this.ring, center, w * this.ringScale.x, w * this.ringScale.y * boost, this.ringDuration, this.ringColor, idx, 0);
-            this.grow(this.ring, center, w * this.ringScale.x, w * this.ringScale.y * 0.7 * boost, this.ringDuration, this.ringColor, idx, this.ringDelay);
+            this.grow(this.ring, center, w * this.ringScale.x, w * this.ringScale.y * boost, this.ringDuration, this.ringColor, idx, 0, parent);
+            this.grow(this.ring, center, w * this.ringScale.x, w * this.ringScale.y * 0.7 * boost, this.ringDuration, this.ringColor, idx, this.ringDelay, parent);
         }
-        if (this.glow) this.grow(this.glow, center, w * boost * this.glowScale.x, w * boost * this.glowScale.y, this.glowDuration, this.glowColor, idx, 0);
-        this.burstStars(center);
-        this.scheduleOnce(() => this.burstStars(center), 0.08);
+        if (this.glow) this.grow(this.glow, center, w * boost * this.glowScale.x, w * boost * this.glowScale.y, this.glowDuration, this.glowColor, idx, 0, parent);
+        this.burstStars(center, parent);
+        // chùm sao thứ 2 sau 0.08 s: cùng chỗ so với PopAnchor (trạm đã chạy tiếp một đoạn)
+        const lc = parent.inverseTransformPoint(new Vec3(), center);
+        this.scheduleOnce(() => {
+            if (parent.isValid) this.burstStars(Vec3.transformMat4(new Vec3(), lc, parent.worldMatrix), parent);
+        }, 0.08);
         onCardOut();
         // gọi cuối cùng: các tween vừa tạo ở trên (nằm dưới Board) cũng bị khựng theo
         this.hitStop();
     }
 
     /** Glow / Ring: phóng từ w0 -> w1 (bề rộng px Fx), mờ dần (InQuad), vẽ dưới ly. */
-    private grow(frame: SpriteFrame, centerWorld: Vec3, w0: number, w1: number, dur: number, color: Color, sibling: number, delay: number) {
-        // sprite kích thước 1×1 nên scale chính là bề rộng px
-        const sp = makeSprite(this.node, frame, { size: [1, 1], color: color.clone() });
+    private grow(frame: SpriteFrame, centerWorld: Vec3, w0: number, w1: number, dur: number, color: Color, sibling: number, delay: number, parent: Node = this.node) {
+        // sprite kích thước 1×1 nên scale chính là bề rộng px (parent cùng scale với lớp Fx)
+        const sp = makeSprite(parent, frame, { size: [1, 1], color: color.clone() });
         const n = sp.node;
-        n.setPosition(this.local(centerWorld));
+        n.setPosition(parent.inverseTransformPoint(new Vec3(), centerWorld));
         n.setSiblingIndex(Math.max(0, sibling));
         n.setScale(w0, w0, 1);
         n.active = delay <= 0;
