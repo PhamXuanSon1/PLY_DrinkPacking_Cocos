@@ -29,10 +29,11 @@ export enum FxType {
     Amazing = 19,
     Unbelievable = 20,
     GemLanding = 21,
+    Mess = 22,
 }
 Enum(FxType);
 
-const FX_TYPE_COUNT = 22;
+const FX_TYPE_COUNT = 23;
 
 /** Clip + volume cua mot FX; repeatCount > 1 phat chong de to hon (giong Unity). */
 @ccclass('SoundData')
@@ -114,6 +115,9 @@ class FxAudio {
 
     @property({ type: SoundData, tooltip: 'sfx_gem_landing - Vien combo' })
     gemLanding: SoundData = new SoundData();
+
+    @property({ type: SoundData, tooltip: 'mess - Tieng chu chay trong hoi thoai IntroCharacter' })
+    mess: SoundData = new SoundData();
 }
 
 /** Ten truong trong FxAudio theo tung FxType. */
@@ -140,6 +144,7 @@ const FX_FIELDS: Record<FxType, keyof FxAudio> = {
     [FxType.Amazing]: 'amazing',
     [FxType.Unbelievable]: 'unbelievable',
     [FxType.GemLanding]: 'gemLanding',
+    [FxType.Mess]: 'mess',
 };
 
 /**
@@ -214,14 +219,15 @@ export class Ply_SoundManager extends Ply_Singleton {
     }
 
     /** Phat FX tren kenh rieng cua no: dang phat thi phat lai tu dau. */
-    public playFx(fxType: FxType) {
+    public playFx(fxType: FxType, loop = false) {
         const data = this.dataOf(fxType);
         if (!data) return;
         const source = this.sourceOf(fxType);
         source.clip = data.clip;
         source.volume = data.volume;
+        source.loop = loop;
         source.play();
-        for (let i = 1; i < data.repeatCount; i++) source.playOneShot(data.clip!, data.volume);
+        if (!loop) for (let i = 1; i < data.repeatCount; i++) source.playOneShot(data.clip!, data.volume);
     }
 
     /** Sound thua: dang phat thi dung ngay roi phat lai tu dau. */

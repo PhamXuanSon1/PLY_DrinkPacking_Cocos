@@ -3,6 +3,7 @@ import { IntroLogo } from '../../Intro/IntroLogo';
 import { BOARD_ACTION_EVENT } from './Board';
 import { SpotRight } from './Customers';
 import { Game } from './Game';
+import { LEVEL_START_EVENT } from '../../Gameplay/GameEvents';
 const { ccclass, property } = _decorator;
 
 /**
@@ -44,10 +45,12 @@ export class HandManager extends Component {
 
     onEnable() {
         this.hide();
+        this.game?.node.on(LEVEL_START_EVENT, this.onLevelStart, this);
         this.game?.board?.node.on(BOARD_ACTION_EVENT, this.onBoardAction, this);
     }
 
     onDisable() {
+        this.game?.node.off(LEVEL_START_EVENT, this.onLevelStart, this);
         this.game?.board?.node.off(BOARD_ACTION_EVENT, this.onBoardAction, this);
         this.hide();
     }
@@ -72,7 +75,7 @@ export class HandManager extends Component {
         const board = game?.board;
         const animation = this.hand;
         const clip = animation?.defaultClip;
-        if (!game || game.ended || !board?.ready || !board.lanes || !animation || !clip || !this.fingertip) {
+        if (!game || game.ended || game.tutorialBlocking || !board?.ready || !board.lanes || !animation || !clip || !this.fingertip) {
             if (this.target) this.hide();
             return;
         }
@@ -122,6 +125,11 @@ export class HandManager extends Component {
     /** Người chơi vừa thao tác: ẩn tay, đếm lại idleSeconds. */
     private onBoardAction() {
         this.secondsUntilHint = Math.max(0.1, this.idleSeconds);
+        this.hide();
+    }
+
+    private onLevelStart() {
+        this.secondsUntilHint = 0;
         this.hide();
     }
 

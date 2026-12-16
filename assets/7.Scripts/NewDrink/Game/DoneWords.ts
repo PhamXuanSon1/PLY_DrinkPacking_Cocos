@@ -50,8 +50,16 @@ export class DoneWords extends Component {
 
     update(dt: number) { this.time += dt; }
 
+    /** Ly / hiệu ứng được thêm vào Fx trong lúc chơi; chữ khen luôn vẽ sau chúng. */
+    lateUpdate() {
+        const parent = this.node.parent;
+        if (parent && this.node.getSiblingIndex() !== parent.children.length - 1)
+            this.node.setSiblingIndex(parent.children.length - 1);
+    }
+
     /** Gọi khi một ly xong (centerWorld = tâm ly, world). Trả về số combo (0 = không combo). */
     play(centerWorld: Vec3): number {
+        this.lateUpdate();
         const combo = this.track();
         this.show(centerWorld, combo);
         return combo;

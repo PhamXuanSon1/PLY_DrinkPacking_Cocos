@@ -1232,7 +1232,8 @@
     function ccState() {
         try { const p = S.frame && S.frame.contentWindow && S.frame.contentWindow.__ply; return p && p.ccState ? p.ccState() : null; } catch (e) { return null; }
     }
-    const AUTO = LS.get('autoPlay', { on: false, speed: 1 });
+    const AUTO = LS.get('autoPlay', { on: false, speed: 1, mode: 'win' });
+    AUTO.mode = AUTO.mode === 'lose' ? 'lose' : 'win';
     function renderCcControls() {
         const st = ccState();
         $('ccBox').hidden = !st;
@@ -1246,11 +1247,15 @@
         // game mới đăng ký bot thì lần render sau tự bật lại.
         $('autoBox').hidden = !st.auto;
         if (st.auto) {
-            if (st.auto.running !== AUTO.on || (AUTO.on && st.auto.speed !== AUTO.speed)) ccCall('auto', AUTO);
+            if (!st.auto.finished && (st.auto.running !== AUTO.on || (AUTO.on &&
+                (st.auto.speed !== AUTO.speed || (st.auto.mode && st.auto.mode !== AUTO.mode))))) ccCall('auto', AUTO);
             $('btnAuto').classList.toggle('on', AUTO.on);
-            $('btnAuto').textContent = AUTO.on ? 'Đang tự chơi' + (st.auto.taps ? ' · ' + st.auto.taps : '') : 'Tự chơi';
+            $('btnAuto').textContent = AUTO.on ? (st.auto.finished ? 'Đã kết thúc' : 'Đang tự chơi') + (st.auto.taps ? ' · ' + st.auto.taps : '') : 'Tự chơi';
+            $('autoMode').disabled = !st.auto.mode;
+            $('autoMode').title = st.auto.mode ? 'Mục tiêu của bot tự chơi' : 'Build lại game để dùng Auto Win / Auto Lose';
         }
         $('autoSpeed').value = String(AUTO.speed);
+        $('autoMode').value = AUTO.mode;
     }
     function setAuto(on, speed) {
         AUTO.on = on;
@@ -1261,6 +1266,7 @@
     }
     $('btnAuto').addEventListener('click', () => setAuto(!AUTO.on));
     $('autoSpeed').addEventListener('change', () => setAuto(AUTO.on, Number($('autoSpeed').value) || 1));
+    $('autoMode').addEventListener('change', () => { AUTO.mode = $('autoMode').value === 'lose' ? 'lose' : 'win'; setAuto(AUTO.on); });
     $('btnStats').addEventListener('click', () => { const st = ccState(); ccCall('stats', !(st && st.stats)); renderCcControls(); });
     $('btnPause').addEventListener('click', () => { const st = ccState(); ccCall('pause', !(st && st.paused)); renderCcControls(); });
     $('btnStep').addEventListener('click', () => { ccCall('step'); renderCcControls(); });

@@ -20,7 +20,7 @@ const { ccclass, property, executeInEditMode } = _decorator;
  * 1–2 món: 1 cột (xếp dọc); 3–4 món: 2 cột × 2 hàng (món 0,1 cột trái; 2,3 cột phải; cột lẻ căn giữa).
  *
  * Nằm trong CustomerArea (PanelRight / PanelLeft → OrderPanel). Customers điều khiển: open / close khi khách tới / đi,
- * markServed khi giao món, setSizeCount để 2 bong bóng bằng cỡ, itemCenter / itemSize làm đích bay của ly.
+ * markServed khi giao món, itemCenter / itemSize làm đích bay của ly. Mỗi bong bóng co theo số món của khách đó.
  * Chat thu / hiện node này (scale) khi khách nói. Chạy cả trong editor (executeInEditMode) để kéo `count` xem bố cục.
  */
 @ccclass('OrderPanelView')
@@ -100,7 +100,7 @@ export class OrderPanelView extends Component {
         this.layout();
     }
 
-    /** Cỡ bong bóng tối thiểu theo số món (Customers đặt = số món lớn nhất của 2 khách để 2 panel bằng nhau). 0 = theo đơn của mình. */
+    /** Cỡ bong bóng tối thiểu tuỳ chọn theo số món. 0 = theo đơn của mình. */
     private sizeCount = 0;
     /** Số món đang xếp (khi mở dần tăng 1 → count). */
     private shown = 1;

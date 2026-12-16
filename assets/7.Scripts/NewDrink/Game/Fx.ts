@@ -206,7 +206,7 @@ export class Fx extends Component {
     /**
      * FlyTopping: topping từ ô lane / khay bay vào miệng ly (hoặc vào ô khay), kèm vệt màu topping.
      * @param frame sprite topping; fromWorld điểm xuất phát (world); worldScale scale world lúc xuất phát
-     * @param tint màu vệt; target hàm trả điểm đích (world), gọi lúc bắt đầu bay để lấy vị trí mới nhất
+     * @param tint màu vệt; target hàm trả điểm đích (world), được cập nhật trong lúc bay vào ly
      * @param delay trễ trước khi bay (giây); intoCup true = bay lên đỉnh trên miệng ly rồi rơi thẳng xuống
      * @param onLand gọi khi tới đích (node bay đã bị huỷ)
      */
@@ -223,7 +223,8 @@ export class Fx extends Component {
             const trail = this.attachTrail(fly, tint, this.toppingTrailWidth);
             const from = fly.position.clone();
             const mouth = this.local(target());
-            const apex = intoCup ? new Vec3(mouth.x, mouth.y + this.cupDropHeight, 0) : mouth.clone();
+            const dropHeight = intoCup ? this.cupDropHeight : 0;
+            const apex = new Vec3(mouth.x, mouth.y + dropHeight, 0);
             const d = Vec3.distance(from, apex);
             const dur = this.flyDuration(d);
             const total = dur + (intoCup ? this.cupDropDuration : 0);
@@ -232,6 +233,10 @@ export class Fx extends Component {
             const p = new Vec3();
             let released = false;
             tw(fly, total, raw => {
+                if (intoCup) {
+                    this.local(target(), mouth);
+                    apex.set(mouth.x, mouth.y + dropHeight, 0);
+                }
                 const t = raw * total;
                 // gốc: trail ngừng phát khi tới đỉnh cung, chỉ còn đuôi tan dần lúc rơi vào ly
                 if (!released && t > dur) { released = true; this.releaseTrail(trail); }

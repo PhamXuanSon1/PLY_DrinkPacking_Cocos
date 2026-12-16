@@ -88,7 +88,7 @@ export class Board extends Component {
         if (this.belt) {
             this.belt.build();
             this.belt.onExited = s => this.onBeltExit(s);
-            this.belt.onZoneChanged = () => this.refreshBoard();
+            this.belt.onStationsChanged = () => this.refreshBoard();
             // giữ ở exitX khi: còn topping bay tới, ly đang bay vào, hoặc ly vừa xong đang bật lên (closing, ly đã tách khỏi trạm)
             this.belt.holdAtExit = s => { const st = this.states[s]; return !!st && (st.pending > 0 || st.arriving || (st.closing && !st.drink)); };
             this.feed = level.cups.slice();
@@ -159,7 +159,6 @@ export class Board extends Component {
         if (this.feed.length === 0) { this.stations[s].hide(); this.belt!.remove(s); return; }
         this.seat(s, this.feed.shift()!);
         this.stations[s].showCard();
-        this.refreshBoard();
     }
 
     /** Trạm s trong vùng nhận topping (không có belt thì luôn đúng). */
@@ -411,11 +410,12 @@ export class Board extends Component {
         const tint = this.tint(id);
         const land = () => {
             st.pending--;
-            sfx(completes ? FxType.LandEnd : FxType.LandNormal);
-            if (!completes) this.fx!.splash(view.cupMouth, tint);
+            const cupReady = st.remaining === 0 && st.pending === 0;
+            sfx(cupReady ? FxType.LandEnd : FxType.LandNormal);
+            if (!cupReady) this.fx!.splash(view.cupMouth, tint);
             view.showTopping(id, this.fx!.comboSquash(order));
             view.playToppingDone(j);
-            if (!completes) { this.checkMoves(); return; }
+            if (!cupReady) { this.checkMoves(); return; }
             view.cupView?.stopAnticipate();
             this.completeStation(station);
         };
@@ -545,6 +545,29 @@ export class Board extends Component {
             if (score > bestScore) { bestScore = score; best = l; }
         }
         if (best >= 0 && bestScore <= 0 && !desperate) return -1;
+        return best;
+    }
+
+    /** Bot thử thua: ưu tiên topping dư làm đầy khay, tránh topping giúp khách đang đợi. */
+    autoPickLose(): number {
+        const lanes = this.lanes;
+        if (!lanes || !this.ready) return -1;
+        let best = -1, bestScore = -Infinity;
+        for (let lane = 0; lane < lanes.columns; lane++) {
+            const unit = lanes.front(lane);
+            if (!unit || (this.tapFilter && !this.tapFilter(lane)) || !this.canTake(unit)) continue;
+            const per = new Map<string, number>();
+            for (const tile of unit.tiles) per.set(tile.topping, (per.get(tile.topping) ?? 0) + tile.count);
+            let direct = 0, overflow = 0;
+            per.forEach((count, id) => {
+                const needed = Math.min(count, this.openFor(id));
+                direct += needed;
+                overflow += count - needed;
+            });
+            if (!unit.isPack) overflow = Math.min(overflow, this.trayFree);
+            const score = overflow * 10 - direct * 3;
+            if (score > bestScore) { bestScore = score; best = lane; }
+        }
         return best;
     }
 
