@@ -75,6 +75,18 @@ exports.methods.levelContext = async function () {
     return { game: game ? game.node.uuid : null };
 };
 
+/** Trang cấu hình StoreRedirect: chỉ đọc, ghi thuộc tính qua editor để có Undo. */
+exports.methods.redirectContext = function () {
+    const cc = ccMod(), scene = cc.director.getScene();
+    if (!scene) throw new Error('Chưa có scene đang mở.');
+    const pathOf = n => n.parent ? pathOf(n.parent) + '/' + n.name : n.name;
+    const redirects = scene.getComponentsInChildren('StoreRedirect').map(c => ({
+        uuid: c.uuid, node: c.node.uuid, path: pathOf(c.node), game: c.game ? c.game.uuid : '',
+    }));
+    const games = scene.getComponentsInChildren('Game').map(c => ({ uuid: c.uuid, node: c.node.uuid, path: pathOf(c.node) }));
+    return { scene: scene.uuid, sceneName: scene.name, redirects, games };
+};
+
 // ---------- nối lại liên kết Inspector giữa các phần của Board ----------
 
 function nodeByUuid(root, uuid) {

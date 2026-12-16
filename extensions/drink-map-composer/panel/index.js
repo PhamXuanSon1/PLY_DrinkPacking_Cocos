@@ -12,7 +12,9 @@ const PKG = 'drink-map-composer';
 const LAST_MAP_KEY = PKG + '.currentMap';
 const PROBLEMS_TAB = 'problems';
 const LEVEL_TAB = 'level';
+const REDIRECT_TAB = 'redirect';
 const createLevelTab = require(path.join(__dirname, 'level-tab.js'));
+const createRedirectTab = require(path.join(__dirname, 'redirect-tab.js'));
 
 exports.template = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
 exports.style = fs.readFileSync(path.join(__dirname, 'style.css'), 'utf8');
@@ -42,6 +44,7 @@ let tab = '';
 let $ = null;
 /** tab Level (panel/level-tab.js) */
 let levelTab = null;
+let redirectTab = null;
 
 const byUuid = u => (u && cat.prefabs.find(p => p.uuid === u)) || null;
 const kindLabel = k => (cat.kinds[k] && cat.kinds[k].label) || k;
@@ -181,10 +184,11 @@ function renderToolbar() {
 
 function renderTabs() {
     const tabs = tabList();
-    if (!tab || (tab !== PROBLEMS_TAB && tab !== LEVEL_TAB && !tabs.some(t => t.id === tab))) tab = tabs.length ? tabs[0].id : PROBLEMS_TAB;
+    if (!tab || (tab !== PROBLEMS_TAB && tab !== LEVEL_TAB && tab !== REDIRECT_TAB && !tabs.some(t => t.id === tab))) tab = tabs.length ? tabs[0].id : PROBLEMS_TAB;
     $.tabs.innerHTML = '';
     for (const t of tabs) $.tabs.append(el('button', { class: 'tab' + (t.id === tab ? ' on' : ''), 'data-tab': t.id, text: t.label }));
     $.tabs.append(el('button', { class: 'tab' + (tab === LEVEL_TAB ? ' on' : ''), 'data-tab': LEVEL_TAB, text: 'Level', title: 'Nạp / tự xếp level và bake vào scene' }));
+    $.tabs.append(el('button', { class: 'tab' + (tab === REDIRECT_TAB ? ' on' : ''), 'data-tab': REDIRECT_TAB, text: 'RedictToStore', title: 'Thiết lập luật ra store của scene' }));
     const n = problems().length;
     $.tabs.append(el('button', { class: 'tab' + (tab === PROBLEMS_TAB ? ' on' : ''), 'data-tab': PROBLEMS_TAB }, 'Kiểm tra', el('span', { class: 'badge', text: n ? String(n) : '' })));
 }
@@ -363,6 +367,11 @@ function renderProblems() {
 }
 
 function renderContent() {
+    if (tab !== REDIRECT_TAB && redirectTab) redirectTab.unmount();
+    if (tab === REDIRECT_TAB && redirectTab) {
+        if (levelTab) levelTab.unmount();
+        return redirectTab.mount($.content);
+    }
     if (tab === LEVEL_TAB && levelTab) return levelTab.mount($.content);
     if (levelTab) levelTab.unmount();
     $.content.innerHTML = '';
@@ -674,6 +683,7 @@ exports.ready = async function () {
     $ = this.$;
     status('Đang quét prefab...');
     levelTab = createLevelTab({ el, req, status, confirmBox, root: $.root, pool: () => (cur && cur.pool) || null, onCatalog: () => { if (tab !== LEVEL_TAB) render(); } });
+    redirectTab = createRedirectTab({ el, req, status });
     const on = (e, fn) => e.addEventListener('confirm', fn);
     on($.undo, () => undoRedo(hist.undo, hist.redo, 'Hoàn tác'));
     on($.redo, () => undoRedo(hist.redo, hist.undo, 'Làm lại'));
@@ -725,6 +735,7 @@ exports.methods = {
     async onSceneReady() {
         if (!$ || !cat || busy) return;
         try {
+            if (redirectTab) redirectTab.unmount();
             await readScene();
             render();
         } catch (e) {
@@ -750,5 +761,6 @@ exports.methods = {
 };
 
 exports.close = function () {
+    if (redirectTab) redirectTab.unmount();
     clearTimeout(rescanTimer);
 };

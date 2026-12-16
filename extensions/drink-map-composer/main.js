@@ -24,6 +24,7 @@ const fs = require('fs');
 const path = require('path');
 
 const level = require('./level');
+const redirect = require('./redirect');
 
 const PKG = 'drink-map-composer';
 const LAYOUT_FILE = path.join(__dirname, 'data', 'layout.json');
@@ -669,6 +670,14 @@ async function refreshNear(url) {
 // ---------- messages ----------
 
 exports.methods = {
+    async redirectRead() {
+        try { return { ok: true, context: await redirect.read() }; }
+        catch (e) { return { ok: false, error: e.message }; }
+    },
+    async redirectSave(scene, component, values) {
+        try { return { ok: true, context: await redirect.save(scene, component, values) }; }
+        catch (e) { return { ok: false, error: e.message }; }
+    },
     openPanel() {
         Editor.Panel.open(PKG);
     },
