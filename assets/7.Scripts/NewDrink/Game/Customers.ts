@@ -121,9 +121,6 @@ export class Customers extends Component {
     onAllDone: () => void = () => { };
     /** Báo số khách đã nhận đủ món và rời quầy; tutorial dùng để chờ 2 khách đầu. */
     onCustomerDone: (count: number) => void = () => { };
-    /** Số khách nhận đủ món đã đi hết đường ra khỏi màn hình. */
-    onCustomerExited: (count: number) => void = () => { };
-    private exitedDoneCount = 0;
     /** Serve đã giao thành công một ly cho khách. */
     onDrinkDelivered: () => void = () => { };
     /** Game gán: còn đang chơi không (hết game thì Chat ngừng đếm giờ). */
@@ -238,7 +235,6 @@ export class Customers extends Component {
         this.prewarmFestival();
         this.nextData = 0;
         this.doneCount = 0;
-        this.exitedDoneCount = 0;
         this.requeued = 0;
         // huỷ hẹn giờ của level trước (khách đi ra sau leaveDelay, khách chờ đi vào): chạy lại init khi còn hẹn giờ cũ
         // thì leave() sẽ release một Active đã về pool -> cùng node bị đẩy vào pool 2 lần, 2 khách dùng chung node
@@ -782,7 +778,6 @@ export class Customers extends Component {
             v.setMood(Mood.Normal);
             this.release(a);
             this.fillTail();
-            if (done) this.onCustomerExited(++this.exitedDoneCount);
         });
         if (done) {
             this.doneCount++;

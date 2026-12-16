@@ -8387,7 +8387,7 @@
         "__expectedType__": "cc.SpriteFrame"
       }
     ],
-    "text": "FESTIVAL!",
+    "text": "FESTIVAL TIME!",
     "glowColor": {
       "__type__": "cc.Color",
       "r": 89,
@@ -9832,7 +9832,7 @@
       "b": 255,
       "a": 255
     },
-    "_string": "FESTIVAL!",
+    "_string": "FESTIVAL TIME!",
     "_horizontalAlign": 1,
     "_verticalAlign": 1,
     "_actualFontSize": 80,

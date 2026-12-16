@@ -239,7 +239,7 @@ export class Game extends LevelSource {
         }
     }
 
-    /** Khách tutorial đã đi hết: hiện lễ hội ngay, banner tắt mới cho khách màn chính đi vào. */
+    /** Tutorial kết thúc: hiện lễ hội, khách màn chính đi vào trước khi banner fade hết. */
     beginMainLevel() {
         const main = this.mainLevel, board = this.board, serve = this.serve, customers = this.customers;
         if (!this.tutorialInProgress || !main || !board || !serve || !customers) return;
@@ -255,22 +255,35 @@ export class Game extends LevelSource {
         serve.init();
         this.tutorialInProgress = false;
         this.startTimer(0);
+        let customersStarted = false;
         const startCustomers = () => {
+            if (customersStarted) return;
+            customersStarted = true;
             customers.init(main.customers, main.looks, main.festival);
-            this.startTimer(this.useTimer ? main.festival?.time ?? 0 : 0);
-            this.timerHold = false;
             this.node.emit(LEVEL_START_EVENT);
         };
         if (main.festival && this.banner) {
             this.timerHold = true;
             this.bannerWait = -1;
             this.node.emit('festival-banner-queued');
-            this.banner.play(() => {
+            const duration = this.banner.play(() => {
+                this.unschedule(startCustomers);
                 startCustomers();
+                this.startTimer(this.useTimer ? main.festival?.time ?? 0 : 0);
+                this.timerHold = false;
                 this.node.emit('festival-banner-finished');
             });
+            // Khách đầu đi trong 2 * walkDuration với sineOut: sau 1/3 thời gian
+            // đã đi nửa đường. Canh mốc đó tại 90% fade-out của banner.
+            if (!customersStarted) {
+                const enterDelay = Math.max(0, duration - this.banner.closeDuration * 0.1 - customers.walkDuration * 2 / 3);
+                if (enterDelay > 0) this.scheduleOnce(startCustomers, enterDelay);
+                else startCustomers();
+            }
         } else {
             startCustomers();
+            this.startTimer(this.useTimer ? main.festival?.time ?? 0 : 0);
+            this.timerHold = false;
         }
     }
 

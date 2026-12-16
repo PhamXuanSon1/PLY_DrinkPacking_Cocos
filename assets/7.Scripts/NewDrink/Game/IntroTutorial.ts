@@ -34,7 +34,7 @@ export class IntroTutorial extends Component {
     private speakingBlend = 0;
     private entryPlaying = false;
     private talkTime = 0;
-    private phase: 'dialog' | 'guided' | 'playing' | 'done' = 'done';
+    private phase: 'dialog' | 'guided' | 'playing' | 'transition' | 'done' = 'done';
     private page = 0;
     private waitingForLogo = false;
     private logoFinished = false;
@@ -44,7 +44,7 @@ export class IntroTutorial extends Component {
     private customers: Customers | null = null;
     private previousTapped: ((lane: number) => void) | null = null;
     private previousFilter: ((lane: number) => boolean) | null = null;
-    private previousCustomerExited: ((count: number) => void) | null = null;
+    private previousCustomerDone: ((count: number) => void) | null = null;
     private previousDisableLose = false;
 
     private fullText = '';
@@ -139,10 +139,10 @@ export class IntroTutorial extends Component {
         this.customers = game.customers;
         this.previousFilter = game.board.tapFilter;
         this.previousTapped = game.board.onTapped;
-        this.previousCustomerExited = game.customers.onCustomerExited;
-        game.customers.onCustomerExited = count => {
-            this.previousCustomerExited?.(count);
-            this.onCustomerExited(count);
+        this.previousCustomerDone = game.customers.onCustomerDone;
+        game.customers.onCustomerDone = count => {
+            this.previousCustomerDone?.(count);
+            this.onCustomerDone(count);
         };
         this.previousDisableLose = game.disableLose;
         game.disableLose = true;
@@ -264,8 +264,11 @@ export class IntroTutorial extends Component {
         game.tutorialBlocking = false;
     }
 
-    private onCustomerExited(count: number) {
-        if (count >= 2 && this.phase !== 'done') this.finish();
+    private onCustomerDone(count: number) {
+        if (count < 2 || this.phase === 'done' || this.phase === 'transition') return;
+        this.phase = 'transition';
+        this.game!.tutorialBlocking = true;
+        this.scheduleOnce(this.finish, 1);
     }
 
     private resumePlaying() {
@@ -300,7 +303,7 @@ export class IntroTutorial extends Component {
         }
         if (this.board && this.previousTapped) this.board.onTapped = this.previousTapped;
         if (this.board) this.board.tapFilter = this.previousFilter;
-        if (this.customers && this.previousCustomerExited) this.customers.onCustomerExited = this.previousCustomerExited;
+        if (this.customers && this.previousCustomerDone) this.customers.onCustomerDone = this.previousCustomerDone;
         if (this.game) {
             this.game.tutorialBlocking = false;
             this.game.disableLose = this.previousDisableLose;
