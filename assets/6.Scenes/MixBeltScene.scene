@@ -4444,7 +4444,7 @@
       "__uuid__": "38344b1c-af83-4045-8bae-7e5c93791a3f",
       "__expectedType__": "cc.JsonAsset"
     },
-    "useTutorial": false,
+    "useTutorial": true,
     "tutorialLevel": {
       "__uuid__": "bf33e6fb-01a9-45d6-944b-75c6454780fd",
       "__expectedType__": "cc.JsonAsset"
@@ -23716,10 +23716,8 @@
     },
     "welcomeText": "Welcome to your\ndrink shop!",
     "openText": "Let's open up and server our customers!",
-    "festivalText": "It's festival time!\nLet's go!",
     "characterInterval": 0.04,
     "messMinInterval": 0.037,
-    "festivalTextHold": 1.2,
     "entryDistance": 420,
     "entryDuration": 0.45,
     "talkFrameDuration": 0.16,

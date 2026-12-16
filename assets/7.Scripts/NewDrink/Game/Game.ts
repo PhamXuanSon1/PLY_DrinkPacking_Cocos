@@ -239,7 +239,7 @@ export class Game extends LevelSource {
         }
     }
 
-    /** Tutorial đủ 2 khách: nạp level chính từ đầu, rồi chạy popup lễ hội trước khi mở chạm bàn chơi. */
+    /** Khách tutorial đã đi hết: hiện lễ hội ngay, banner tắt mới cho khách màn chính đi vào. */
     beginMainLevel() {
         const main = this.mainLevel, board = this.board, serve = this.serve, customers = this.customers;
         if (!this.tutorialInProgress || !main || !board || !serve || !customers) return;
@@ -253,17 +253,25 @@ export class Game extends LevelSource {
         board.build(main);
         board.fillStations();
         serve.init();
-        customers.init(main.customers, main.looks, main.festival);
         this.tutorialInProgress = false;
         this.startTimer(0);
+        const startCustomers = () => {
+            customers.init(main.customers, main.looks, main.festival);
+            this.startTimer(this.useTimer ? main.festival?.time ?? 0 : 0);
+            this.timerHold = false;
+            this.node.emit(LEVEL_START_EVENT);
+        };
         if (main.festival && this.banner) {
             this.timerHold = true;
-            this.bannerWait = this.bannerDelay;
+            this.bannerWait = -1;
             this.node.emit('festival-banner-queued');
+            this.banner.play(() => {
+                startCustomers();
+                this.node.emit('festival-banner-finished');
+            });
         } else {
-            this.startTimer(this.useTimer ? main.festival?.time ?? 0 : 0);
+            startCustomers();
         }
-        this.node.emit(LEVEL_START_EVENT);
     }
 
     /** Đếm giờ festival (TickTimer): dừng khi hết game / bị khoá; về 0 thì thua (trừ disableLose). */
