@@ -5,14 +5,14 @@ const { ccclass, property, executeInEditMode, executionOrder } = _decorator;
 /** Màn hình muốn xem trong editor. */
 export enum EditorView {
     All,
-    Intro,
+    Tutorial,
     Gameplay,
     Endcard,
     LoseCard,
 }
 
 /**
- * Chỉ dùng trong editor: chọn xem Intro (tutorial) / Gameplay / Endcard thay vì cả 3 chồng lên nhau.
+ * Chỉ dùng trong editor: chọn xem Tutorial / Gameplay / Endcard thay vì cả 3 chồng lên nhau.
  * Bật các node của màn đang chọn, tắt các node thuộc màn khác (node có trong nhiều màn vẫn bật).
  *
  * Khi chạy game (preview / build) luôn bật lại mọi node trong các danh sách và mọi node bị ẩn
@@ -23,7 +23,7 @@ export enum EditorView {
 @executeInEditMode
 @executionOrder(-1000)
 export class EditorViewSwitcher extends Component {
-    @property({ type: [Node], tooltip: 'Các node của màn Intro (tutorial)' })
+    @property({ type: [Node], displayName: 'Tutorial', tooltip: 'Các node của màn Tutorial' })
     intro: Node[] = [];
 
     @property({ type: [Node], tooltip: 'Các node của màn Gameplay' })
@@ -66,7 +66,7 @@ export class EditorViewSwitcher extends Component {
 
     private listOf(v: EditorView): Node[] {
         switch (v) {
-            case EditorView.Intro: return this.intro;
+            case EditorView.Tutorial: return this.intro;
             case EditorView.Gameplay: return this.gameplay;
             case EditorView.Endcard: return this.endcard;
             case EditorView.LoseCard: return this.loseCard;

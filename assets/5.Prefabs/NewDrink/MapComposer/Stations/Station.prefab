@@ -611,8 +611,8 @@
     },
     "_lpos": {
       "__type__": "cc.Vec3",
-      "x": -30.7,
-      "y": -108,
+      "x": -45.878,
+      "y": -115.118,
       "z": 0
     },
     "_lrot": {
@@ -978,8 +978,8 @@
     },
     "_lpos": {
       "__type__": "cc.Vec3",
-      "x": 0,
-      "y": -108,
+      "x": -15,
+      "y": -115.118,
       "z": 0
     },
     "_lrot": {
@@ -1345,8 +1345,8 @@
     },
     "_lpos": {
       "__type__": "cc.Vec3",
-      "x": 30.7,
-      "y": -108,
+      "x": 15,
+      "y": -115.118,
       "z": 0
     },
     "_lrot": {
@@ -1701,7 +1701,7 @@
         "__id__": 78
       }
     ],
-    "_active": false,
+    "_active": true,
     "_components": [
       {
         "__id__": 84
@@ -1712,8 +1712,8 @@
     },
     "_lpos": {
       "__type__": "cc.Vec3",
-      "x": 40.3,
-      "y": -108,
+      "x": 45.878,
+      "y": -115.118,
       "z": 0
     },
     "_lrot": {
@@ -2136,10 +2136,6 @@
     "recipe": {
       "__id__": 22
     },
-    "iconFit": 30,
-    "iconFitLarge": 34,
-    "_count": 3,
-    "_id": "",
     "cardBg": {
       "__id__": 13
     },
@@ -2184,7 +2180,39 @@
       {
         "__id__": 78
       }
-    ]
+    ],
+    "spacing": 30.7,
+    "badgeSize": 28.3,
+    "cardPadding": 12,
+    "iconFit": 30,
+    "iconFitLarge": 34,
+    "_count": 4,
+    "_count1SlotPositions": [],
+    "_count2SlotPositions": [
+      -25,
+      -115.118,
+      25,
+      -115.118
+    ],
+    "_count3SlotPositions": [
+      -40,
+      -115.118,
+      0,
+      -115.118,
+      40,
+      -115.118
+    ],
+    "_count4SlotPositions": [
+      -45.878,
+      -115.118,
+      -15,
+      -115.118,
+      15,
+      -115.118,
+      45.878,
+      -115.118
+    ],
+    "_id": ""
   },
   {
     "__type__": "cc.CompPrefabInfo",
@@ -2199,7 +2227,7 @@
       "__id__": 0
     },
     "fileId": "ffMmFSWbhOYILtD5xjABAd",
-    "targetOverrides": [],
-    "nestedPrefabInstanceRoots": []
+    "instance": null,
+    "targetOverrides": []
   }
 ]

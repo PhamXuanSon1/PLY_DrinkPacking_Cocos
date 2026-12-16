@@ -604,13 +604,15 @@
             } else if (action === 'step') {
                 if (cc.game.step) cc.game.step();
             } else if (action === 'auto') {
-                // Tự chơi: game đăng ký window.__plyAutoPlay = { start({ speed }), stop(), state() } (bot của chính game)
+                // Tự chơi: game đăng ký window.__plyAutoPlay = { start({ speed, mode }), stop(), state() }.
                 var ap = window.__plyAutoPlay;
                 if (!ap) emit('console-warn', 'Game không có bot tự chơi (window.__plyAutoPlay)');
                 else if (value && value.on) {
                     var was = ap.state ? ap.state() : null;
-                    ap.start({ speed: value.speed || 1 });
-                    if (!was || !was.running || was.speed !== (value.speed || 1)) emit('info', 'Tự chơi: bật, tốc độ x' + (value.speed || 1));
+                    var mode = value.mode === 'lose' ? 'lose' : 'win';
+                    ap.start({ speed: value.speed || 1, mode: mode });
+                    if (!was || !was.running || was.speed !== (value.speed || 1) || (was.mode && was.mode !== mode))
+                        emit('info', 'Tự chơi: Auto ' + (mode === 'lose' ? 'Lose' : 'Win') + ', tốc độ x' + (value.speed || 1));
                 } else {
                     var st0 = ap.state ? ap.state() : null;
                     ap.stop();

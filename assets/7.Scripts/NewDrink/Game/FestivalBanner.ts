@@ -7,7 +7,7 @@ const { ccclass, property } = _decorator;
  * Banner "FESTIVAL!" lúc vào màn festival (port DemoHardBanner.PlayFestival của Unity):
  * nền tối mờ dần vào, dải băng Frame_Festival bung theo chiều dọc (OutBack), khói / lửa màu teal (material UIFire,
  * ramp Ramp_Festival) trồi lên từ mép trên dải, quầng sáng Glow_Band đập nhẹ, nhân vật trồi lên từ sau dải và đổi
- * 4 khung hình (0→1→2→3 rồi lặp 2↔3), giữ hold giây rồi mờ dần tắt.
+ * 4 khung hình (0→1→2→3 rồi lặp 2↔3 theo số vòng cấu hình), giữ hold giây rồi mờ dần tắt.
  * Vị trí: node FestivalBanner trên Canvas (trên gameplay, dưới End/popup); Game.banner trỏ tới. Game gọi play()
  * khi level có festival, đồng hồ festival chỉ bắt đầu đếm sau khi banner xong (như timerStart của Unity).
  */
@@ -28,6 +28,7 @@ export class FestivalBanner extends Component {
     @property({ group: 'Character', tooltip: 'Nhân vật bắt đầu thấp hơn chỗ đứng bấy nhiêu px' }) characterDrop = 450;
     @property({ type: CCFloat, group: 'Character', tooltip: 'Mỗi khung hình giữ bao lâu (giây)' }) frameTime = 0.22;
     @property({ type: CCInteger, group: 'Character', tooltip: 'Hết lượt đầu thì lặp qua lại từ khung này tới khung cuối' }) loopFrom = 2;
+    @property({ type: CCInteger, group: 'Character', tooltip: 'Số vòng lặp từ khung loopFrom tới khung cuối; 0 = không lặp' }) loopCount = 2;
     @property({ group: 'Glow', tooltip: 'Độ đậm quầng sáng (0–1, gốc 0.75)' }) glowAlpha = 0.75;
     @property({ group: 'Glow', tooltip: 'Biên độ đập dọc của quầng sáng (0.08 = 8%)' }) glowPulse = 0.08;
     @property({ group: 'Glow', tooltip: 'Nửa chu kỳ đập (giây)' }) glowPulseDuration = 0.7;
@@ -103,7 +104,7 @@ export class FestivalBanner extends Component {
         this.playing = false;
     }
 
-    /** Nhân vật trồi lên từ dưới dải (OutBack), đổi khung 0..n-1 rồi lặp qua lại loopFrom ↔ cuối tới khi tắt. */
+    /** Nhân vật trồi lên từ dưới dải (OutBack), đổi khung 0..n-1 rồi lặp loopCount vòng từ loopFrom tới cuối. */
     private playCharacter() {
         const ch = this.character, frames = this.characterFrames.filter(f => !!f);
         if (!ch) return;
@@ -122,12 +123,15 @@ export class FestivalBanner extends Component {
         const from = Math.max(0, Math.min(this.loopFrom, frames.length - 1));
         if (from >= frames.length - 1) return;
         const end = this.openDuration + this.hold;
-        let k = frames.length - 1, dir = -1;
-        while ((t += this.frameTime) < end) {
+        let k = frames.length - 1, dir = -1, completed = 0;
+        const count = Math.max(0, Math.floor(this.loopCount));
+        const step = Math.max(0.01, this.frameTime);
+        while (completed < count && (t += step) < end) {
             k += dir;
             if (k <= from || k >= frames.length - 1) dir = -dir;
             const sf = frames[k];
             this.scheduleOnce(() => this.setCharacter(sf), t);
+            if (k === frames.length - 1) completed++;
         }
     }
 

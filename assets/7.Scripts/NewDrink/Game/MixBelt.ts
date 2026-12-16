@@ -13,7 +13,7 @@ const GIZMO_NAME = '__MixBeltGizmo';
  *
  * Vị trí trong scene: node MixBelt con của Board (thay MixStations của scene thường). Các Station_0..N dựng sẵn trong
  * prefab là con trực tiếp của node này (không clone lúc chạy). Toạ độ / thông số tính theo px local của node này
- * (1 unit Unity = 100 px). Board gọi build() / layout() / remove() và nghe onExited / onZoneChanged; Game gán edges.
+ * (1 unit Unity = 100 px). Board gọi build() / layout() / remove() và nghe onExited / onStationsChanged; Game gán edges.
  * Trong editor (showGizmo) vẽ: vùng nhận topping theo màn hình thiết kế (xanh), hai vạch cam = tâm trạm phải nằm giữa
  * mới nhận topping (enterLead / exitLead; exitLead = 0 thì vẽ dải `reach` vàng theo luật gốc), vạch enterX / exitX
  * (đỏ), đường ray, vị trí từng trạm lúc vào màn (vòng tròn, trạm 0 to nhất) và mũi tên chiều chạy. Không lưu vào scene.
@@ -44,8 +44,8 @@ export class MixBelt extends Component {
     edges: (() => [number, number]) | null = null;
     /** Board gán: trạm s vừa qua exitX. */
     onExited: (s: number) => void = () => { };
-    /** Board gán: có trạm ra / vào vùng nhận topping. */
-    onZoneChanged: () => void = () => { };
+    /** Board gán: có trạm quay vòng hoặc đổi vùng nhận, sau khi cập nhật toàn bộ vị trí. */
+    onStationsChanged: () => void = () => { };
     /** Board gán: băng có được chạy không (hết game / khoá thao tác thì dừng). */
     canRun: () => boolean = () => true;
     /** Board gán: trạm s còn topping đang bay tới -> giữ ở exitX, chưa quay về cuối hàng (lưới an toàn khi lag frame). */
@@ -98,7 +98,7 @@ export class MixBelt extends Component {
             this.stations[i].node.active = this.alive[i];
             this.place(i);
         }
-        this.refreshZone(false);
+        this.refreshZone();
     }
 
     /** Bỏ trạm s khỏi băng (hết ly để cấp). */
@@ -113,19 +113,26 @@ export class MixBelt extends Component {
         if (EDITOR) { this.drawGizmo(); return; }
         if (!this.built || !this.canRun()) return;
         const dx = this.speed * dt;
-        if (dx <= 0) return;
+        if (dx <= 0) {
+            // Tutorial giữ trạm đứng yên, nhưng vùng nhận topping vẫn phải theo viewport sau khi Canvas cập nhật.
+            if (this.refreshZone()) this.onStationsChanged();
+            return;
+        }
         this.setBelt(this.offset + dx);
         for (let i = 0; i < this.xs.length; i++) if (this.alive[i]) this.xs[i] += dx;
+        let exited = false;
         for (let i = 0; i < this.xs.length; i++) {
             if (!this.alive[i] || this.xs[i] <= this.exitX) continue;
             // còn topping bay tới: đứng chờ ở exitX (đã ngoài màn hình), hạ cánh xong mới quay về cuối hàng
             if (this.holdAtExit(i)) { this.xs[i] = this.exitX; continue; }
             this.onExited(i);
+            exited = true;
             // Board có thể đã remove() trạm này; còn sống thì quay về cuối hàng
             if (this.alive[i]) this.xs[i] = this.tailX(i);
         }
         for (let i = 0; i < this.xs.length; i++) if (this.alive[i]) this.place(i);
-        this.refreshZone(true);
+        const zoneChanged = this.refreshZone();
+        if (exited || zoneChanged) this.onStationsChanged();
     }
 
     /** Giữ Y theo followY (quầy có thể bị responsive dời sau onLoad). */
@@ -174,7 +181,7 @@ export class MixBelt extends Component {
         return this.exitLead > 0 ? min - this.screenInset + this.cupHalfWidth - this.speed * this.enterLead : min - this.reach;
     }
 
-    private refreshZone(notify: boolean) {
+    private refreshZone(): boolean {
         const [min, max] = this.zoneRange();
         let changed = false;
         for (let i = 0; i < this.xs.length; i++) {
@@ -183,7 +190,7 @@ export class MixBelt extends Component {
             this.zone[i] = now;
             changed = true;
         }
-        if (changed && notify) this.onZoneChanged();
+        return changed;
     }
 
     /** Dải băng: nới rộng thêm một chu kỳ để dịch qua lại không lộ mép (như Unity InitBelt). */

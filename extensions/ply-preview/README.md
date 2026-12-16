@@ -106,9 +106,13 @@ File không có tên kênh (ví dụ `single-file-3x.html` của adapter ppgee) 
     - **Tạm dừng / Chạy tiếp**;
     - **Bước** (chạy 1 frame khi đang dừng);
     - frame rate 60/30.
-    - **Tự chơi** (chỉ hiện khi game đăng ký bot `window.__plyAutoPlay = { start({ speed }), stop(), state() }`):
-      bot của chính game bấm như người chơi; chọn tốc độ x1 đến x10 (tăng tốc cả game). Bật thì giữ qua Chơi lại / đổi bản,
-      nút ghi số lần bấm. Bản DrinkPacking: `assets/7.Scripts/NewDrink/Game/AutoPlay.ts` (không tính vào số click ra store).
+    - **Tự chơi** (chỉ hiện khi game đăng ký bot `window.__plyAutoPlay = { start({ speed, mode }), stop(), state() }`):
+      chọn **Auto Win** (ưu tiên topping cần, chừa chỗ khay) hoặc **Auto Lose** (ưu tiên topping dư làm đầy khay để gây kẹt).
+      Cả hai đi qua thoại và tutorial trước, rồi chơi level chính bằng luật game thật; không gọi ép win/lose.
+      Auto Lose cần level cho phép thua (`Disable Lose` tắt); chiến thuật không bảo đảm kết quả với mọi dữ liệu level.
+      Chọn tốc độ x1 đến x10 (tăng tốc cả game). Mode, tốc độ và bật/tắt giữ qua Chơi lại / đổi bản; kết thúc thì bot dừng,
+      nút ghi số lần bấm. Build cũ chưa hỗ trợ mode cần build lại. Bản DrinkPacking: `assets/7.Scripts/NewDrink/Game/AutoPlay.ts`
+      (không tính vào số click ra store).
   - `alert` / `confirm` / `prompt` của game (ví dụ `GameController` gọi `alert` khi preview) được ghi vào nhật ký thay vì hiện hộp thoại chặn khung.
 - **Cột phải**, hai tab (tab đang chọn được nhớ cho lần mở sau). Kéo mép trái của cột để đổi độ rộng (300 đến 1000 px, tool nhớ lại; bấm đúp vào mép để về mặc định), giống cột trái:
   - **Kiểm tra** (mở sẵn):

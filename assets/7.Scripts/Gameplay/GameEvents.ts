@@ -7,6 +7,8 @@ export const LEVEL_WIN_EVENT = 'level-win';
 export const LEVEL_LOSE_EVENT = 'level-lose';
 /** Người chơi click (thả tay) một khối nguyên liệu bấm được (khối bị chặn không tính). StoreRedirect đếm sự kiện này. */
 export const INGREDIENT_TAP_EVENT = 'ingredient-tap';
+/** Một ly đã được khách nhận thành công (không tính ly vừa pha xong / đang bay / nằm trên quầy). */
+export const DRINK_DELIVERED_EVENT = 'drink-delivered';
 
 /** Trạng thái giữ qua lần tải lại scene. */
 export const GameSession = {

@@ -91,14 +91,27 @@ export class Serve extends Component {
         this.park(fly, drink, value, slot);
     }
 
-    /** Scale cho node bay để chiều cao (world) sprite Done của ly = height. */
+    /** Cùng một cách đo phần ảnh nhìn thấy cho prefab Cup và sprite FlyDrink trả về từ khách. */
+    private drinkBounds(fly: Node): { center: Vec3; height: number } | null {
+        const sprite = fly.getComponent(Cup)?.done ?? fly.getComponentInChildren(Sprite);
+        const ui = sprite?.node.getComponent(UITransform);
+        const frame = sprite?.spriteFrame;
+        if (!sprite || !ui || !frame) return null;
+        const raw = !sprite.trim;
+        const original = frame.originalSize;
+        const height = ui.height * (raw ? frame.rect.height / Math.max(1, original.height) : 1);
+        const x = (0.5 - ui.anchorX) * ui.width + (raw ? frame.offset.x * ui.width / Math.max(1, original.width) : 0);
+        const y = (0.5 - ui.anchorY) * ui.height + (raw ? frame.offset.y * ui.height / Math.max(1, original.height) : 0);
+        return {
+            center: ui.convertToWorldSpaceAR(new Vec3(x, y, 0)),
+            height: height * Math.abs(sprite.node.worldScale.y),
+        };
+    }
+
+    /** Scale cho node bay để phần hình ly nhìn thấy cao đúng height (world). */
     private fitScale(fly: Node, height: number): number {
-        // fly = node ly (instance prefab ly, có Cup gắn sẵn trên gốc)
-        const done = fly.getComponent(Cup)?.done;
-        if (!done) return fly.scale.x;
-        const ui = done.node.getComponent(UITransform)!;
-        const h = ui.height * Math.abs(done.node.worldScale.y);
-        return fly.scale.x * height / Math.max(1e-4, h);
+        const bounds = this.drinkBounds(fly);
+        return bounds ? fly.scale.x * height / Math.max(1e-4, bounds.height) : fly.scale.x;
     }
 
     /** Đưa node bay sang lớp Fx (giữ transform world) để vẽ trên mọi thứ khi bay. */
@@ -121,6 +134,14 @@ export class Serve extends Component {
         const scale = this.fitScale(fly, q.drinkHeight);
         const seat = q.seat(slot);
         const target = new Vec3(seat.x, seat.y + q.drinkHeight / 2, seat.z);
+        // Sprite Done có thể lệch tâm trong prefab; bù cả offset và khoảng trong suốt để đáy ly nằm trên quầy.
+        const bounds = this.drinkBounds(fly);
+        if (bounds) {
+            const ratio = scale / Math.max(1e-4, fly.scale.x);
+            const origin = fly.worldPosition;
+            target.x -= (bounds.center.x - origin.x) * ratio;
+            target.y -= (bounds.center.y - origin.y) * ratio;
+        }
         this.fx!.flyTile(fly, target, new Vec3(scale, scale, 1), false, () => {
             q.place(slot, fly);
             this.fx!.landPunchNode(fly);

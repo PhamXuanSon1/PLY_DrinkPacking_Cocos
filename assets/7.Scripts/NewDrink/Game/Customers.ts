@@ -118,6 +118,10 @@ export class Customers extends Component {
     onReady: () => void = () => { };
     /** Gọi khi khách cuối cùng nhận đủ món (Game gán -> thắng). */
     onAllDone: () => void = () => { };
+    /** Báo số khách đã nhận đủ món và rời quầy; tutorial dùng để chờ 2 khách đầu. */
+    onCustomerDone: (count: number) => void = () => { };
+    /** Serve đã giao thành công một ly cho khách. */
+    onDrinkDelivered: () => void = () => { };
     /** Game gán: còn đang chơi không (hết game thì Chat ngừng đếm giờ). */
     running: () => boolean = () => true;
     /** Game gán: hình ly đầy của món (hiện trong bong bóng order). */
@@ -640,17 +644,6 @@ export class Customers extends Component {
     /** Bong bóng order của chỗ `spot` (chỉ 2 chỗ trước quầy có; chỗ chờ trả null). */
     panelOf(spot: number) { return spot === SpotRight ? this.panelRight : spot === SpotLeft ? this.panelLeft : null; }
 
-    /** 2 bong bóng order luôn cùng cỡ: theo số món lớn nhất của khách đang đứng ở 2 chỗ trước quầy. */
-    private syncPanels() {
-        let k = 1;
-        for (const s of [SpotRight, SpotLeft]) {
-            const a = this.slots[s];
-            if (a && !a.leaving) k = Math.max(k, Math.min(4, a.orders.length));
-        }
-        this.panelRight?.setSizeCount(k);
-        this.panelLeft?.setSizeCount(k);
-    }
-
     /**
      * Khách tới chỗ: nếu là chỗ trước quầy thì mở bong bóng order (đi từ trái sang phải thì mở ngay, không anim),
      * mở xong mới ready và báo onReady.
@@ -659,7 +652,6 @@ export class Customers extends Component {
         const panel = this.panelOf(a.spot);
         if (!panel) return;
         const transfer = from === SpotLeft && a.spot === SpotRight;
-        this.syncPanels();
         panel.tintBubble(a.couple ? this.coupleBubble : Color.WHITE);
         panel.screenRight ??= () => this.rightEdge();
         const wait = this.waitOf.get(a.orders) ?? (a.vip ? this.vipWait : 0);
@@ -741,6 +733,7 @@ export class Customers extends Component {
                 if (a.ready && a.delivered < a.orders.length) v.setMood(a.angry ? Mood.Angry : Mood.Normal);
             }, this.receiveHappyTime);
         }
+        this.onDrinkDelivered();
         if (a.delivered < a.orders.length) return false;
         a.leaving = true;
         this.hideLight(a);
@@ -781,7 +774,10 @@ export class Customers extends Component {
             this.release(a);
             this.fillTail();
         });
-        if (done) this.doneCount++;
+        if (done) {
+            this.doneCount++;
+            this.onCustomerDone(this.doneCount);
+        }
         if (done && this.doneCount >= this.total) this.onAllDone();
         this.compact();
     }

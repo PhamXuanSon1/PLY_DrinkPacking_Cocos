@@ -1,0 +1,14 @@
+{
+  "level": 1,
+  "hard": "normal",
+  "scene": "mixbelt",
+  "lanes": 4,
+  "customers": [[8], [6]],
+  "cups": [{"drink": 8}, {"drink": 6}],
+  "grid": [
+    [{"t": 5, "n": 1}],
+    [{"t": 2, "n": 1}],
+    [{"t": 0, "n": 1}],
+    [{"t": 10, "n": 1}]
+  ]
+}

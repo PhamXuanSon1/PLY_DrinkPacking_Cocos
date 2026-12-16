@@ -85,9 +85,9 @@ export class Chat extends Component {
     update(dt: number) {
         const q = this.customers;
         if (!q) return;
-        this.time += dt;
-        // hết game: vẫn gọi tick (để dọn khi khách đổi) nhưng đồng hồ chờ không tăng
+        // Tutorial đang khóa thao tác / hết game: vẫn dọn khách đổi, nhưng mọi đồng hồ chờ đều dừng.
         const step = q.running() ? dt : 0;
+        this.time += step;
         for (const c of this.clocks) this.tick(q, c, step);
     }
 
