@@ -12,10 +12,8 @@ export class IntroTutorial extends Component {
     @property({ type: Node, tooltip: 'Node GameManager có component Game' }) gameNode: Node | null = null;
     @property({ group: 'Dialogue', multiline: true, tooltip: 'Lời chào đầu tutorial' }) welcomeText = 'Welcome to your\ndrink shop!';
     @property({ group: 'Dialogue', multiline: true, tooltip: 'Lời mời mở cửa' }) openText = "Let's open up!\nWelcome, guests!";
-    @property({ group: 'Dialogue', multiline: true, tooltip: 'Trước popup lễ hội' }) festivalText = "Festival time!\nLet's go!";
     @property({ group: 'Dialogue', tooltip: 'Thời gian hiện mỗi ký tự (giây); 0 = hiện ngay' }) characterInterval = 0.04;
     @property({ group: 'Dialogue', tooltip: 'Khoảng tối thiểu giữa các ký tự có tiếng Mess (giây); nên nhỏ hơn characterInterval' }) messMinInterval = 0.037;
-    @property({ group: 'Dialogue', tooltip: 'Giữ câu cuối sau khi hiện hết (giây)' }) festivalTextHold = 1.2;
     @property({ group: 'Character Animation', tooltip: 'Khoảng cách nhân vật đi lên (tọa độ local)' }) entryDistance = 420;
     @property({ group: 'Character Animation', tooltip: 'Thời gian nhân vật đi lên (giây)' }) entryDuration = 0.45;
     @property({ group: 'Character Animation', tooltip: 'Thời gian giữ mỗi hình khi nói (giây)' }) talkFrameDuration = 0.16;
@@ -36,7 +34,7 @@ export class IntroTutorial extends Component {
     private speakingBlend = 0;
     private entryPlaying = false;
     private talkTime = 0;
-    private phase: 'dialog' | 'guided' | 'playing' | 'festivalLead' | 'done' = 'done';
+    private phase: 'dialog' | 'guided' | 'playing' | 'done' = 'done';
     private page = 0;
     private waitingForLogo = false;
     private logoFinished = false;
@@ -46,7 +44,7 @@ export class IntroTutorial extends Component {
     private customers: Customers | null = null;
     private previousTapped: ((lane: number) => void) | null = null;
     private previousFilter: ((lane: number) => boolean) | null = null;
-    private previousCustomerDone: ((count: number) => void) | null = null;
+    private previousCustomerExited: ((count: number) => void) | null = null;
     private previousDisableLose = false;
 
     private fullText = '';
@@ -65,7 +63,7 @@ export class IntroTutorial extends Component {
                 this.playEntry();
             }
         }
-        if (!this.entryPlaying && (this.phase === 'dialog' || this.phase === 'festivalLead')) this.animateTalking(dt);
+        if (!this.entryPlaying && this.phase === 'dialog') this.animateTalking(dt);
         if (!this.typing || !this.bubble) return;
         this.typingTime += dt;
         const interval = Math.max(0.001, this.characterInterval);
@@ -86,7 +84,6 @@ export class IntroTutorial extends Component {
     }
 
     private showText(text: string) {
-        this.unschedule(this.finishFestivalText);
         this.fullText = text;
         this.letters = Array.from(text);
         this.revealed = 0;
@@ -101,14 +98,10 @@ export class IntroTutorial extends Component {
     private completeText() {
         this.typing = false;
         this.bubble!.string = this.fullText;
-        if (this.phase === 'festivalLead') this.scheduleOnce(this.finishFestivalText, Math.max(0, this.festivalTextHold));
-        else if (this.phase === 'dialog') {
-            if (this.page === this.lines.length - 1) this.beginGuided();
-            else this.prompt!.active = true;
+        if (this.phase === 'dialog') {
+            this.prompt!.active = true;
         }
     }
-
-    private finishFestivalText() { if (this.phase === 'festivalLead') this.finish(); }
 
     onLoad() {
         this.bubble = this.node.getChildByName('chat_1 (2)')?.getChildByName('Label')?.getComponent(Label) ?? null;
@@ -146,10 +139,10 @@ export class IntroTutorial extends Component {
         this.customers = game.customers;
         this.previousFilter = game.board.tapFilter;
         this.previousTapped = game.board.onTapped;
-        this.previousCustomerDone = game.customers.onCustomerDone;
-        game.customers.onCustomerDone = count => {
-            this.previousCustomerDone?.(count);
-            this.onCustomerDone(count);
+        this.previousCustomerExited = game.customers.onCustomerExited;
+        game.customers.onCustomerExited = count => {
+            this.previousCustomerExited?.(count);
+            this.onCustomerExited(count);
         };
         this.previousDisableLose = game.disableLose;
         game.disableLose = true;
@@ -176,7 +169,7 @@ export class IntroTutorial extends Component {
 
     private onTouchEnd(_event?: EventTouch) {
         if (this.entryPlaying) return;
-        if (this.typing && this.phase !== 'festivalLead') { this.completeText(); return; }
+        if (this.typing) { this.completeText(); return; }
         if (this.phase === 'dialog') {
             if (++this.page < this.lines.length) this.showDialog();
             else this.beginGuided();
@@ -271,22 +264,8 @@ export class IntroTutorial extends Component {
         game.tutorialBlocking = false;
     }
 
-    private onCustomerDone(count: number) {
-        if (count >= 2) this.showFestivalLead();
-    }
-
-    private showFestivalLead() {
-        if (this.phase === 'festivalLead' || this.phase === 'done') return;
-        this.phase = 'festivalLead';
-        this.showOverlay(this.festivalText);
-    }
-
-    private showOverlay(message: string) {
-        this.game!.tutorialBlocking = true;
-        this.bubble!.node.parent!.active = true;
-        this.dim!.active = true;
-        if (this.poses[0]) this.poses[0].active = true;
-        this.showText(message);
+    private onCustomerExited(count: number) {
+        if (count >= 2 && this.phase !== 'done') this.finish();
     }
 
     private resumePlaying() {
@@ -321,7 +300,7 @@ export class IntroTutorial extends Component {
         }
         if (this.board && this.previousTapped) this.board.onTapped = this.previousTapped;
         if (this.board) this.board.tapFilter = this.previousFilter;
-        if (this.customers && this.previousCustomerDone) this.customers.onCustomerDone = this.previousCustomerDone;
+        if (this.customers && this.previousCustomerExited) this.customers.onCustomerExited = this.previousCustomerExited;
         if (this.game) {
             this.game.tutorialBlocking = false;
             this.game.disableLose = this.previousDisableLose;

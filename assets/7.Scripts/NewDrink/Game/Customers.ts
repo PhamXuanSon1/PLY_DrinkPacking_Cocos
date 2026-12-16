@@ -101,7 +101,7 @@ export class Customers extends Component {
     @property({ group: 'Festival', displayName: 'Giữ VIP bên trái', tooltip: 'VIP giữ Spot_Left và khách thường kế tiếp đi sang Spot_Right. Nếu khách kế tiếp cũng là VIP thì dồn hàng như bình thường.' }) keepVipLeft = true;
     @property({ type: Prefab, group: 'Festival', tooltip: 'Prefab VipSpotlight (hào quang sau lưng khách VIP); trống = không có' }) spotlightPrefab: Prefab | null = null;
     @property({ tooltip: 'Hào quang rộng bằng bề ngang thân khách × hệ số này (gốc 1.5)', group: 'Festival' }) spotlightWidthRatio = 1.5;
-    @property({ type: Node, group: 'Festival', tooltip: 'Lớp vẽ hào quang VIP: node trong Board đặt TRƯỚC ServeCounter (vẽ sau nền, dưới quầy / trạm / mọi khách, như sortingOrder −11 của Unity). Trống = gắn vào khách (tia sáng sẽ đè lên quầy)' }) lightLayer: Node | null = null;
+    @property({ type: Node, group: 'Festival', tooltip: 'Node chứa hào quang dự phòng khi chưa dùng. Khi bật, hào quang chuyển vào Crowd, vẽ ngay sau VIP và che khách xếp hàng phía sau.' }) lightLayer: Node | null = null;
     @property({ type: SpriteFrame, group: 'Festival', tooltip: 'Tim nhún trên đầu khách đôi (CoupleHeart)' }) coupleHeart: SpriteFrame | null = null;
     @property({ group: 'Festival', tooltip: 'Vị trí khách đi kèm so với khách chính (px local prefab khách; gốc −1.43, 0.07 unit)' }) partnerOffset = new Vec3(-143, 7, 0);
     @property({ group: 'Festival', tooltip: 'Scale khách đi kèm so với khách chính (gốc 0.96)' }) partnerScale = 0.96;
@@ -121,6 +121,9 @@ export class Customers extends Component {
     onAllDone: () => void = () => { };
     /** Báo số khách đã nhận đủ món và rời quầy; tutorial dùng để chờ 2 khách đầu. */
     onCustomerDone: (count: number) => void = () => { };
+    /** Số khách nhận đủ món đã đi hết đường ra khỏi màn hình. */
+    onCustomerExited: (count: number) => void = () => { };
+    private exitedDoneCount = 0;
     /** Serve đã giao thành công một ly cho khách. */
     onDrinkDelivered: () => void = () => { };
     /** Game gán: còn đang chơi không (hết game thì Chat ngừng đếm giờ). */
@@ -163,7 +166,7 @@ export class Customers extends Component {
     private waitOf = new Map<DrinkDef[], number>();
     /** Hào quang VIP tạo sẵn (≤ 2 khách VIP cùng đứng trước quầy) */
     private lights: VipSpotlight[] = [];
-    /** Hào quang nằm ở lightLayer -> node khách nó bám theo (giữ cả lúc đang tắt dần) */
+    /** Hào quang -> node khách nó bám theo (giữ cả lúc đang tắt dần). */
     private lightOwner = new Map<VipSpotlight, Node>();
     /** prefab -> giới tính (đọc từ CustomerView.gender / customers.json), cho khách đôi */
     private prefabGender = new Map<string, number>();
@@ -235,6 +238,7 @@ export class Customers extends Component {
         this.prewarmFestival();
         this.nextData = 0;
         this.doneCount = 0;
+        this.exitedDoneCount = 0;
         this.requeued = 0;
         // huỷ hẹn giờ của level trước (khách đi ra sau leaveDelay, khách chờ đi vào): chạy lại init khi còn hẹn giờ cũ
         // thì leave() sẽ release một Active đã về pool -> cùng node bị đẩy vào pool 2 lần, 2 khách dùng chung node
@@ -391,20 +395,15 @@ export class Customers extends Component {
         const l = this.lights.find(x => !x.node.active);
         if (!l) return;
         const v = a.visual.node;
-        if (this.lightLayer) {
-            // lớp riêng sau quầy: không bị tint theo khách, bám chân khách mỗi frame (lateUpdate)
-            if (l.node.parent !== this.lightLayer) l.node.setParent(this.lightLayer, false);
-            this.lightOwner.set(l, v);
-            this.followLight(l, v);
-        } else {
-            l.node.setParent(v, false);
-            l.node.setSiblingIndex(0);
-            l.node.setPosition(0, 0, 0);
-            l.node.setScale(1, 1, 1);
-        }
+        // Cùng cây render với khách để chen hào quang giữa hàng chờ và VIP;
+        // là sibling nên không nhận tint / animation scale cục bộ của thân khách.
+        if (l.node.parent !== v.parent) l.node.setParent(v.parent, false);
+        this.lightOwner.set(l, v);
+        this.followLight(l, v);
         const b = a.visual.bodyBounds(), k = Math.abs(v.worldScale.x) || 1;
         l.play(b.h / k, b.w * this.spotlightWidthRatio / k);
         a.light = l;
+        this.sortOrder();
     }
 
     /** Đặt hào quang ở chân khách, cùng scale world với khách. */
@@ -671,7 +670,16 @@ export class Customers extends Component {
     private sortOrder() {
         const order = (a: Active) => a.leaving ? 1 : 7 - a.spot;
         const list = this.busy.slice().sort((x, y) => order(x) - order(y));
-        list.forEach((a, i) => a.visual.node.setSiblingIndex(i));
+        let index = 0;
+        for (const a of list) {
+            const node = a.visual.node;
+            this.lightOwner.forEach((owner, light) => {
+                if (owner === node && light.node.active && light.node.parent === node.parent) {
+                    light.node.setSiblingIndex(index++);
+                }
+            });
+            node.setSiblingIndex(index++);
+        }
     }
 
     /**
@@ -774,6 +782,7 @@ export class Customers extends Component {
             v.setMood(Mood.Normal);
             this.release(a);
             this.fillTail();
+            if (done) this.onCustomerExited(++this.exitedDoneCount);
         });
         if (done) {
             this.doneCount++;
