@@ -169,7 +169,11 @@ export class Game extends LevelSource {
         cust.init(lvl.customers, lvl.looks, lvl.festival);
         this.startTimer(tutorial ? 0 : this.useTimer ? main.festival?.time ?? 0 : 0);
         // Banner FESTIVAL!: chờ intro logo xong rồi chạy; đồng hồ giữ nguyên tới khi banner tắt
-        if (!tutorial && main.festival && this.banner) { this.bannerWait = this.bannerDelay; this.timerHold = true; }
+        if (!tutorial && main.festival && this.banner) {
+            this.bannerWait = this.bannerDelay;
+            this.timerHold = true;
+            this.node.emit('festival-banner-queued');
+        }
         input.on(Input.EventType.TOUCH_START, this.onDown, this);
         input.on(Input.EventType.TOUCH_END, this.onUp, this);
         input.on(Input.EventType.TOUCH_CANCEL, this.onUp, this);
@@ -255,6 +259,7 @@ export class Game extends LevelSource {
         if (main.festival && this.banner) {
             this.timerHold = true;
             this.bannerWait = this.bannerDelay;
+            this.node.emit('festival-banner-queued');
         } else {
             this.startTimer(this.useTimer ? main.festival?.time ?? 0 : 0);
         }
@@ -271,6 +276,7 @@ export class Game extends LevelSource {
                 this.banner!.play(() => {
                     this.startTimer(this.useTimer ? this.mainLevel?.festival?.time ?? 0 : 0);
                     this.timerHold = false;
+                    this.node.emit('festival-banner-finished');
                 });
             }
         }

@@ -15,10 +15,14 @@ CCEffect %{
       rasterizerState:
         cullMode: none
       properties:
-        lightColor: { value: [1.0, 0.9569, 0.5882, 1.0], editor: { type: color } }
+        lightColor: { value: [1.0, 0.9804, 0.9216, 1.0], editor: { type: color } }
+        uvTransformX: { value: [1, 0, 0, 0] }
+        uvTransformY: { value: [0, 1, 0, 0] }
         sweepPosition: { value: -0.2, editor: { slide: true, range: [-0.2, 1.2], step: 0.01 } }
         bandWidth: { value: 0.18, editor: { slide: true, range: [0.01, 1], step: 0.01 } }
         bandIntensity: { value: 0.75, editor: { slide: true, range: [0, 1], step: 0.01 } }
+        bandTilt: { value: 0.1 }
+        bandSoftness: { value: 0.7, editor: { slide: true, range: [0.05, 1], step: 0.01 } }
 }%
 
 CCProgram sprite-vs %{
@@ -67,9 +71,13 @@ CCProgram sprite-fs %{
 
   uniform Constants {
     vec4 lightColor;
+    vec4 uvTransformX;
+    vec4 uvTransformY;
     float sweepPosition;
     float bandWidth;
     float bandIntensity;
+    float bandTilt;
+    float bandSoftness;
   };
 
   #pragma builtin(local)
@@ -81,9 +89,14 @@ CCProgram sprite-fs %{
     o *= color;
 
     float halfWidth = max(bandWidth * 0.5, 0.001);
-    float distanceFromCenter = abs(uv0.x - sweepPosition) / halfWidth;
-    float band = 1.0 - smoothstep(0.55, 1.0, distanceFromCenter);
-    o.rgb = mix(o.rgb, lightColor.rgb, band * bandIntensity);
+    vec3 atlasUV = vec3(uv0, 1.0);
+    vec2 logoUV = vec2(dot(uvTransformX.xyz, atlasUV), dot(uvTransformY.xyz, atlasUV));
+    float distanceFromCenter = abs(logoUV.x + (logoUV.y - 0.5) * bandTilt - sweepPosition) / halfWidth;
+    float halo = 1.0 - smoothstep(1.0 - clamp(bandSoftness, 0.05, 1.0), 1.0, distanceFromCenter);
+    float core = 1.0 - smoothstep(0.0, 0.35, distanceFromCenter);
+    float band = halo * 0.7 + core * 0.3;
+    // Screen blend brightens the artwork without replacing its original detail.
+    o.rgb = 1.0 - (1.0 - o.rgb) * (1.0 - lightColor.rgb * band * clamp(bandIntensity, 0.0, 1.0) * lightColor.a);
 
     return o;
   }

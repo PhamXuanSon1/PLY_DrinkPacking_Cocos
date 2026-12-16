@@ -96,6 +96,7 @@ export class IntroLogo extends Component {
     private bgSprite: Sprite | null = null;
     private createdBackground = false;
     private playing = false;
+    private hasFinished = false;
     private pendingDone = 0;
     private readonly state = { t: 0 };
     private readonly pop = { s: 0 };
@@ -104,6 +105,10 @@ export class IntroLogo extends Component {
 
     public get IsPlaying(): boolean {
         return this.playing;
+    }
+
+    public get HasFinished(): boolean {
+        return this.hasFinished;
     }
 
     protected onLoad(): void {
@@ -137,6 +142,8 @@ export class IntroLogo extends Component {
 
         this.StopTweens();
         this.playing = true;
+        this.hasFinished = false;
+        this.node.emit('intro-logo-started');
         this.SetLogosVisible(false);
         this.ShowBackground();
         this.DestroyFlyer();
@@ -267,7 +274,11 @@ export class IntroLogo extends Component {
         if (this.bgNode) this.bgNode.active = false;
         const wasPlaying = this.playing || force;
         this.playing = false;
-        if (wasPlaying) EventHandler.emitEvents(this.onIntroFinished, this);
+        if (wasPlaying) {
+            this.hasFinished = true;
+            this.node.emit('intro-logo-finished');
+            EventHandler.emitEvents(this.onIntroFinished, this);
+        }
     }
 
     // ---------- Background ----------
