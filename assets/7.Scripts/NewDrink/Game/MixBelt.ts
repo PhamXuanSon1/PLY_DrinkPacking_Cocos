@@ -34,6 +34,8 @@ export class MixBelt extends Component {
     @property({ group: 'Zone', tooltip: 'Mép TRÁI (khi exitLead > 0): thời gian topping bay nhanh nhất (giây). Trạm chỉ nhận khi lúc topping tới, ly đã vào trọn trong màn hình' }) enterLead = 0.28;
     @property({ group: 'Zone', tooltip: 'Mép PHẢI: thời gian đón trước (giây). Trạm chỉ nhận topping nếu sau chừng này giây (≈ thời gian topping bay xa nhất + stagger) ly vẫn còn trong vùng; 0 = dùng reach như mép trái (luật gốc Unity)' }) exitLead = 0.6;
     @property({ group: 'Zone', tooltip: 'Nửa bề ngang ly / đĩa (px local): mép phải của ly phải còn trong vùng lúc topping hạ cánh' }) cupHalfWidth = 45;
+    @property({ type: Node, group: 'Zone', tooltip: 'Tay nắm dưới ReceiveLeftEdge (con của MixBelt). X là độ lệch so với mép TRÁI màn hình: dương = vào trong. Kéo X bằng Move (W); gán cả hai tay nắm để thay luật Lead/Reach.' }) receiveStart: Node | null = null;
+    @property({ type: Node, group: 'Zone', tooltip: 'Tay nắm dưới ReceiveRightEdge (con của MixBelt). X là độ lệch so với mép PHẢI màn hình: âm = vào trong. Vùng nhận tự bám theo màn hình khi đổi tỷ lệ.' }) receiveEnd: Node | null = null;
     @property({ type: Sprite, group: 'Belt', tooltip: 'Sprite dải băng (Sprite TILED theo chiều ngang) cuộn theo trạm; trống = không cuộn' }) belt: Sprite | null = null;
     @property({ group: 'Belt', tooltip: 'Chu kỳ hoạ tiết băng (px local); 0 = bề rộng ảnh × scale node băng' }) beltPeriod = 0;
     @property({ type: Node, group: 'Follow', tooltip: 'Bám theo node này (vd ServeCounter): giữ khoảng cách Y lúc dựng; phải cùng node cha' }) followY: Node | null = null;
@@ -173,16 +175,34 @@ export class MixBelt extends Component {
      * exitLead = 0 thì giữ luật gốc (max + reach).
      */
     receiveMax(max: number): number {
+        if (this.hasReceiveHandles()) return max + this.screenInset + this.receiveEnd!.position.x;
         return this.exitLead > 0 ? max + this.screenInset - this.speed * this.exitLead - this.cupHalfWidth : max + this.reach;
     }
 
     /** X nhỏ nhất (px local) để nhận topping ở mép trái: x − cupHalfWidth + speed·enterLead ≥ mép trái màn hình (= min − screenInset). */
     receiveMin(min: number): number {
+        if (this.hasReceiveHandles()) return min - this.screenInset + this.receiveStart!.position.x;
         return this.exitLead > 0 ? min - this.screenInset + this.cupHalfWidth - this.speed * this.enterLead : min - this.reach;
+    }
+
+    private hasReceiveHandles(): boolean {
+        return !!(this.receiveStart?.isValid && this.receiveEnd?.isValid
+            && this.receiveStart.parent?.parent === this.node && this.receiveEnd.parent?.parent === this.node
+            && this.receiveStart.parent !== this.receiveEnd.parent);
+    }
+
+    /** Hai node cha bám mép màn hình; X của tay nắm con lưu khoảng lệch do người dùng kéo. */
+    private placeReceiveEdges(min: number, max: number) {
+        if (!this.hasReceiveHandles()) return;
+        const left = this.receiveStart!.parent!, right = this.receiveEnd!.parent!;
+        const lx = min - this.screenInset, rx = max + this.screenInset;
+        if (left.position.x !== lx) left.setPosition(lx, 0, 0);
+        if (right.position.x !== rx) right.setPosition(rx, 0, 0);
     }
 
     private refreshZone(): boolean {
         const [min, max] = this.zoneRange();
+        this.placeReceiveEdges(min, max);
         let changed = false;
         for (let i = 0; i < this.xs.length; i++) {
             const now = this.alive[i] && this.xs[i] >= this.receiveMin(min) && this.xs[i] <= this.receiveMax(max);
@@ -255,7 +275,10 @@ export class MixBelt extends Component {
         const sw = this.gizmoScreenWidth > 0 ? this.gizmoScreenWidth : view.getVisibleSize().width;
         const cx = -this.node.worldPosition.x * px + (sw / 2) * px; // tâm màn hình theo X local (Canvas gốc ở góc trái)
         const half = (sw / 2) * px;
-        const zl = cx - half + this.screenInset, zr = cx + half - this.screenInset;
+        const zoneLeft = cx - half + this.screenInset, zoneRight = cx + half - this.screenInset;
+        this.placeReceiveEdges(zoneLeft, zoneRight);
+        const zl = this.hasReceiveHandles() ? this.receiveMin(zoneLeft) : zoneLeft;
+        const zr = this.hasReceiveHandles() ? this.receiveMax(zoneRight) : zoneRight;
         g.clear();
         g.lineWidth = 3 * px;
         // vùng nhận
@@ -267,7 +290,7 @@ export class MixBelt extends Component {
         g.stroke();
         // biên reach: tâm trạm lọt vào hai dải vàng này vẫn tính là trong vùng
         g.strokeColor = new Color(255, 205, 50, 255);
-        if (this.exitLead <= 0) {
+        if (this.exitLead <= 0 && !this.hasReceiveHandles()) {
             g.rect(zl - this.reach, py - h / 2, this.reach, h);
             g.rect(zr, py - h / 2, this.reach, h);
             g.stroke();
@@ -275,8 +298,14 @@ export class MixBelt extends Component {
             // vạch cam: tâm trạm nằm giữa hai vạch này mới nhận topping (enterLead / exitLead)
             g.strokeColor = new Color(255, 140, 0, 255);
             g.lineWidth = 5 * px;
-            for (const x of [this.receiveMin(zl), this.receiveMax(zr)]) { g.moveTo(x, py - h * 0.6); g.lineTo(x, py + h * 0.6); }
+            for (const x of [this.receiveMin(zoneLeft), this.receiveMax(zoneRight)]) { g.moveTo(x, py - h * 0.6); g.lineTo(x, py + h * 0.6); }
             g.stroke();
+            if (this.hasReceiveHandles()) {
+                for (const handle of [this.receiveStart!, this.receiveEnd!]) {
+                    g.circle(handle.parent!.position.x + handle.position.x, handle.position.y, 10 * px);
+                }
+                g.stroke();
+            }
             g.lineWidth = 3 * px;
         }
         // enterX / exitX

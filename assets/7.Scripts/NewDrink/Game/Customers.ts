@@ -98,6 +98,7 @@ export class Customers extends Component {
     @property({ tooltip: 'Giữ mặt vui bao lâu sau khi nhận món rồi quay về mặt thường / giận (giây)' }) receiveHappyTime = 0.6;
 
     @property({ type: [Prefab], group: 'Festival', tooltip: 'Prefab khách VIP (Customer_<vùng>_5) cho khách VIP của festival' }) vipPrefabs: Prefab[] = [];
+    @property({ group: 'Festival', displayName: 'Giữ VIP bên trái', tooltip: 'VIP giữ Spot_Left và khách thường kế tiếp đi sang Spot_Right. Nếu khách kế tiếp cũng là VIP thì dồn hàng như bình thường.' }) keepVipLeft = true;
     @property({ type: Prefab, group: 'Festival', tooltip: 'Prefab VipSpotlight (hào quang sau lưng khách VIP); trống = không có' }) spotlightPrefab: Prefab | null = null;
     @property({ tooltip: 'Hào quang rộng bằng bề ngang thân khách × hệ số này (gốc 1.5)', group: 'Festival' }) spotlightWidthRatio = 1.5;
     @property({ type: Node, group: 'Festival', tooltip: 'Lớp vẽ hào quang VIP: node trong Board đặt TRƯỚC ServeCounter (vẽ sau nền, dưới quầy / trạm / mọi khách, như sortingOrder −11 của Unity). Trống = gắn vào khách (tia sáng sẽ đè lên quầy)' }) lightLayer: Node | null = null;
@@ -785,13 +786,39 @@ export class Customers extends Component {
     /**
      * Dồn khách lên chỗ trống phía trước (Wait_2 -> Wait_1 -> Left -> Right), rồi lấp đuôi bằng khách mới.
      * Luật: khi không còn ai chờ, khách chỗ trái giữ nguyên chỗ, không dồn sang chỗ phải.
+     * Giữ VIP bên trái khi khách kế tiếp là khách thường; VIP nối tiếp VIP vẫn dồn theo thứ tự cũ.
      */
     private compact() {
+        // Hai khách trước quầy cùng rời đi: đưa VIP đầu hàng lên trái trước khi lấp chỗ phải.
+        if (this.keepVipLeft && !this.slots[SpotRight] && !this.slots[SpotLeft]) {
+            const first = this.nextCustomerSpot(SpotLeft);
+            if (first < this.slots.length && this.slots[first]!.vip) {
+                const next = this.nextCustomerSpot(first);
+                const nextIsVip = next < this.slots.length
+                    ? this.slots[next]!.vip
+                    : this.vipLists.has(this.data[this.nextData]);
+                if (!nextIsVip) {
+                    const vip = this.slots[first]!;
+                    this.slots[SpotLeft] = vip;
+                    this.slots[first] = null;
+                    this.moveTo(vip, SpotLeft);
+                }
+            }
+        }
         for (let i = 0; i < this.slots.length; i++) {
             if (this.slots[i]) continue;
-            let j = i + 1;
-            while (j < this.slots.length && !this.slots[j]) j++;
+            let j = this.nextCustomerSpot(i);
             if (j >= this.slots.length) continue;
+            if (this.keepVipLeft && i === SpotRight && j === SpotLeft && this.slots[j]!.vip) {
+                const next = this.nextCustomerSpot(SpotLeft);
+                if (next < this.slots.length) {
+                    // Chỉ xét người kế ngay sau VIP, không vượt qua một VIP khác trong hàng.
+                    if (!this.slots[next]!.vip) j = next;
+                } else if (this.nextData < this.data.length && !this.vipLists.has(this.data[this.nextData])) {
+                    // Không còn khách ở chỗ chờ: fillTail đưa khách thường mới vào thẳng bên phải.
+                    continue;
+                }
+            }
             if (j <= SpotLeft && !this.hasWaiting()) break;
             const a = this.slots[j]!;
             this.slots[i] = a;
@@ -799,6 +826,13 @@ export class Customers extends Component {
             this.moveTo(a, i);
         }
         this.fillTail();
+    }
+
+    /** Khách kế tiếp còn trong hàng; khách đã nhận đủ món đang chờ đi ra không được kéo sang chỗ khác. */
+    private nextCustomerSpot(after: number): number {
+        let next = after + 1;
+        while (next < this.slots.length && (!this.slots[next] || this.slots[next]!.leaving)) next++;
+        return next;
     }
 
     /** Cho Chat: nhún giục + đổi mặt. */
