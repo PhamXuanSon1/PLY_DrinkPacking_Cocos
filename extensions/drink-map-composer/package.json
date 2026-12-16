@@ -31,6 +31,8 @@
       }
     ],
     "messages": {
+      "redirect-read": { "methods": ["redirectRead"] },
+      "redirect-save": { "methods": ["redirectSave"] },
       "open-panel": {
         "methods": [
           "openPanel"

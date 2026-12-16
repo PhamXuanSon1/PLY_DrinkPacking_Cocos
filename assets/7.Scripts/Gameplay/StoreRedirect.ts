@@ -1,9 +1,12 @@
-import { _decorator, Component, game, Node } from 'cc';
+import { _decorator, Component, Enum, game, Node } from 'cc';
 import { ui } from '../Manager/UI';
 import { gc } from '../Tool/GameController';
 import { Game } from '../NewDrink/Game/Game';
-import { INGREDIENT_TAP_EVENT, LEVEL_LOSE_EVENT, LEVEL_START_EVENT, LEVEL_WIN_EVENT } from './GameEvents';
+import { DRINK_DELIVERED_EVENT, INGREDIENT_TAP_EVENT, LEVEL_LOSE_EVENT, LEVEL_START_EVENT, LEVEL_WIN_EVENT } from './GameEvents';
 const { ccclass, property } = _decorator;
+
+export enum StoreRedirectMode { ClickOrTime = 0, DeliveredDrinks = 1 }
+Enum(StoreRedirectMode);
 
 /**
  * Luật ra store trong màn chơi:
@@ -22,6 +25,15 @@ const { ccclass, property } = _decorator;
 export class StoreRedirect extends Component {
     @property({ type: Game, tooltip: 'Component Game của màn chơi: phát sự kiện màn chơi (GameEvents) trên node của nó và bị khoá thao tác khi ra store' })
     game: Game | null = null;
+
+    @property({ type: Enum(StoreRedirectMode), tooltip: 'ClickOrTime: luật click / thời gian. DeliveredDrinks: giao đủ tổng số cốc, click tiếp mới ra store' })
+    mode = StoreRedirectMode.ClickOrTime;
+
+    @property({ min: 1, step: 1, tooltip: 'Tổng số cốc khách đã nhận thành công; có thể cho nhiều khách', visible(this: StoreRedirect) { return this.mode === StoreRedirectMode.DeliveredDrinks; } })
+    deliveredDrinkLimit = 2;
+
+    @property({ tooltip: 'Tính cả cốc đã giao trong tutorial; tắt để chỉ đếm level chính', visible(this: StoreRedirect) { return this.mode === StoreRedirectMode.DeliveredDrinks; } })
+    countTutorialDrinks = true;
 
     @property({ tooltip: 'Bật luật số click: click khối nguyên liệu đủ `clickLimit` lần thì khoá bàn chơi, click tiếp ở đâu cũng ra store' })
     useClickLimit = true;
@@ -47,6 +59,7 @@ export class StoreRedirect extends Component {
     /** Đang trong màn chơi: bắt đầu từ LEVEL_START, dừng khi thắng / thua / đã khoá. */
     private playing = false;
     private clicks = 0;
+    private deliveredDrinks = 0;
     /** Đã đủ điều kiện: bàn chơi bị khoá, click tiếp theo ở bất kỳ đâu sẽ mở store. */
     private armed = false;
     /** Đã ra store ít nhất một lần: từ đó mọi click đều mở store. */
@@ -64,6 +77,7 @@ export class StoreRedirect extends Component {
         node.on(LEVEL_WIN_EVENT, this.onWin, this);
         node.on(LEVEL_LOSE_EVENT, this.onLose, this);
         node.on(INGREDIENT_TAP_EVENT, this.onIngredientTap, this);
+        node.on(DRINK_DELIVERED_EVENT, this.onDrinkDelivered, this);
         game.canvas?.addEventListener('pointerup', this.onAnyClick);
     }
 
@@ -77,6 +91,7 @@ export class StoreRedirect extends Component {
             node.off(LEVEL_WIN_EVENT, this.onWin, this);
             node.off(LEVEL_LOSE_EVENT, this.onLose, this);
             node.off(INGREDIENT_TAP_EVENT, this.onIngredientTap, this);
+            node.off(DRINK_DELIVERED_EVENT, this.onDrinkDelivered, this);
         }
         this.source = null;
         game.canvas?.removeEventListener('pointerup', this.onAnyClick);
@@ -91,8 +106,12 @@ export class StoreRedirect extends Component {
     private onLevelStart(): void {
         this.playing = true;
         this.clicks = 0;
+        this.deliveredDrinks = 0;
+        this.armed = false;
+        this.redirected = false;
+        if (this.armTimer !== null) { clearTimeout(this.armTimer); this.armTimer = null; }
         this.unscheduleAllCallbacks();
-        if (this.useTimeLimit && this.timeLimit > 0) this.scheduleOnce(() => this.arm(), this.timeLimit);
+        if (this.mode === StoreRedirectMode.ClickOrTime && this.useTimeLimit && this.timeLimit > 0) this.scheduleOnce(() => this.arm(), this.timeLimit);
     }
 
     private onWin(): void {
@@ -109,9 +128,15 @@ export class StoreRedirect extends Component {
     }
 
     private onIngredientTap(): void {
-        if (!this.playing) return;
+        if (!this.playing || this.mode !== StoreRedirectMode.ClickOrTime) return;
         this.clicks++;
         if (this.useClickLimit && this.clickLimit > 0 && this.clicks >= this.clickLimit) this.arm();
+    }
+
+    private onDrinkDelivered(tutorial: boolean): void {
+        if (!this.playing || this.mode !== StoreRedirectMode.DeliveredDrinks || (tutorial && !this.countTutorialDrinks)) return;
+        this.deliveredDrinks++;
+        if (this.deliveredDrinks >= Math.max(1, Math.floor(this.deliveredDrinkLimit))) this.arm();
     }
 
     /** Khoá bàn chơi; click tiếp theo ở bất kỳ đâu sẽ mở store. */
