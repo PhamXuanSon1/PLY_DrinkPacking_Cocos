@@ -12,6 +12,7 @@
 const PKG = 'drink-map-composer';
 const STORE_KEY = PKG + '.level';
 const PACK_COLORS = ['#4aa3ff', '#ff9f43', '#7ed49b', '#d58cff', '#ff6b81', '#f0c674', '#4dd0e1'];
+const itemPools = require('../item-pools');
 
 module.exports = function createLevelTab(api) {
     const { el, req, status, confirmBox, root } = api;
@@ -113,6 +114,11 @@ module.exports = function createLevelTab(api) {
         const d = drink(c.drink);
         if (!d) return [];
         return validPour(c.pour, d.recipe) ? c.pour : d.recipe;
+    }
+
+    function selectedRecipe(id) {
+        const allowed = new Set(itemPools.selected(current(), 'toppings', cat.toppings.map(t => t.id)));
+        return drink(id).recipe.filter(t => allowed.has(t));
     }
 
     // ---------- mô hình "Khách → Món → Nguyên liệu" (data.guests) ----------
@@ -326,12 +332,13 @@ module.exports = function createLevelTab(api) {
     }
 
     function pickTopping(anchor, cur, onPick) {
-        openPicker(anchor, 'Chọn topping', cat.toppings.map(t => ({ node: img(t.file), label: t.name, title: `${t.name} (#${t.id})`, value: t.id, on: t.id === cur })), onPick, null, { w: 380, cols: 6, cls: 'big' });
+        const allowed = new Set(itemPools.selected(current(), 'toppings', cat.toppings.map(t => t.id)));
+        openPicker(anchor, 'Chọn topping', cat.toppings.filter(t => allowed.has(t.id)).map(t => ({ node: img(t.file), label: t.name, title: `${t.name} (#${t.id})`, value: t.id, on: t.id === cur })), onPick, null, { w: 380, cols: 6, cls: 'big' });
     }
 
     /** Chọn đồ uống: ảnh ly thành phẩm + hàng topping của công thức. */
     function pickDrink(anchor, cur, onPick, allowRemove) {
-        openPicker(anchor, 'Chọn đồ uống', cat.drinks.map(d => ({
+        openPicker(anchor, 'Chọn đồ uống', itemPools.candidates(cat, current()).map(d => ({
             node: el('div', { class: 'pd' }, img(d.fullFile, 'pd-img'), el('div', { class: 'pd-rec' }, ...d.recipe.map(t => toppingImg(t, 'tiny')))),
             label: d.cup,
             title: `#${d.id} ${d.cup}: ${d.recipe.map(t => (top(t) || { name: t }).name).join(' + ')}`, value: d.id, on: d.id === cur,
@@ -430,6 +437,7 @@ module.exports = function createLevelTab(api) {
     function problems(d) {
         const out = [];
         if (!d) return out;
+        try { itemPools.validate(cat, d); } catch (e) { out.push({ err: true, text: e.message }); }
         const supply = {}, demand = {};
         for (const col of d.grid) for (const t of col) supply[t.t] = (supply[t.t] || 0) + Math.max(1, t.n || 1);
         for (const c of d.cups) for (const t of recipeOf(c)) demand[t] = (demand[t] || 0) + 1;
@@ -489,15 +497,17 @@ module.exports = function createLevelTab(api) {
             e.stopPropagation();
             pickDrink(cupBtn, x.drink, v => v < 0
                 ? editGuests(`Khách ${i + 1}: bỏ món ${k + 1}`, D => D.guests[i].cups.splice(k, 1))
-                : editGuests(`Khách ${i + 1} món ${k + 1}: ${drink(v).cup}`, D => { D.guests[i].cups[k] = { drink: v, pour: drink(v).recipe.slice() }; }), true);
+                : editGuests(`Khách ${i + 1} món ${k + 1}: ${drink(v).cup}`, D => { D.guests[i].cups[k] = { drink: v, pour: selectedRecipe(v) }; }), true);
         });
         const ings = el('div', { class: 'dt-ings' });
         for (const t of dd ? dd.recipe : []) {
             const on = x.pour.includes(t);
+            const allowed = itemPools.selected(current(), 'toppings', cat.toppings.map(t => t.id)).includes(t);
             const nm = (top(t) || { name: '#' + t }).name;
             const b = el('button', { class: 'dt-ing' + (on ? ' on' : ''), title: nm + (on ? ': có trong ly, bấm để bỏ' : ': chưa có, bấm để thêm') }, toppingImg(t));
             b.addEventListener('click', e => {
                 e.stopPropagation();
+                if (!on && !allowed) return status('Topping này chưa được chọn trong Topping được dùng.', 'warn');
                 if (on && x.pour.length <= 1) return status('Mỗi món cần ít nhất 1 nguyên liệu.', 'warn');
                 editGuests(`Khách ${i + 1} món ${k + 1}: ${on ? 'bỏ' : 'thêm'} ${nm}`, D => {
                     const X = D.guests[i].cups[k];
@@ -562,7 +572,7 @@ module.exports = function createLevelTab(api) {
             const add = el('button', { class: 'dtile add' + (g.cups.length ? ' slim' : ''), title: 'Thêm món (tối đa 4, bong bóng order)' }, el('span', { class: 'dt-plus', text: '＋' }), g.cups.length ? null : el('span', { text: 'Thêm món' }));
             add.addEventListener('click', e => {
                 e.stopPropagation();
-                pickDrink(add, -1, v => editGuests(`Khách ${i + 1}: thêm ${drink(v).cup}`, D => D.guests[i].cups.push({ drink: v, pour: drink(v).recipe.slice() })));
+                pickDrink(add, -1, v => editGuests(`Khách ${i + 1}: thêm ${drink(v).cup}`, D => D.guests[i].cups.push({ drink: v, pour: selectedRecipe(v) })));
             });
             dishes.append(add);
         }
@@ -960,7 +970,8 @@ module.exports = function createLevelTab(api) {
             const add = el('button', { class: 'mini add', text: '＋ thêm nguyên liệu ▾' });
             add.addEventListener('click', e => {
                 e.stopPropagation();
-                const list = cat.toppings.slice().sort((a, b) => (used.has(b.id) ? 1 : 0) - (used.has(a.id) ? 1 : 0));
+                const allowed = new Set(itemPools.selected(d, 'toppings', cat.toppings.map(t => t.id)));
+                const list = cat.toppings.filter(t => allowed.has(t.id)).sort((a, b) => (used.has(b.id) ? 1 : 0) - (used.has(a.id) ? 1 : 0));
                 openPicker(add, 'Thêm nguyên liệu (món đang dùng xếp trước)', list.map(t => ({ node: img(t.file), label: t.name, title: `${t.name} (#${t.id})${used.has(t.id) ? ' · món đang dùng' : ''}`, value: t.id, on: used.has(t.id) })),
                     v => edit(`Line ${l + 1}: thêm ${top(v).name}`, D => { while (D.grid.length <= l) D.grid.push([]); D.grid[l].push({ t: v, n: 1 }); }), null, { w: 380, cols: 6, cls: 'big' });
             });
@@ -990,6 +1001,36 @@ module.exports = function createLevelTab(api) {
         return el('div', { class: 'section-head' },
             el('h3', { text: 'Level' }),
             el('span', { class: 'hint', text: 'bake cùng map khi bấm "▶ Áp dụng vào scene"' }));
+    }
+
+    function itemPoolCard(d) {
+        const sections = [['toppings', 'Topping được dùng', cat.toppings], ['cups', 'Cup được random', cat.drinks]].map(([key, title, list]) => {
+            const ids = list.map(x => x.id);
+            const chosen = itemPools.selected(d, key, ids);
+            const change = values => edit(`Chọn ${title.toLowerCase()}`, D => {
+                D.itemPools = D.itemPools || {};
+                D.itemPools[key] = values;
+            });
+            return el('div', { class: 'sub-card' }, el('div', { class: 'sub-head' },
+                el('b', { text: `${title} (${chosen.length}/${ids.length})` }),
+                el('button', { class: 'mini', text: 'Tất cả', onclick: () => change(ids) }),
+                el('button', { class: 'mini', text: 'Bỏ chọn', onclick: () => change([]) })),
+                el('div', { class: 'pick-grid', style: 'grid-template-columns:repeat(6,1fr)' }, ...list.map(x => el('button', {
+                    class: 'pick-item' + (chosen.includes(x.id) ? ' on' : ''),
+                    title: key === 'cups' ? `${x.cup} (#${x.id})` : x.name,
+                    onclick: () => change(chosen.includes(x.id) ? chosen.filter(id => id !== x.id) : chosen.concat(x.id)),
+                }, img(key === 'cups' ? x.fullFile : x.file), el('span', { text: key === 'cups' ? x.cup : x.name })))));
+        });
+        const random = el('button', { class: 'mini', text: '🎲 Random Cups — giữ số ly', onclick: () => {
+            if (!itemPools.candidates(cat, d).length) return status('Chọn cup và ít nhất một topping thuộc công thức cup đó.', 'error');
+            editGuests('Random Cups (giữ số khách và số ly)', D => itemPools.randomizeGuests(cat, D));
+        } });
+        const compact = el('button', { class: 'chip' + (d.itemPools?.compact ? ' on' : ''),
+            text: d.itemPools?.compact ? 'Config gọn: bật' : 'Config gọn: tắt',
+            onclick: () => edit('Đổi chế độ Config gọn', D => { D.itemPools = D.itemPools || {}; D.itemPools.compact = !D.itemPools.compact; }) });
+        return card('Topping & Cups', 'Lưu theo level', el('div', {}, ...sections,
+            el('div', { class: 'inline-row' }, random, compact),
+            el('div', { class: 'hint', text: 'Random chỉ đổi loại cup, giữ số món từng khách. Chỉnh nguyên liệu rồi Random line cho khớp. Config gọn bỏ reference chưa chọn khi Áp dụng; giữ thêm đồ tutorial cần. Asset dùng chung atlas/prefab khác vẫn có thể nằm trong build.' })));
     }
 
     function editSection() {
@@ -1035,7 +1076,7 @@ module.exports = function createLevelTab(api) {
             el('span', { class: 'hint', text: 'Level' }), numBox(d.level || 1, 1, 9999, v => edit(`Số level: ${v}`, X => (X.level = v)), 'Số level'));
         return [
             el('div', { class: 'sub-card' }, el('div', { class: 'sub-head' }, el('b', { text: 'Bản nháp' }), el('span', { class: 'scope map', text: D.url ? 'FILE · ' + D.name : 'NHÁP' })), srcRow, fileRow, metaRow),
-            festivalCard(d), guestsCard(d), poolCard(d), checkCard(d),
+            festivalCard(d), itemPoolCard(d), guestsCard(d), poolCard(d), checkCard(d),
         ];
     }
 
@@ -1059,6 +1100,7 @@ module.exports = function createLevelTab(api) {
     async function applyToScene() {
         const d = current();
         if (!d || !(d.customers || []).length) return { ok: true, skipped: true };
+        try { itemPools.validate(cat, d); } catch (e) { return { ok: false, error: e.message }; }
         if (S.busy) return { ok: false, error: 'tab Level đang bận' };
         S.busy = true;
         render();

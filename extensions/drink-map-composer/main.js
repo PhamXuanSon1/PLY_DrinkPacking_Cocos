@@ -25,6 +25,7 @@ const path = require('path');
 
 const level = require('./level');
 const redirect = require('./redirect');
+const itemPools = require('./item-pools');
 
 const PKG = 'drink-map-composer';
 const LAYOUT_FILE = path.join(__dirname, 'data', 'layout.json');
@@ -71,6 +72,23 @@ async function assetInfo(urlOrUuid) {
     } catch (e) {
         return null;
     }
+}
+
+/** A dependency still in resources must keep its bundle. Never exclude referenced assets. */
+async function referencesLegacyResources(sceneUrl) {
+    const seen = new Set(), pending = [sceneUrl];
+    while (pending.length) {
+        const key = pending.pop();
+        if (seen.has(key)) continue;
+        seen.add(key);
+        const info = await assetInfo(key);
+        if (!info) continue;
+        if (info.url && info.url.startsWith('db://assets/resources/')) return true;
+        if (!info.file || !/\.(scene|prefab|mtl|anim|json|atlas|fnt)$/i.test(info.file)) continue;
+        const text = fs.readFileSync(info.file, 'utf8');
+        for (const m of text.matchAll(/"__uuid__"\s*:\s*"([^"]+)"/g)) pending.push(m[1]);
+    }
+    return false;
 }
 
 // ---------- danh mục prefab ----------
@@ -655,9 +673,9 @@ async function customerPoolOf(bt) {
     const d = await dump(hit.uuid);
     const index = (d.__comps__ || []).findIndex(c => c.type === 'Customers');
     if (index < 0) return null;
-    const f = d.__comps__[index].value.prefabs;
-    const pool = ((f && f.value) || []).map(e => (e && e.value && e.value.uuid) || '').filter(Boolean);
-    return { uuid: hit.uuid, index, pool };
+    const readPool = field => ((d.__comps__[index].value[field]?.value) || [])
+        .map(e => (e && e.value && e.value.uuid) || '').filter(Boolean);
+    return { uuid: hit.uuid, index, pool: readPool('prefabs'), vipPool: readPool('vipPrefabs') };
 }
 
 async function refreshNear(url) {
@@ -715,7 +733,7 @@ exports.methods = {
                 slots[s.id] = cur && cur.node ? { asset: cur.asset, node: cur.node.name, dup: cur.dup } : null;
             }
             const cp = await customerPoolOf(bt);
-            return { ok: true, board: true, canBuild: true, slots, noAnchor, pool: cp ? cp.pool : null };
+            return { ok: true, board: true, canBuild: true, slots, noAnchor, pool: cp ? cp.pool : null, vipPool: cp ? cp.vipPool : null };
         } catch (e) {
             return { ok: false, error: e.message };
         }
@@ -760,6 +778,10 @@ exports.methods = {
                 watch.add(existing.uuid);
                 // node giữ liên kết Inspector (Board.lanes, Serve.queue...) sẽ được nối lại sau khi đổi slot
                 for (const u of (await sceneScript('boardLinks', existing.uuid, true)) || []) watch.add(u);
+                if (Array.isArray(opts.pool) || Array.isArray(opts.vipPool)) {
+                    const cp = await customerPoolOf(existing);
+                    if (cp) watch.add(cp.uuid);
+                }
                 for (const s of L.slots) {
                     if (!(s.id in selection)) continue;
                     const cur = await locate(existing, s);
@@ -851,6 +873,15 @@ exports.methods = {
                     changed++;
                 }
             }
+            if (Array.isArray(opts.vipPool)) {
+                const cp = await customerPoolOf(await tree(boardUuid));
+                if (!cp) log.push('⚠ VIP random: không thấy component Customers trong Board, bỏ qua');
+                else if (cp.vipPool.join() !== opts.vipPool.join() || opts.force) {
+                    await setProp(cp.uuid, `__comps__.${cp.index}.vipPrefabs`, 'cc.Prefab', opts.vipPool.map(u => ({ type: 'cc.Prefab', value: { uuid: u } })));
+                    log.push(`VIP random: ${opts.vipPool.length} khách${opts.vipPool.length ? '' : ' (dùng khách thường thay thế)'}`);
+                    changed++;
+                }
+            }
             // không đổi gì thì bỏ bước Undo rỗng
             await closeUndo(changed > 0);
             if (!changed) log.push('Scene đã đúng như lựa chọn, không có gì để đổi.');
@@ -916,23 +947,24 @@ exports.methods = {
                     migrated.push(s.id);
                 }
             }
-            let pool = null;
-            if (Array.isArray(data.customerPool)) {
-                pool = [];
-                for (const v of data.customerPool) {
+            const pools = { pool: null, vipPool: null };
+            for (const [key, field, label] of [['pool', 'customerPool', 'Khách random'], ['vipPool', 'vipCustomerPool', 'VIP random']]) {
+                if (!Array.isArray(data[field])) continue;
+                pools[key] = [];
+                for (const v of data[field]) {
                     const info = v && ((v.uuid && (await assetInfo(v.uuid))) || (v.url && (await assetInfo(v.url))));
-                    if (info) pool.push(info.uuid);
-                    else missing.push(`Khách random: ${(v && (v.url || v.uuid)) || '?'}`);
+                    if (info) pools[key].push(info.uuid);
+                    else missing.push(`${label}: ${(v && (v.url || v.uuid)) || '?'}`);
                 }
             }
-            return { ok: true, map: { name: data.name || file.replace(/\.json$/, ''), theme: data.theme || '', selection, pool }, missing, migrated };
+            return { ok: true, map: { name: data.name || file.replace(/\.json$/, ''), theme: data.theme || '', selection, ...pools }, missing, migrated };
         } catch (e) {
             return { ok: false, error: e.message };
         }
     },
 
     /** file (tuỳ chọn): ghi đè đúng file map đang sửa thay vì đặt tên file theo tên map. */
-    async saveMap(name, selection, theme, file, pool) {
+    async saveMap(name, selection, theme, file, pool, vipPool) {
         try {
             const L = await readLayout();
             file = file ? path.basename(String(file)).replace(/\.json$/i, '') : safeName(name);
@@ -945,11 +977,12 @@ exports.methods = {
                 slots[s.id] = info ? { url: info.url, uuid: info.uuid } : null;
             }
             const out = { name: String(name).trim(), theme: theme || '', slots };
-            if (Array.isArray(pool)) {
-                out.customerPool = [];
-                for (const u of pool) {
+            for (const [field, list] of [['customerPool', pool], ['vipCustomerPool', vipPool]]) {
+                if (!Array.isArray(list)) continue;
+                out[field] = [];
+                for (const u of list) {
                     const info = u && (await assetInfo(u));
-                    if (info) out.customerPool.push({ url: info.url, uuid: info.uuid });
+                    if (info) out[field].push({ url: info.url, uuid: info.uuid });
                 }
             }
             const url = `${L.mapsDir}/${file}.json`;
@@ -965,6 +998,38 @@ exports.methods = {
     },
 
     // ---------- level ----------
+
+    /** Prepare only the open NewDrink scene selected by a single-scene build. */
+    async prepareBuild(scenes) {
+        let recording = null, mark = null;
+        try {
+            if (!Array.isArray(scenes) || scenes.length !== 1) return { ok: true, prepared: false };
+            const current = await req('scene', 'query-current-scene');
+            if (scenes[0].uuid !== current) return { ok: true, prepared: false };
+            const ctx = await level.sceneScript('buildItemContext');
+            if (!ctx) return { ok: true, prepared: false };
+            const L = await readLayout(), cat = await level.loadCatalog(L);
+            const used = itemPools.buildUsage(ctx.book, ctx.levels);
+            const toppings = used.toppings.map(id => cat.toppings.find(t => t.id === id));
+            const cups = used.cups.map(id => cat.drinks.find(d => d.id === id));
+            if (toppings.some(t => !t) || cups.some(c => !c)) throw new Error('Catalog thiếu cup/topping của level; dừng để tránh build mất ảnh.');
+            const excludeLegacyResources = !await referencesLegacyResources(scenes[0].url || current);
+            mark = await sceneScript('undoMark');
+            recording = await req('scene', 'begin-recording', [ctx.config]);
+            await level.makeRunner().run({ op: 'config', uuid: ctx.config, toppings, cups }, []);
+            const id = recording; recording = null;
+            await req('scene', 'end-recording', id);
+            if (mark) await sceneScript('undoSquash', mark, id);
+            await req('scene', 'save-scene');
+            return { ok: true, prepared: true, cups: cups.length, toppings: toppings.length, excludeLegacyResources };
+        } catch (e) {
+            if (recording != null) {
+                await req('scene', 'end-recording', recording).catch(() => {});
+                if (mark) await sceneScript('undoSquash', mark, recording);
+            }
+            return { ok: false, error: e.message };
+        }
+    },
 
     /** Topping / đồ uống (icon = đường dẫn file để panel hiện ảnh) + thư mục level. */
     async levelCatalog(refresh) {

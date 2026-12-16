@@ -83,7 +83,6 @@ export class Game extends LevelSource {
     private bannerWait = -1;
     private mainLevel: DrinkLevel | null = null;
     private mainBeltSpeed = 0;
-    private mainBeltStartX = 0;
 
     /**
      * Dựng DrinkLevel từ levelData (ưu tiên) hoặc JsonAsset `level`, cùng bảng đồ uống.
@@ -154,11 +153,10 @@ export class Game extends LevelSource {
             console.warn(`[Game] level ${lvl.number} scene="${lvl.scene}" nhưng Board ${board.belt ? 'có' : 'không có'} MixBelt — có thể sai scene`);
         if (board.belt) {
             this.mainBeltSpeed = board.belt.speed;
-            this.mainBeltStartX = board.belt.startX;
             if (tutorial) {
                 // Hai ly tutorial đứng yên cạnh nhau như các trạm pha của PlayScene.
                 board.belt.speed = 0;
-                board.belt.startX = board.belt.spacing * 0.5;
+                board.belt.startXOverride = board.belt.spacing * 0.5;
             }
             board.belt.edges = () => [this.edgeX(0), this.edgeX(1)];
             board.belt.canRun = () => !this.ended && !this.locked;
@@ -248,7 +246,7 @@ export class Game extends LevelSource {
         this.stuck = false;
         if (board.belt) {
             board.belt.speed = this.mainBeltSpeed;
-            board.belt.startX = this.mainBeltStartX;
+            board.belt.startXOverride = null;
         }
         board.build(main);
         board.fillStations();

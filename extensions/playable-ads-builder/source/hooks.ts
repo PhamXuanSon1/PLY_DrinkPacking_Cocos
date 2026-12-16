@@ -33,6 +33,13 @@ export const onError: BuildHook.onError = async function() {
  * không cần mở PlayableBuilder rời nữa.
  */
 export const onAfterBuild: BuildHook.onAfterBuild = async function(options: ITaskOptions, result: IBuildResult) {
+    // Cocos writes settings.json after onAfterCompressSettings. Finalize the
+    // NewDrink dependency trim here, before creating any channel HTML/ZIP.
+    const marker = path.join(result.dest, '.newdrink-trim.json');
+    if (require('fs').existsSync(marker)) {
+        const report = require('../../drink-map-composer/trim-build-resources').finalizeBuildTrim(result.dest);
+        log(`NewDrink: bỏ ${report.files} file resources cũ (${report.bytes} bytes).`);
+    }
     const pkgOptions = options.packages[PACKAGE_NAME];
     if (!pkgOptions) {
         return;

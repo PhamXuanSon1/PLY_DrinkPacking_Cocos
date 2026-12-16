@@ -44,19 +44,28 @@
       },
       {
         "__id__": 682
-      }
-    ],
-    "_active": true,
-    "_components": [
+      },
       {
         "__id__": 690
       },
       {
         "__id__": 692
+      },
+      {
+        "__id__": 694
+      }
+    ],
+    "_active": true,
+    "_components": [
+      {
+        "__id__": 696
+      },
+      {
+        "__id__": 698
       }
     ],
     "_prefab": {
-      "__id__": 694
+      "__id__": 700
     },
     "_lpos": {
       "__type__": "cc.Vec3",
@@ -126,7 +135,7 @@
     },
     "_lpos": {
       "__type__": "cc.Vec3",
-      "x": 405.719,
+      "x": 405,
       "y": 0,
       "z": 0
     },
@@ -2383,7 +2392,7 @@
     },
     "_lpos": {
       "__type__": "cc.Vec3",
-      "x": 270.719,
+      "x": 270,
       "y": 0,
       "z": 0
     },
@@ -4640,7 +4649,7 @@
     },
     "_lpos": {
       "__type__": "cc.Vec3",
-      "x": 135.719,
+      "x": 135,
       "y": 0,
       "z": 0
     },
@@ -6897,7 +6906,7 @@
     },
     "_lpos": {
       "__type__": "cc.Vec3",
-      "x": 0.719,
+      "x": 0,
       "y": 0,
       "z": 0
     },
@@ -9154,7 +9163,7 @@
     },
     "_lpos": {
       "__type__": "cc.Vec3",
-      "x": -134.281,
+      "x": -135,
       "y": 0,
       "z": 0
     },
@@ -11411,7 +11420,7 @@
     },
     "_lpos": {
       "__type__": "cc.Vec3",
-      "x": -269.281,
+      "x": -270,
       "y": 0,
       "z": 0
     },
@@ -13668,7 +13677,7 @@
     },
     "_lpos": {
       "__type__": "cc.Vec3",
-      "x": -404.281,
+      "x": -405,
       "y": 0,
       "z": 0
     },
@@ -15910,7 +15919,7 @@
     },
     "_lpos": {
       "__type__": "cc.Vec3",
-      "x": 281.25,
+      "x": 1080,
       "y": 0,
       "z": 0
     },
@@ -16090,7 +16099,7 @@
     },
     "_lpos": {
       "__type__": "cc.Vec3",
-      "x": -281.25,
+      "x": 0,
       "y": 0,
       "z": 0
     },
@@ -16247,6 +16256,174 @@
     "nestedPrefabInstanceRoots": null
   },
   {
+    "__type__": "cc.Node",
+    "_name": "TrackStart",
+    "_objFlags": 0,
+    "__editorExtras__": {},
+    "_parent": {
+      "__id__": 1
+    },
+    "_children": [],
+    "_active": true,
+    "_components": [],
+    "_prefab": {
+      "__id__": 691
+    },
+    "_lpos": {
+      "__type__": "cc.Vec3",
+      "x": 405,
+      "y": -26.9,
+      "z": 0
+    },
+    "_lrot": {
+      "__type__": "cc.Quat",
+      "x": 0,
+      "y": 0,
+      "z": 0,
+      "w": 1
+    },
+    "_lscale": {
+      "__type__": "cc.Vec3",
+      "x": 1,
+      "y": 1,
+      "z": 1
+    },
+    "_mobility": 0,
+    "_layer": 33554432,
+    "_euler": {
+      "__type__": "cc.Vec3",
+      "x": 0,
+      "y": 0,
+      "z": 0
+    },
+    "_id": ""
+  },
+  {
+    "__type__": "cc.PrefabInfo",
+    "root": {
+      "__id__": 1
+    },
+    "asset": {
+      "__id__": 0
+    },
+    "fileId": "2f8Attw7ZNA4zGV6fX1w6r",
+    "instance": null,
+    "targetOverrides": null,
+    "nestedPrefabInstanceRoots": null
+  },
+  {
+    "__type__": "cc.Node",
+    "_name": "TrackEnter",
+    "_objFlags": 0,
+    "__editorExtras__": {},
+    "_parent": {
+      "__id__": 1
+    },
+    "_children": [],
+    "_active": true,
+    "_components": [],
+    "_prefab": {
+      "__id__": 693
+    },
+    "_lpos": {
+      "__type__": "cc.Vec3",
+      "x": -472.5,
+      "y": -26.9,
+      "z": 0
+    },
+    "_lrot": {
+      "__type__": "cc.Quat",
+      "x": 0,
+      "y": 0,
+      "z": 0,
+      "w": 1
+    },
+    "_lscale": {
+      "__type__": "cc.Vec3",
+      "x": 1,
+      "y": 1,
+      "z": 1
+    },
+    "_mobility": 0,
+    "_layer": 33554432,
+    "_euler": {
+      "__type__": "cc.Vec3",
+      "x": 0,
+      "y": 0,
+      "z": 0
+    },
+    "_id": ""
+  },
+  {
+    "__type__": "cc.PrefabInfo",
+    "root": {
+      "__id__": 1
+    },
+    "asset": {
+      "__id__": 0
+    },
+    "fileId": "2cfu4doVpEd7AsoC+XPqye",
+    "instance": null,
+    "targetOverrides": null,
+    "nestedPrefabInstanceRoots": null
+  },
+  {
+    "__type__": "cc.Node",
+    "_name": "TrackExit",
+    "_objFlags": 0,
+    "__editorExtras__": {},
+    "_parent": {
+      "__id__": 1
+    },
+    "_children": [],
+    "_active": true,
+    "_components": [],
+    "_prefab": {
+      "__id__": 695
+    },
+    "_lpos": {
+      "__type__": "cc.Vec3",
+      "x": 472.5,
+      "y": -26.9,
+      "z": 0
+    },
+    "_lrot": {
+      "__type__": "cc.Quat",
+      "x": 0,
+      "y": 0,
+      "z": 0,
+      "w": 1
+    },
+    "_lscale": {
+      "__type__": "cc.Vec3",
+      "x": 1,
+      "y": 1,
+      "z": 1
+    },
+    "_mobility": 0,
+    "_layer": 33554432,
+    "_euler": {
+      "__type__": "cc.Vec3",
+      "x": 0,
+      "y": 0,
+      "z": 0
+    },
+    "_id": ""
+  },
+  {
+    "__type__": "cc.PrefabInfo",
+    "root": {
+      "__id__": 1
+    },
+    "asset": {
+      "__id__": 0
+    },
+    "fileId": "3bbxIJ9R5ATobJwv2IxJuE",
+    "instance": null,
+    "targetOverrides": null,
+    "nestedPrefabInstanceRoots": null
+  },
+  {
     "__type__": "cc.UITransform",
     "_name": "",
     "_objFlags": 0,
@@ -16256,7 +16433,7 @@
     },
     "_enabled": true,
     "__prefab": {
-      "__id__": 691
+      "__id__": 697
     },
     "_contentSize": {
       "__type__": "cc.Size",
@@ -16284,7 +16461,7 @@
     },
     "_enabled": true,
     "__prefab": {
-      "__id__": 693
+      "__id__": 699
     },
     "stations": [
       {
@@ -16311,9 +16488,18 @@
     ],
     "spacing": 135,
     "speed": 65,
-    "startX": 206,
-    "enterX": -360,
-    "exitX": 360,
+    "trackStart": {
+      "__id__": 690
+    },
+    "trackEnter": {
+      "__id__": 692
+    },
+    "trackExit": {
+      "__id__": 694
+    },
+    "startX": 405,
+    "enterX": -472.5,
+    "exitX": 472.5,
     "zoneMin": -140,
     "zoneMax": 140,
     "screenInset": 50,

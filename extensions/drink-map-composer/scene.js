@@ -72,7 +72,53 @@ function findComp(name) {
 /** Thông tin scene cho bake level: node có component Game (ghi levelData). */
 exports.methods.levelContext = async function () {
     const game = findComp('Game');
-    return { game: game ? game.node.uuid : null };
+    return {
+        game: game ? game.node.uuid : null,
+        config: game?.config?.node.uuid || null,
+        tutorial: game?.useTutorial ? game.tutorialLevel?.json || null : null,
+    };
+};
+
+exports.methods.buildItemContext = function () {
+    const cc = ccMod(), scene = cc.director.getScene(), game = findComp('Game');
+    if (!game?.config || typeof game.makeLevel !== 'function') return null;
+    const main = game.levelData?.trim() ? JSON.parse(game.levelData) : game.level?.json;
+    const book = (game.drinks || game.config.drinks)?.json;
+    if (!main || !book) throw new Error('Game thiếu level hoặc drinks.json.');
+    return {
+        scene: scene.uuid, config: game.config.node.uuid, book,
+        levels: [main, game.useTutorial ? game.tutorialLevel?.json : null].filter(Boolean),
+    };
+};
+
+/** Called inside level bake's manual Undo recording, including Config's node. */
+exports.methods.setConfigItems = async function (uuid, items) {
+    const cc = ccMod(), scene = cc.director.getScene();
+    const node = nodeByUuid(scene, uuid), config = node?.getComponent('Config');
+    if (!config) throw new Error('Không tìm thấy Config.');
+    const load = uuid => !uuid ? Promise.resolve(null) : new Promise((resolve, reject) => {
+        const cached = cc.assetManager.assets.get(uuid);
+        if (cached) return resolve(cached);
+        cc.assetManager.loadAny({ uuid }, (err, asset) => err ? reject(err) : resolve(asset));
+    });
+    const ToppingDef = cc.js.getClassByName('ToppingDef'), CupDef = cc.js.getClassByName('CupDef');
+    const toppings = await Promise.all(items.toppings.map(async t => {
+        const old = config.toppings.find(v => v?.id === t.name);
+        const row = new ToppingDef();
+        row.id = t.name; row.icon = old?.icon || await load(t.frame);
+        row.trailColor = old?.trailColor || new cc.Color(255, 255, 255, 255);
+        return row;
+    }));
+    const cups = await Promise.all(items.cups.map(async c => {
+        const old = config.cups.find(v => v?.cup === c.cupIndex);
+        const row = new CupDef();
+        row.cup = c.cupIndex; row.plain = old?.plain || await load(c.plain.frame);
+        row.full = old?.full || await load(c.full); row.prefab = old?.prefab || await load(c.prefab);
+        row.plainPivot = old?.plainPivot || new cc.Vec2(c.plain.ax, c.plain.ay);
+        return row;
+    }));
+    config.toppings = toppings; config.cups = cups;
+    return { toppings: toppings.length, cups: cups.length };
 };
 
 /** Trang cấu hình StoreRedirect: chỉ đọc, ghi thuộc tính qua editor để có Undo. */

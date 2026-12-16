@@ -24,9 +24,12 @@ export class MixBelt extends Component {
     @property({ type: [Station], tooltip: 'Các Station_0..5 dựng sẵn (con trực tiếp của node này); trạm 0 đứng phải nhất lúc vào màn' }) stations: Station[] = [];
     @property({ tooltip: 'Khoảng cách giữa hai trạm liền nhau trên băng (px local)' }) spacing = 135;
     @property({ tooltip: 'Tốc độ băng chạy sang phải (px local / giây)' }) speed = 65;
-    @property({ group: 'Track', tooltip: 'X của trạm 0 lúc vào màn; trạm i đứng ở startX − i·spacing' }) startX = 206;
-    @property({ group: 'Track', tooltip: 'Trạm quay về cuối hàng không được ở xa hơn X này về bên phải (mép vào bên trái)' }) enterX = -360;
-    @property({ group: 'Track', tooltip: 'Trạm qua X này (mép ra bên phải) thì quay về cuối hàng / nhận ly mới' }) exitX = 360;
+    @property({ type: Node, group: 'Track', tooltip: 'Node con trực tiếp của MixBelt: vị trí X ban đầu của Station_0. Chọn TrackStart, nhấn W và kéo trục X.' }) trackStart: Node | null = null;
+    @property({ type: Node, group: 'Track', tooltip: 'Node con trực tiếp của MixBelt: mốc bên trái khi trạm quay về cuối hàng. Chỉ dùng X local.' }) trackEnter: Node | null = null;
+    @property({ type: Node, group: 'Track', tooltip: 'Node con trực tiếp của MixBelt: trạm vượt X này sẽ quay vòng / nhận ly mới. Chỉ dùng X local.' }) trackExit: Node | null = null;
+    @property({ group: 'Track', visible(this: MixBelt) { return !this.trackStart; }, tooltip: 'X dự phòng khi chưa gán Track Start' }) startX = 206;
+    @property({ group: 'Track', visible(this: MixBelt) { return !this.trackEnter; }, tooltip: 'X dự phòng khi chưa gán Track Enter' }) enterX = -360;
+    @property({ group: 'Track', visible(this: MixBelt) { return !this.trackExit; }, tooltip: 'X dự phòng khi chưa gán Track Exit' }) exitX = 360;
     @property({ group: 'Zone', tooltip: 'Vùng nhận topping dự phòng khi không có camera (px local)' }) zoneMin = -140;
     @property({ group: 'Zone', tooltip: 'Vùng nhận topping dự phòng khi không có camera (px local)' }) zoneMax = 140;
     @property({ group: 'Zone', tooltip: 'Thu vùng nhận topping vào trong mép màn hình bấy nhiêu (px local)' }) screenInset = 50;
@@ -67,6 +70,16 @@ export class MixBelt extends Component {
     /** Graphics vẽ gizmo (không đặt tên `gizmo`: editor dùng comp.gizmo riêng). */
     private gizmoGfx: Graphics | null = null;
 
+    /** Game chỉ ghi đè trong tutorial; không di chuyển tay nắm đã setup trong editor. */
+    startXOverride: number | null = null;
+    get startPositionX() { return this.startXOverride ?? this.trackPointX(this.trackStart, this.startX); }
+    get enterPositionX() { return this.trackPointX(this.trackEnter, this.enterX); }
+    get exitPositionX() { return this.trackPointX(this.trackExit, this.exitX); }
+
+    private trackPointX(point: Node | null, fallback: number): number {
+        return point?.isValid && point.parent === this.node ? point.position.x : fallback;
+    }
+
     get count() { return this.stations.length; }
     isAlive(s: number) { return s >= 0 && s < this.alive.length && this.alive[s]; }
     inZone(s: number) { return this.isAlive(s) && this.zone[s]; }
@@ -96,7 +109,7 @@ export class MixBelt extends Component {
     layout(used: number) {
         for (let i = 0; i < this.stations.length; i++) {
             this.alive[i] = i < used;
-            this.xs[i] = this.startX - i * this.spacing;
+            this.xs[i] = this.startPositionX - i * this.spacing;
             this.stations[i].node.active = this.alive[i];
             this.place(i);
         }
@@ -124,9 +137,9 @@ export class MixBelt extends Component {
         for (let i = 0; i < this.xs.length; i++) if (this.alive[i]) this.xs[i] += dx;
         let exited = false;
         for (let i = 0; i < this.xs.length; i++) {
-            if (!this.alive[i] || this.xs[i] <= this.exitX) continue;
+            if (!this.alive[i] || this.xs[i] <= this.exitPositionX) continue;
             // còn topping bay tới: đứng chờ ở exitX (đã ngoài màn hình), hạ cánh xong mới quay về cuối hàng
-            if (this.holdAtExit(i)) { this.xs[i] = this.exitX; continue; }
+            if (this.holdAtExit(i)) { this.xs[i] = this.exitPositionX; continue; }
             this.onExited(i);
             exited = true;
             // Board có thể đã remove() trạm này; còn sống thì quay về cuối hàng
@@ -150,7 +163,7 @@ export class MixBelt extends Component {
     private tailX(skip: number): number {
         let min = Infinity;
         for (let i = 0; i < this.xs.length; i++) if (i !== skip && this.alive[i]) min = Math.min(min, this.xs[i]);
-        return min === Infinity ? this.enterX : Math.min(min - this.spacing, this.enterX);
+        return min === Infinity ? this.enterPositionX : Math.min(min - this.spacing, this.enterPositionX);
     }
 
     private place(i: number) {
@@ -312,18 +325,22 @@ export class MixBelt extends Component {
         // enterX / exitX
         g.strokeColor = new Color(255, 60, 60, 255);
         g.lineWidth = 5 * px;
-        for (const x of [this.enterX, this.exitX]) { g.moveTo(x, py - h * 0.7); g.lineTo(x, py + h * 0.7); }
+        for (const x of [this.enterPositionX, this.exitPositionX]) { g.moveTo(x, py - h * 0.7); g.lineTo(x, py + h * 0.7); }
+        g.stroke();
+        g.strokeColor = new Color(80, 190, 255, 255);
+        g.moveTo(this.startPositionX, py - h * 0.6); g.lineTo(this.startPositionX, py + h * 0.6);
+        g.circle(this.startPositionX, py, 12 * px);
         g.stroke();
         // ray + mũi tên chiều chạy (trái -> phải)
         g.lineWidth = 3 * px;
         g.strokeColor = new Color(80, 190, 255, 255);
-        g.moveTo(this.enterX, py); g.lineTo(this.exitX, py);
-        const ax = this.exitX - 10, ah = 22;
+        g.moveTo(this.enterPositionX, py); g.lineTo(this.exitPositionX, py);
+        const ax = this.exitPositionX - 10, ah = 22;
         g.moveTo(ax - ah, py + ah * 0.6); g.lineTo(ax, py); g.lineTo(ax - ah, py - ah * 0.6);
         g.stroke();
         // vị trí từng trạm lúc vào màn: startX − i·spacing (trạm 0 vòng to nhất)
         for (let i = 0; i < this.stations.length; i++) {
-            const x = this.startX - i * this.spacing;
+            const x = this.startPositionX - i * this.spacing;
             g.strokeColor = i === 0 ? new Color(255, 255, 255, 255) : new Color(200, 200, 255, 200);
             g.circle(x, py, Math.max(10, 34 - i * 4));
             g.stroke();

@@ -64,6 +64,12 @@ exports.onError = onError;
  * không cần mở PlayableBuilder rời nữa.
  */
 const onAfterBuild = async function (options, result) {
+    // Finalize after Cocos writes settings.json and before channel packaging.
+    const marker = path.join(result.dest, '.newdrink-trim.json');
+    if (require('fs').existsSync(marker)) {
+        const report = require('../../drink-map-composer/trim-build-resources').finalizeBuildTrim(result.dest);
+        log(`NewDrink: bỏ ${report.files} file resources cũ (${report.bytes} bytes).`);
+    }
     const pkgOptions = options.packages[global_1.PACKAGE_NAME];
     if (!pkgOptions) {
         return;

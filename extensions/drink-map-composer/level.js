@@ -14,6 +14,7 @@
 
 const fs = require('fs');
 const path = require('path');
+const itemPools = require('./item-pools');
 
 const PKG = 'drink-map-composer';
 const SL = String.fromCharCode(47);
@@ -129,7 +130,7 @@ async function loadCatalog(L) {
         if (!p) throw new Error('Không thấy prefab cốc: ' + d.prefab);
         const b = book.drinks[d.id] || {};
         drinks.push({
-            id: d.id, cup: d.cup, recipe: b.toppings || d.recipe,
+            id: d.id, cup: d.cup, cupIndex: b.cup, recipe: b.toppings || d.recipe,
             prefab: p.uuid, prefabName: path.basename(d.prefab, '.prefab'),
             plain: { frame: await frameUuid(d.plain.url), w: d.plain.w, h: d.plain.h, ax: d.plain.ax, ay: d.plain.ay },
             plainFile: await fileOf(d.plain.url),
@@ -324,6 +325,15 @@ async function plan(ctx, data, opts) {
     const ops = [], notes = [], watch = new Set();
     const set = (node, prop, type, value, extra) => ops.push(Object.assign({ op: 'set', node, prop, type, value }, extra || {}));
     const lvl = normalize(data);
+    itemPools.validate(cat, lvl);
+    if (sceneInfo.config) {
+        const needed = itemPools.requirements(cat, lvl.itemPools?.compact ? lvl : { ...lvl, itemPools: undefined }, sceneInfo.tutorial);
+        watch.add(sceneInfo.config);
+        ops.push({ op: 'config', uuid: sceneInfo.config,
+            toppings: needed.toppings.map(id => cat.toppings.find(t => t.id === id)).filter(Boolean),
+            cups: needed.cups.map(id => cat.drinks.find(d => d.id === id)).filter(Boolean) });
+        notes.push(`Config${lvl.itemPools?.compact ? ' gọn' : ' đầy đủ'}: ${needed.toppings.length} topping, ${needed.cups.length} cup (gồm tutorial).`);
+    }
     let keyN = 0;
     const newKey = p => `${p}#${keyN++}`;
     const dumps = new Map();
@@ -528,6 +538,12 @@ function makeRunner() {
     return {
         keys,
         async run(op, log) {
+            if (op.op === 'config') {
+                await sceneScript('setConfigItems', op.uuid, { toppings: op.toppings, cups: op.cups });
+                dumps.delete(op.uuid);
+                log.push(`Config: ${op.toppings.length} topping, ${op.cups.length} cup.`);
+                return 'config';
+            }
             if (op.op === 'remove') {
                 await req('scene', 'remove-node', { uuid: op.uuid });
                 return 'xoá';
