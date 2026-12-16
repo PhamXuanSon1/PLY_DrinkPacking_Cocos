@@ -3,7 +3,7 @@ import { EDITOR } from 'cc/env';
 import { Station } from './Station';
 const { ccclass, property, executeInEditMode } = _decorator;
 
-/** Tên node Graphics tạm vẽ gizmo trong editor (con của MixBelt, không lưu). */
+/** Tên node Graphics tạm vẽ gizmo trong editor (nằm ngoài cây prefab, không lưu). */
 const GIZMO_NAME = '__MixBeltGizmo';
 
 /**
@@ -245,15 +245,15 @@ export class MixBelt extends Component {
         this.gizmoGfx = null;
     }
 
-    /** Node Graphics tạm là con của MixBelt (cùng hệ px local), không lưu, không thấy trong Hierarchy, không chọn được. */
+    /** Đặt cạnh MixBelt để editor không ghi node tạm vào mountedChildren khi Apply Prefab. */
     private ensureGizmo(): Graphics {
-        if (this.gizmoGfx && this.gizmoGfx.isValid && this.gizmoGfx.node.parent === this.node) return this.gizmoGfx;
+        if (this.gizmoGfx && this.gizmoGfx.isValid && this.gizmoGfx.node.parent === this.node.parent) return this.gizmoGfx;
         if (this.gizmoGfx && this.gizmoGfx.isValid) this.gizmoGfx.node.destroy();
         for (const c of this.node.children.slice()) if (c.name === GIZMO_NAME) c.destroy();
         const n = new Node(GIZMO_NAME);
         n.hideFlags |= CCObject.Flags.DontSave | CCObject.Flags.HideInHierarchy | CCObject.Flags.LockedInEditor;
         n.layer = this.node.layer;
-        this.node.addChild(n);
+        this.node.parent!.addChild(n);
         this.gizmoGfx = n.addComponent(Graphics);
         return this.gizmoGfx;
     }
@@ -262,9 +262,10 @@ export class MixBelt extends Component {
         if (!this.showGizmo || !this.enabledInHierarchy) { this.clearGizmo(); return; }
         const g = this.ensureGizmo();
         const n = g.node;
-        n.setPosition(0, 0, 0);
-        n.setScale(1, 1, 1);
-        n.setSiblingIndex(this.node.children.length - 1);
+        n.setPosition(this.node.position);
+        n.setRotation(this.node.rotation);
+        n.setScale(this.node.scale);
+        n.setSiblingIndex(this.node.getSiblingIndex() + 1);
         const ws = Math.abs(this.node.worldScale.x) || 1;
         const px = 1 / ws; // 1 px màn hình theo px local
         const y = this.stations[0] ? this.stations[0].node.position.y : 0;
