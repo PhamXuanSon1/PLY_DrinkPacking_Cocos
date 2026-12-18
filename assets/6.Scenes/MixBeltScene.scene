@@ -1567,10 +1567,10 @@
       "__id__": 37
     },
     "asset": {
-      "__uuid__": "d7851899-fbe6-4b3b-a6a1-9678934bf547",
+      "__uuid__": "6a9d6d36-402a-4450-ab56-2e6afdeedd21",
       "__expectedType__": "cc.Prefab"
     },
-    "fileId": "qnzsjfyU2Dzshw7tqU/isy",
+    "fileId": "cWsiX330WQXdyXKxb+rc6e",
     "instance": {
       "__id__": 40
     },
@@ -1579,7 +1579,7 @@
   },
   {
     "__type__": "cc.PrefabInstance",
-    "fileId": "c6TByp5MBL4LP6qYSyGJiE",
+    "fileId": "46J40KnVJPS6qpL5UCEJTB",
     "prefabRootNode": null,
     "mountedChildren": [],
     "mountedComponents": [],
@@ -1607,12 +1607,12 @@
     "propertyPath": [
       "_name"
     ],
-    "value": "Customer_jp_4"
+    "value": "Customer_jp_0"
   },
   {
     "__type__": "cc.TargetInfo",
     "localID": [
-      "qnzsjfyU2Dzshw7tqU/isy"
+      "cWsiX330WQXdyXKxb+rc6e"
     ]
   },
   {
@@ -1702,10 +1702,10 @@
       "__id__": 48
     },
     "asset": {
-      "__uuid__": "b3cff734-95aa-49b8-94da-b15ba73897af",
+      "__uuid__": "d957830a-d937-4190-b279-bef6a65c7ba2",
       "__expectedType__": "cc.Prefab"
     },
-    "fileId": "k/Ak7O6zivsrT1FV0aY9fD",
+    "fileId": "6Zt8G57h+KHbGQrhyMWejU",
     "instance": {
       "__id__": 51
     },
@@ -1714,7 +1714,7 @@
   },
   {
     "__type__": "cc.PrefabInstance",
-    "fileId": "83aCyGuppGU5jGL5NuPTt/",
+    "fileId": "36g2e5/BlDsYghkF1YPWfo",
     "prefabRootNode": null,
     "mountedChildren": [],
     "mountedComponents": [],
@@ -1742,12 +1742,12 @@
     "propertyPath": [
       "_name"
     ],
-    "value": "Customer_kr_4"
+    "value": "Customer_jp_3"
   },
   {
     "__type__": "cc.TargetInfo",
     "localID": [
-      "k/Ak7O6zivsrT1FV0aY9fD"
+      "6Zt8G57h+KHbGQrhyMWejU"
     ]
   },
   {
@@ -1837,10 +1837,10 @@
       "__id__": 59
     },
     "asset": {
-      "__uuid__": "d957830a-d937-4190-b279-bef6a65c7ba2",
+      "__uuid__": "d7851899-fbe6-4b3b-a6a1-9678934bf547",
       "__expectedType__": "cc.Prefab"
     },
-    "fileId": "6Zt8G57h+KHbGQrhyMWejU",
+    "fileId": "qnzsjfyU2Dzshw7tqU/isy",
     "instance": {
       "__id__": 62
     },
@@ -1849,7 +1849,7 @@
   },
   {
     "__type__": "cc.PrefabInstance",
-    "fileId": "6camvud85MV6OOTh3SjrJp",
+    "fileId": "979LoCpQNCPo1iJ+ENQj5/",
     "prefabRootNode": null,
     "mountedChildren": [],
     "mountedComponents": [],
@@ -1889,12 +1889,12 @@
     "propertyPath": [
       "_name"
     ],
-    "value": "Customer_jp_3"
+    "value": "Customer_jp_4"
   },
   {
     "__type__": "cc.TargetInfo",
     "localID": [
-      "6Zt8G57h+KHbGQrhyMWejU"
+      "qnzsjfyU2Dzshw7tqU/isy"
     ]
   },
   {
@@ -1962,7 +1962,7 @@
   {
     "__type__": "cc.TargetInfo",
     "localID": [
-      "1/7ICAGMTuINNJJtYi7fSx"
+      "gaUqf1HOEUM5nyQRJ3HLzp"
     ]
   },
   {
@@ -1984,7 +1984,7 @@
   {
     "__type__": "cc.TargetInfo",
     "localID": [
-      "7+xcspgWLbfArvNUssgj0z"
+      "o4KOetnIRWeH4Vei2ZNyd6"
     ]
   },
   {
@@ -2006,7 +2006,7 @@
   {
     "__type__": "cc.TargetInfo",
     "localID": [
-      "/JjsamgRJ3gpj95v0cDx2y"
+      "qlpdLiYdHVop/6E8VU6SRH"
     ]
   },
   {
@@ -2028,7 +2028,7 @@
   {
     "__type__": "cc.TargetInfo",
     "localID": [
-      "EQ2vO/G46s87HIH8zwfYqC"
+      "UqTIRy/GQ4pimseKrp3VGH"
     ]
   },
   {
@@ -2072,10 +2072,10 @@
       "__id__": 78
     },
     "asset": {
-      "__uuid__": "6a9d6d36-402a-4450-ab56-2e6afdeedd21",
+      "__uuid__": "0667dede-be8b-43a7-8b82-dfc8ffcb74a4",
       "__expectedType__": "cc.Prefab"
     },
-    "fileId": "cWsiX330WQXdyXKxb+rc6e",
+    "fileId": "xIsBupztwxXgFxu7iSW2b2",
     "instance": {
       "__id__": 81
     },
@@ -2084,7 +2084,7 @@
   },
   {
     "__type__": "cc.PrefabInstance",
-    "fileId": "a4CNsPzH1LnLKMCSpVu6co",
+    "fileId": "558a+uZ0BDFIM1cFmpE2qB",
     "prefabRootNode": null,
     "mountedChildren": [],
     "mountedComponents": [],
@@ -2124,12 +2124,12 @@
     "propertyPath": [
       "_name"
     ],
-    "value": "Customer_jp_0"
+    "value": "Customer_kr_0"
   },
   {
     "__type__": "cc.TargetInfo",
     "localID": [
-      "cWsiX330WQXdyXKxb+rc6e"
+      "xIsBupztwxXgFxu7iSW2b2"
     ]
   },
   {
@@ -2197,7 +2197,7 @@
   {
     "__type__": "cc.TargetInfo",
     "localID": [
-      "KEkJl7/HTf80+E3zFGk70M"
+      "yIWiHE25zFt773ALd4F36i"
     ]
   },
   {
@@ -2219,7 +2219,7 @@
   {
     "__type__": "cc.TargetInfo",
     "localID": [
-      "tY5SRxsy06uVYa4CymBqOL"
+      "HTF5Q7VCNQhJIMrV9sI10A"
     ]
   },
   {
@@ -2241,7 +2241,7 @@
   {
     "__type__": "cc.TargetInfo",
     "localID": [
-      "r3jBPe7powRz9GDitmRQcz"
+      "OYXdutqVg6b5qA24izx87g"
     ]
   },
   {
@@ -2263,7 +2263,7 @@
   {
     "__type__": "cc.TargetInfo",
     "localID": [
-      "c3/fCGhFkLTE8Du9NYOSvQ"
+      "kUHuOCQBl07tWzt1eJxuUf"
     ]
   },
   {
@@ -4449,7 +4449,7 @@
       "__uuid__": "bf33e6fb-01a9-45d6-944b-75c6454780fd",
       "__expectedType__": "cc.JsonAsset"
     },
-    "levelData": "{\"level\":7,\"hard\":\"normal\",\"stock\":[28,0,4,19,25,16,6,0,5,14,8],\"customers\":[[3],[2],[3],[9,9],[8,2],[2,7],[0,0,3,2],[2,0,9,8],[6,8],[9,2,3,0],[7,9],[8,0],[0,8,7,9],[3,9],[6],[3,3],[0],[7,3],[7,3],[2]],\"scene\":\"mixbelt\",\"festival\":{\"time\":157,\"couple\":[17],\"vip\":[9,12],\"vipTime\":45},\"cups\":[{\"drink\":3,\"pour\":[4,0,9,3]},{\"drink\":2,\"pour\":[6,0,5]},{\"drink\":3},{\"drink\":9,\"pour\":[5,10,4,0]},{\"drink\":9,\"pour\":[4,10,0,5]},{\"drink\":8},{\"drink\":2},{\"drink\":2,\"pour\":[5,6,0]},{\"drink\":7,\"pour\":[4,3,8]},{\"drink\":0,\"pour\":[9,3,4,0]},{\"drink\":0,\"pour\":[3,9,0,4]},{\"drink\":3},{\"drink\":2},{\"drink\":2,\"pour\":[5,6,0]},{\"drink\":0},{\"drink\":9},{\"drink\":8},{\"drink\":6,\"pour\":[10,0]},{\"drink\":8},{\"drink\":9,\"pour\":[4,10,5,0]},{\"drink\":2,\"pour\":[6,5,0]},{\"drink\":3,\"pour\":[3,4,0,9]},{\"drink\":0,\"pour\":[9,3,4,0]},{\"drink\":7,\"pour\":[8,3,4]},{\"drink\":9,\"pour\":[5,10,0,4]},{\"drink\":8},{\"drink\":0,\"pour\":[3,0,9,4]},{\"drink\":0,\"pour\":[9,3,4,0]},{\"drink\":8},{\"drink\":7,\"pour\":[8,3,4]},{\"drink\":9,\"pour\":[5,10,4,0]},{\"drink\":3},{\"drink\":9,\"pour\":[5,10,4,0]},{\"drink\":6,\"pour\":[10,0]},{\"drink\":3},{\"drink\":3},{\"drink\":0,\"pour\":[3,4,0,9]},{\"drink\":7,\"pour\":[3,8,4]},{\"drink\":3,\"pour\":[0,9,4,3]},{\"drink\":7,\"pour\":[4,3,8]},{\"drink\":3},{\"drink\":2,\"pour\":[5,6,0]}],\"grid\":[[{\"t\":4,\"n\":1,\"pack\":1},{\"t\":0,\"n\":1,\"pack\":1},{\"t\":9,\"n\":1,\"pack\":1},{\"t\":2,\"n\":1},{\"t\":5,\"n\":1},{\"t\":8,\"n\":1,\"pack\":2},{\"t\":9,\"n\":1,\"pack\":2},{\"t\":4,\"n\":1,\"pack\":2},{\"t\":5,\"n\":2},{\"t\":9,\"n\":1},{\"t\":2,\"n\":1},{\"t\":4,\"n\":1},{\"t\":5,\"n\":1},{\"t\":9,\"n\":2},{\"t\":4,\"n\":1,\"pack\":3},{\"t\":5,\"n\":1,\"pack\":3},{\"t\":5,\"n\":2},{\"t\":0,\"n\":1},{\"t\":0,\"n\":1,\"pack\":4},{\"t\":5,\"n\":1,\"pack\":4},{\"t\":10,\"n\":1,\"pack\":4},{\"t\":4,\"n\":1},{\"t\":4,\"n\":1},{\"t\":4,\"n\":1},{\"t\":0,\"n\":1}],[{\"t\":3,\"n\":1},{\"t\":9,\"n\":1,\"pack\":5},{\"t\":3,\"n\":1,\"pack\":5},{\"t\":4,\"n\":1,\"pack\":5},{\"t\":6,\"n\":1},{\"t\":0,\"n\":1,\"pack\":6},{\"t\":3,\"n\":1,\"pack\":6},{\"t\":0,\"n\":1},{\"t\":6,\"n\":1},{\"t\":4,\"n\":2},{\"t\":10,\"n\":1},{\"t\":10,\"n\":1},{\"t\":0,\"n\":1,\"pack\":7},{\"t\":3,\"n\":1,\"pack\":7},{\"t\":4,\"n\":1},{\"t\":2,\"n\":1},{\"t\":4,\"n\":3},{\"t\":9,\"n\":1},{\"t\":0,\"n\":3},{\"t\":0,\"n\":2},{\"t\":4,\"n\":1,\"pack\":8},{\"t\":3,\"n\":1,\"pack\":8},{\"t\":8,\"n\":1,\"pack\":8}],[{\"t\":6,\"n\":1},{\"t\":5,\"n\":1},{\"t\":4,\"n\":1,\"pack\":9},{\"t\":0,\"n\":1,\"pack\":9},{\"t\":10,\"n\":1,\"pack\":9},{\"t\":0,\"n\":1,\"pack\":10},{\"t\":4,\"n\":1,\"pack\":10},{\"t\":4,\"n\":1,\"pack\":11},{\"t\":3,\"n\":1,\"pack\":11},{\"t\":0,\"n\":1,\"pack\":11},{\"t\":5,\"n\":3},{\"t\":4,\"n\":1},{\"t\":3,\"n\":1,\"pack\":12},{\"t\":4,\"n\":1,\"pack\":12},{\"t\":0,\"n\":1,\"pack\":12},{\"t\":3,\"n\":2},{\"t\":2,\"n\":1},{\"t\":3,\"n\":1},{\"t\":10,\"n\":1},{\"t\":9,\"n\":2},{\"t\":3,\"n\":2},{\"t\":9,\"n\":1,\"pack\":13},{\"t\":3,\"n\":1,\"pack\":13}],[{\"t\":4,\"n\":1,\"pack\":14},{\"t\":0,\"n\":1,\"pack\":14},{\"t\":5,\"n\":1,\"pack\":14},{\"t\":0,\"n\":2},{\"t\":3,\"n\":2},{\"t\":4,\"n\":1},{\"t\":6,\"n\":1},{\"t\":3,\"n\":1},{\"t\":10,\"n\":1},{\"t\":0,\"n\":1},{\"t\":5,\"n\":1},{\"t\":0,\"n\":1},{\"t\":8,\"n\":1},{\"t\":5,\"n\":1,\"pack\":15},{\"t\":10,\"n\":1,\"pack\":15},{\"t\":0,\"n\":1,\"pack\":16},{\"t\":9,\"n\":1,\"pack\":16},{\"t\":8,\"n\":1},{\"t\":4,\"n\":2},{\"t\":9,\"n\":1},{\"t\":3,\"n\":1},{\"t\":8,\"n\":1,\"pack\":17},{\"t\":4,\"n\":1,\"pack\":17},{\"t\":9,\"n\":1,\"pack\":17},{\"t\":0,\"n\":1,\"pack\":18},{\"t\":5,\"n\":1,\"pack\":18}],[{\"t\":5,\"n\":1},{\"t\":10,\"n\":1},{\"t\":5,\"n\":1},{\"t\":0,\"n\":1,\"pack\":19},{\"t\":5,\"n\":1,\"pack\":19},{\"t\":6,\"n\":1,\"pack\":19},{\"t\":9,\"n\":2},{\"t\":0,\"n\":1},{\"t\":0,\"n\":1},{\"t\":0,\"n\":2},{\"t\":2,\"n\":1},{\"t\":0,\"n\":1,\"pack\":20},{\"t\":6,\"n\":1,\"pack\":20},{\"t\":3,\"n\":1},{\"t\":0,\"n\":1},{\"t\":4,\"n\":1,\"pack\":21},{\"t\":9,\"n\":1,\"pack\":21},{\"t\":0,\"n\":1,\"pack\":21},{\"t\":3,\"n\":1,\"pack\":22},{\"t\":10,\"n\":1,\"pack\":22},{\"t\":3,\"n\":1,\"pack\":23},{\"t\":4,\"n\":1,\"pack\":23},{\"t\":4,\"n\":1,\"pack\":24},{\"t\":0,\"n\":1,\"pack\":24},{\"t\":3,\"n\":1,\"pack\":24},{\"t\":6,\"n\":1}]],\"guests\":[{\"look\":\"\",\"cups\":[{\"drink\":3,\"pour\":[4,0,9,3]}],\"vip\":false,\"couple\":false,\"wait\":0},{\"look\":\"\",\"cups\":[{\"drink\":2,\"pour\":[6,0,5]}],\"vip\":false,\"couple\":false,\"wait\":0},{\"look\":\"\",\"cups\":[{\"drink\":3,\"pour\":[9,3,4,0]}],\"vip\":false,\"couple\":false,\"wait\":0},{\"look\":\"\",\"cups\":[{\"drink\":9,\"pour\":[5,10,4,0]},{\"drink\":9,\"pour\":[4,10,0,5]}],\"vip\":false,\"couple\":false,\"wait\":0},{\"look\":\"\",\"cups\":[{\"drink\":8,\"pour\":[5,2]},{\"drink\":2,\"pour\":[0,5,6]}],\"vip\":false,\"couple\":false,\"wait\":0},{\"look\":\"\",\"cups\":[{\"drink\":2,\"pour\":[5,6,0]},{\"drink\":7,\"pour\":[4,3,8]}],\"vip\":false,\"couple\":false,\"wait\":0},{\"look\":\"\",\"cups\":[{\"drink\":0,\"pour\":[9,3,4,0]},{\"drink\":0,\"pour\":[3,9,0,4]},{\"drink\":3,\"pour\":[9,3,4,0]},{\"drink\":2,\"pour\":[0,5,6]}],\"vip\":false,\"couple\":false,\"wait\":0},{\"look\":\"\",\"cups\":[{\"drink\":2,\"pour\":[5,6,0]},{\"drink\":0,\"pour\":[4,3,0,9]},{\"drink\":9,\"pour\":[4,5,0,10]},{\"drink\":8,\"pour\":[5,2]}],\"vip\":false,\"couple\":false,\"wait\":0},{\"look\":\"\",\"cups\":[{\"drink\":6,\"pour\":[10,0]},{\"drink\":8,\"pour\":[5,2]}],\"vip\":false,\"couple\":false,\"wait\":0},{\"look\":\"\",\"cups\":[{\"drink\":9,\"pour\":[4,10,5,0]},{\"drink\":2,\"pour\":[6,5,0]},{\"drink\":3,\"pour\":[3,4,0,9]},{\"drink\":0,\"pour\":[9,3,4,0]}],\"vip\":true,\"couple\":false,\"wait\":0},{\"look\":\"\",\"cups\":[{\"drink\":7,\"pour\":[8,3,4]},{\"drink\":9,\"pour\":[5,10,0,4]}],\"vip\":false,\"couple\":false,\"wait\":0},{\"look\":\"\",\"cups\":[{\"drink\":8,\"pour\":[5,2]},{\"drink\":0,\"pour\":[3,0,9,4]}],\"vip\":false,\"couple\":false,\"wait\":0},{\"look\":\"\",\"cups\":[{\"drink\":0,\"pour\":[9,3,4,0]},{\"drink\":8,\"pour\":[5,2]},{\"drink\":7,\"pour\":[8,3,4]},{\"drink\":9,\"pour\":[5,10,4,0]}],\"vip\":true,\"couple\":false,\"wait\":0},{\"look\":\"\",\"cups\":[{\"drink\":3,\"pour\":[9,3,4,0]},{\"drink\":9,\"pour\":[5,10,4,0]}],\"vip\":false,\"couple\":false,\"wait\":0},{\"look\":\"\",\"cups\":[{\"drink\":6,\"pour\":[10,0]}],\"vip\":false,\"couple\":false,\"wait\":0},{\"look\":\"\",\"cups\":[{\"drink\":3,\"pour\":[9,3,4,0]},{\"drink\":3,\"pour\":[9,3,4,0]}],\"vip\":false,\"couple\":false,\"wait\":0},{\"look\":\"\",\"cups\":[{\"drink\":0,\"pour\":[3,4,0,9]}],\"vip\":false,\"couple\":false,\"wait\":0},{\"look\":\"\",\"cups\":[{\"drink\":7,\"pour\":[3,8,4]},{\"drink\":3,\"pour\":[0,9,4,3]}],\"vip\":false,\"couple\":true,\"wait\":0},{\"look\":\"\",\"cups\":[{\"drink\":7,\"pour\":[4,3,8]},{\"drink\":3,\"pour\":[9,3,4,0]}],\"vip\":false,\"couple\":false,\"wait\":0},{\"look\":\"\",\"cups\":[{\"drink\":2,\"pour\":[5,6,0]}],\"vip\":false,\"couple\":false,\"wait\":0}],\"lanes\":5}",
+    "levelData": "{\"level\":7,\"hard\":\"normal\",\"stock\":[28,0,4,19,25,16,6,0,5,14,8],\"customers\":[[3],[2],[3],[9,9],[8,2],[2,7],[0,0,3,2],[2,0,9,8],[6,8],[9,2,3,0],[7,9],[8,0],[0,8,7,9],[3,9],[6],[3,3],[0],[7,3],[7,3],[2]],\"scene\":\"mixbelt\",\"festival\":{\"time\":157,\"couple\":[17],\"vip\":[9,12],\"vipTime\":45},\"cups\":[{\"drink\":3,\"pour\":[4,0,9,3]},{\"drink\":2,\"pour\":[6,0,5]},{\"drink\":3},{\"drink\":9,\"pour\":[5,10,4,0]},{\"drink\":9,\"pour\":[4,10,0,5]},{\"drink\":8},{\"drink\":2},{\"drink\":2,\"pour\":[5,6,0]},{\"drink\":7,\"pour\":[4,3,8]},{\"drink\":0,\"pour\":[9,3,4,0]},{\"drink\":0,\"pour\":[3,9,0,4]},{\"drink\":3},{\"drink\":2},{\"drink\":2,\"pour\":[5,6,0]},{\"drink\":0},{\"drink\":9},{\"drink\":8},{\"drink\":6,\"pour\":[10,0]},{\"drink\":8},{\"drink\":9,\"pour\":[4,10,5,0]},{\"drink\":2,\"pour\":[6,5,0]},{\"drink\":3,\"pour\":[3,4,0,9]},{\"drink\":0,\"pour\":[9,3,4,0]},{\"drink\":7,\"pour\":[8,3,4]},{\"drink\":9,\"pour\":[5,10,0,4]},{\"drink\":8},{\"drink\":0,\"pour\":[3,0,9,4]},{\"drink\":0,\"pour\":[9,3,4,0]},{\"drink\":8},{\"drink\":7,\"pour\":[8,3,4]},{\"drink\":9,\"pour\":[5,10,4,0]},{\"drink\":3},{\"drink\":9,\"pour\":[5,10,4,0]},{\"drink\":6,\"pour\":[10,0]},{\"drink\":3},{\"drink\":3},{\"drink\":0,\"pour\":[3,4,0,9]},{\"drink\":7,\"pour\":[3,8,4]},{\"drink\":3,\"pour\":[0,9,4,3]},{\"drink\":7,\"pour\":[4,3,8]},{\"drink\":3},{\"drink\":2,\"pour\":[5,6,0]}],\"grid\":[[{\"t\":4,\"n\":1,\"pack\":1},{\"t\":0,\"n\":1,\"pack\":1},{\"t\":9,\"n\":1,\"pack\":1},{\"t\":2,\"n\":1},{\"t\":5,\"n\":1},{\"t\":8,\"n\":1,\"pack\":2},{\"t\":9,\"n\":1,\"pack\":2},{\"t\":4,\"n\":1,\"pack\":2},{\"t\":5,\"n\":2},{\"t\":9,\"n\":1},{\"t\":2,\"n\":1},{\"t\":4,\"n\":1},{\"t\":5,\"n\":1},{\"t\":9,\"n\":2},{\"t\":4,\"n\":1,\"pack\":3},{\"t\":5,\"n\":1,\"pack\":3},{\"t\":5,\"n\":2},{\"t\":0,\"n\":1},{\"t\":0,\"n\":1,\"pack\":4},{\"t\":5,\"n\":1,\"pack\":4},{\"t\":10,\"n\":1,\"pack\":4},{\"t\":4,\"n\":1},{\"t\":4,\"n\":1},{\"t\":4,\"n\":1},{\"t\":0,\"n\":1}],[{\"t\":3,\"n\":1},{\"t\":9,\"n\":1,\"pack\":5},{\"t\":3,\"n\":1,\"pack\":5},{\"t\":4,\"n\":1,\"pack\":5},{\"t\":6,\"n\":1},{\"t\":0,\"n\":1,\"pack\":6},{\"t\":3,\"n\":1,\"pack\":6},{\"t\":0,\"n\":1},{\"t\":6,\"n\":1},{\"t\":4,\"n\":2},{\"t\":10,\"n\":1},{\"t\":10,\"n\":1},{\"t\":0,\"n\":1,\"pack\":7},{\"t\":3,\"n\":1,\"pack\":7},{\"t\":4,\"n\":1},{\"t\":2,\"n\":1},{\"t\":4,\"n\":3},{\"t\":9,\"n\":1},{\"t\":0,\"n\":3},{\"t\":0,\"n\":2},{\"t\":4,\"n\":1,\"pack\":8},{\"t\":3,\"n\":1,\"pack\":8},{\"t\":8,\"n\":1,\"pack\":8}],[{\"t\":6,\"n\":1},{\"t\":5,\"n\":1},{\"t\":4,\"n\":1,\"pack\":9},{\"t\":0,\"n\":1,\"pack\":9},{\"t\":10,\"n\":1,\"pack\":9},{\"t\":0,\"n\":1,\"pack\":10},{\"t\":4,\"n\":1,\"pack\":10},{\"t\":4,\"n\":1,\"pack\":11},{\"t\":3,\"n\":1,\"pack\":11},{\"t\":0,\"n\":1,\"pack\":11},{\"t\":5,\"n\":3},{\"t\":4,\"n\":1},{\"t\":3,\"n\":1,\"pack\":12},{\"t\":4,\"n\":1,\"pack\":12},{\"t\":0,\"n\":1,\"pack\":12},{\"t\":3,\"n\":2},{\"t\":2,\"n\":1},{\"t\":3,\"n\":1},{\"t\":10,\"n\":1},{\"t\":9,\"n\":2},{\"t\":3,\"n\":2},{\"t\":9,\"n\":1,\"pack\":13},{\"t\":3,\"n\":1,\"pack\":13}],[{\"t\":4,\"n\":1,\"pack\":14},{\"t\":0,\"n\":1,\"pack\":14},{\"t\":5,\"n\":1,\"pack\":14},{\"t\":0,\"n\":2},{\"t\":3,\"n\":2},{\"t\":4,\"n\":1},{\"t\":6,\"n\":1},{\"t\":3,\"n\":1},{\"t\":10,\"n\":1},{\"t\":0,\"n\":1},{\"t\":5,\"n\":1},{\"t\":0,\"n\":1},{\"t\":8,\"n\":1},{\"t\":5,\"n\":1,\"pack\":15},{\"t\":10,\"n\":1,\"pack\":15},{\"t\":0,\"n\":1,\"pack\":16},{\"t\":9,\"n\":1,\"pack\":16},{\"t\":8,\"n\":1},{\"t\":4,\"n\":2},{\"t\":9,\"n\":1},{\"t\":3,\"n\":1},{\"t\":8,\"n\":1,\"pack\":17},{\"t\":4,\"n\":1,\"pack\":17},{\"t\":9,\"n\":1,\"pack\":17},{\"t\":0,\"n\":1,\"pack\":18},{\"t\":5,\"n\":1,\"pack\":18}],[{\"t\":5,\"n\":1},{\"t\":10,\"n\":1},{\"t\":5,\"n\":1},{\"t\":0,\"n\":1,\"pack\":19},{\"t\":5,\"n\":1,\"pack\":19},{\"t\":6,\"n\":1,\"pack\":19},{\"t\":9,\"n\":2},{\"t\":0,\"n\":1},{\"t\":0,\"n\":1},{\"t\":0,\"n\":2},{\"t\":2,\"n\":1},{\"t\":0,\"n\":1,\"pack\":20},{\"t\":6,\"n\":1,\"pack\":20},{\"t\":3,\"n\":1},{\"t\":0,\"n\":1},{\"t\":4,\"n\":1,\"pack\":21},{\"t\":9,\"n\":1,\"pack\":21},{\"t\":0,\"n\":1,\"pack\":21},{\"t\":3,\"n\":1,\"pack\":22},{\"t\":10,\"n\":1,\"pack\":22},{\"t\":3,\"n\":1,\"pack\":23},{\"t\":4,\"n\":1,\"pack\":23},{\"t\":4,\"n\":1,\"pack\":24},{\"t\":0,\"n\":1,\"pack\":24},{\"t\":3,\"n\":1,\"pack\":24},{\"t\":6,\"n\":1}]],\"guests\":[{\"look\":\"Customer_jp_0\",\"cups\":[{\"drink\":3,\"pour\":[4,0,9,3]}],\"vip\":false,\"couple\":false,\"wait\":0},{\"look\":\"Customer_jp_3\",\"cups\":[{\"drink\":2,\"pour\":[6,0,5]}],\"vip\":false,\"couple\":false,\"wait\":0},{\"look\":\"Customer_jp_4\",\"cups\":[{\"drink\":3,\"pour\":[9,3,4,0]}],\"vip\":false,\"couple\":false,\"wait\":0},{\"look\":\"Customer_kr_0\",\"cups\":[{\"drink\":9,\"pour\":[5,10,4,0]},{\"drink\":9,\"pour\":[4,10,0,5]}],\"vip\":false,\"couple\":false,\"wait\":0},{\"look\":\"Customer_kr_4\",\"cups\":[{\"drink\":8,\"pour\":[5,2]},{\"drink\":2,\"pour\":[0,5,6]}],\"vip\":false,\"couple\":false,\"wait\":0},{\"look\":\"Customer_jp_0\",\"cups\":[{\"drink\":2,\"pour\":[5,6,0]},{\"drink\":7,\"pour\":[4,3,8]}],\"vip\":false,\"couple\":false,\"wait\":0},{\"look\":\"Customer_jp_3\",\"cups\":[{\"drink\":0,\"pour\":[9,3,4,0]},{\"drink\":0,\"pour\":[3,9,0,4]},{\"drink\":3,\"pour\":[9,3,4,0]},{\"drink\":2,\"pour\":[0,5,6]}],\"vip\":false,\"couple\":false,\"wait\":0},{\"look\":\"Customer_jp_4\",\"cups\":[{\"drink\":2,\"pour\":[5,6,0]},{\"drink\":0,\"pour\":[4,3,0,9]},{\"drink\":9,\"pour\":[4,5,0,10]},{\"drink\":8,\"pour\":[5,2]}],\"vip\":false,\"couple\":false,\"wait\":0},{\"look\":\"Customer_kr_0\",\"cups\":[{\"drink\":6,\"pour\":[10,0]},{\"drink\":8,\"pour\":[5,2]}],\"vip\":false,\"couple\":false,\"wait\":0},{\"look\":\"\",\"cups\":[{\"drink\":9,\"pour\":[4,10,5,0]},{\"drink\":2,\"pour\":[6,5,0]},{\"drink\":3,\"pour\":[3,4,0,9]},{\"drink\":0,\"pour\":[9,3,4,0]}],\"vip\":true,\"couple\":false,\"wait\":0},{\"look\":\"\",\"cups\":[{\"drink\":7,\"pour\":[8,3,4]},{\"drink\":9,\"pour\":[5,10,0,4]}],\"vip\":false,\"couple\":false,\"wait\":0},{\"look\":\"\",\"cups\":[{\"drink\":8,\"pour\":[5,2]},{\"drink\":0,\"pour\":[3,0,9,4]}],\"vip\":false,\"couple\":false,\"wait\":0},{\"look\":\"\",\"cups\":[{\"drink\":0,\"pour\":[9,3,4,0]},{\"drink\":8,\"pour\":[5,2]},{\"drink\":7,\"pour\":[8,3,4]},{\"drink\":9,\"pour\":[5,10,4,0]}],\"vip\":true,\"couple\":false,\"wait\":0},{\"look\":\"\",\"cups\":[{\"drink\":3,\"pour\":[9,3,4,0]},{\"drink\":9,\"pour\":[5,10,4,0]}],\"vip\":false,\"couple\":false,\"wait\":0},{\"look\":\"\",\"cups\":[{\"drink\":6,\"pour\":[10,0]}],\"vip\":false,\"couple\":false,\"wait\":0},{\"look\":\"\",\"cups\":[{\"drink\":3,\"pour\":[9,3,4,0]},{\"drink\":3,\"pour\":[9,3,4,0]}],\"vip\":false,\"couple\":false,\"wait\":0},{\"look\":\"\",\"cups\":[{\"drink\":0,\"pour\":[3,4,0,9]}],\"vip\":false,\"couple\":false,\"wait\":0},{\"look\":\"\",\"cups\":[{\"drink\":7,\"pour\":[3,8,4]},{\"drink\":3,\"pour\":[0,9,4,3]}],\"vip\":false,\"couple\":true,\"wait\":0},{\"look\":\"\",\"cups\":[{\"drink\":7,\"pour\":[4,3,8]},{\"drink\":3,\"pour\":[9,3,4,0]}],\"vip\":false,\"couple\":false,\"wait\":0},{\"look\":\"\",\"cups\":[{\"drink\":2,\"pour\":[5,6,0]}],\"vip\":false,\"couple\":false,\"wait\":0}],\"lanes\":5,\"looks\":[\"Customer_jp_0\",\"Customer_jp_3\",\"Customer_jp_4\",\"Customer_kr_0\",\"Customer_kr_4\",\"Customer_jp_0\",\"Customer_jp_3\",\"Customer_jp_4\",\"Customer_kr_0\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"]}",
     "drinks": null,
     "config": {
       "__id__": 333
@@ -5387,7 +5387,7 @@
     "game": {
       "__id__": 263
     },
-    "mode": 0,
+    "mode": 1,
     "deliveredDrinkLimit": 2,
     "countTutorialDrinks": false,
     "useClickLimit": false,
