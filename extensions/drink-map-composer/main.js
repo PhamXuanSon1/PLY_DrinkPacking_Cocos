@@ -4,8 +4,9 @@
  * Drink Map Composer: ghép các prefab NewDrink thành map trên node "Board" của scene đang mở.
  *
  * Mỗi "vị trí" (slot, khai báo trong data/layout.json) giữ đúng một prefab instance:
- *  - slot "node": con trực tiếp của Board, tên cố định (Background, Counter, Station_0...), thứ tự trong
- *    layout.json là thứ tự vẽ.
+ *  - slot "node": con trực tiếp của Board, tên cố định (Background, Counter, Station_0...). Thứ tự vẽ các
+ *    con của Board lấy theo `boardOrder` trong layout (được ghi cả node không phải slot, vd VipLights), không có
+ *    thì theo thứ tự slot trong layout.json.
  *  - slot "anchor": con đầu tiên của một node neo bên trong instance khác (vd CustomerArea/Spot_Right
  *    giữ khách, CustomerArea/PanelRight giữ bong bóng đơn).
  *
@@ -567,10 +568,20 @@ async function relayout(L, uuid) {
     return jobs.length;
 }
 
-/** Đặt node slot mới tạo ngay sau slot đứng trước nó (theo layout) đang có trên Board. */
+/**
+ * Thứ tự vẽ các node con của Board: `boardOrder` trong layout (tên node, gồm cả node không phải slot như VipLights)
+ * nếu có, không thì theo thứ tự các slot node. Slot node không có trong boardOrder được nối vào cuối.
+ */
+function boardOrder(L) {
+    const slots = L.slots.filter(x => x.node).map(x => x.node);
+    if (!Array.isArray(L.boardOrder) || !L.boardOrder.length) return slots;
+    return L.boardOrder.concat(slots.filter(n => !L.boardOrder.includes(n)));
+}
+
+/** Đặt node slot mới tạo ngay sau node đứng trước nó (theo boardOrder) đang có trên Board. */
 async function placeInOrder(L, s, boardUuid, uuid) {
     const kids = (await tree(boardUuid)).children || [];
-    const order = L.slots.filter(x => x.node).map(x => x.node);
+    const order = boardOrder(L);
     const before = order.slice(0, order.indexOf(s.node));
     let to = 0;
     kids.forEach((c, i) => {
@@ -579,20 +590,21 @@ async function placeInOrder(L, s, boardUuid, uuid) {
     await moveChild(boardUuid, kids.findIndex(c => c.uuid === uuid), to);
 }
 
-/** Đảm bảo các slot node đứng đúng thứ tự vẽ trong layout. */
+/** Đảm bảo các node con của Board đứng đúng thứ tự vẽ (boardOrder). Trả về số node đã dời. */
 async function reorder(L, boardUuid) {
-    let prev = -1;
-    for (const s of L.slots) {
-        if (!s.node) continue;
+    let prev = -1, moved = 0;
+    for (const name of boardOrder(L)) {
         const kids = (await tree(boardUuid)).children || [];
-        const idx = kids.findIndex(c => c.name === s.node);
+        const idx = kids.findIndex(c => c.name === name);
         if (idx < 0) continue;
         if (idx > prev) {
             prev = idx;
             continue;
         }
         await moveChild(boardUuid, idx, prev);
+        moved++;
     }
+    return moved;
 }
 
 async function swap(L, s, cur, asset, name, boardUuid, log, prof, cache) {
@@ -851,7 +863,11 @@ exports.methods = {
                 await applyTint(u, s);
                 changed++;
             }
-            await reorder(L, boardUuid);
+            const moved = await reorder(L, boardUuid);
+            if (moved) {
+                log.push(`Sắp lại thứ tự node trong Board (${moved} node)`);
+                changed++;
+            }
             // nối lại liên kết Inspector bị gãy / còn trống vì instance vừa đổi hoặc vừa thêm. Chạy cả khi
             // không đổi slot nào: Ctrl+Z một lần áp dụng không khôi phục liên kết từ Game tới instance cũ,
             // bấm Apply lại là sửa được. uuid component trong prefab instance đổi sau mỗi lần lưu scene nên

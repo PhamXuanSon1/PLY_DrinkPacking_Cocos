@@ -1,6 +1,16 @@
 {
   "note": "Ghi đè layout.json khi scene đang mở là MixBeltScene (khoá sceneLayouts). Mảng slots thay hẳn, level / kinds / themeAlias gộp vào bản gốc.",
   "mapsDir": "db://assets/9.Levels/NewDrink/Maps/MixBelt",
+  "boardOrder": [
+    "Background",
+    "VipLights",
+    "CustomerArea",
+    "ServeCounter",
+    "ToppingLanes",
+    "BottomBar",
+    "ToppingTray",
+    "MixBelt"
+  ],
   "slots": [
     {
       "id": "Background",
