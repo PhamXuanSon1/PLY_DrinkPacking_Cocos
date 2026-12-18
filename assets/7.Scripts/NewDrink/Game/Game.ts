@@ -1,6 +1,6 @@
-import { _decorator, Camera, CCInteger, Component, EventTouch, Input, input, JsonAsset, Node, Vec3, view } from 'cc';
+import { _decorator, Camera, CCInteger, Component, Enum, EventTouch, Input, input, JsonAsset, Node, Vec3, view } from 'cc';
 import { EDITOR } from 'cc/env';
-import { buildLevel, DrinkBookJson, DrinkLevel, LevelJson, randomGrid, seededRandom } from './Data';
+import { buildLevel, DrinkBookJson, DrinkLevel, LevelJson, randomGrid, seededRandom, splitFirstOrder } from './Data';
 import { Config } from './Config';
 import { LevelSource } from './LevelSource';
 import { Board } from './Board';
@@ -15,6 +15,17 @@ import { DRINK_DELIVERED_EVENT, INGREDIENT_TAP_EVENT, LEVEL_LOSE_EVENT, LEVEL_ST
 import { ui } from '../../Manager/UI';
 import { gc } from '../../Tool/GameController';
 const { ccclass, property } = _decorator;
+
+/** Cách mở đầu game: chọn trong Inspector của Game. */
+export enum IntroMode {
+    /** Không tutorial: vào thẳng level chính (banner lễ hội rồi đồng hồ như bình thường). */
+    None = 0,
+    /** Tutorial cũ: màn tutorialLevel riêng (2 khách) có nhân vật nói thoại, xong mới nạp level chính. */
+    Tutorial = 1,
+    /** Lễ hội thay tutorial: popup lễ hội ngay, lượt đầu chỉ 1 khách; trả xong mới mở hàng và đếm giờ. */
+    FestivalFirstOrder = 2,
+}
+Enum(IntroMode);
 
 /**
  * DemoGameController (port LevelController) cho scene có sẵn: mọi node bàn chơi đã được Map Composer "Áp dụng"
@@ -34,8 +45,8 @@ const { ccclass, property } = _decorator;
 @ccclass('Game')
 export class Game extends LevelSource {
     @property({ type: JsonAsset, tooltip: 'File level_xxx.json, chỉ dùng khi levelData trống' }) level: JsonAsset | null = null;
-    @property({ tooltip: 'Bật để chạy màn tutorial trước level chính' }) useTutorial = true;
-    @property({ type: JsonAsset, tooltip: 'Màn tutorial riêng: đúng 2 khách, mỗi khách 1 ly; xong mới nạp level chính', visible(this: Game) { return this.useTutorial; } }) tutorialLevel: JsonAsset | null = null;
+    @property({ type: IntroMode, tooltip: 'Cách mở đầu game.\nNone: vào thẳng level chính.\nTutorial: màn tutorial riêng 2 khách có nhân vật nói thoại (logic cũ).\nFestivalFirstOrder: popup lễ hội ngay, lượt đầu chỉ 1 khách; trả xong order khách đó thì các khách khác mới xếp hàng đi vào và đồng hồ bắt đầu chạy.' }) introMode: IntroMode = IntroMode.Tutorial;
+    @property({ type: JsonAsset, tooltip: 'Màn tutorial riêng: đúng 2 khách, mỗi khách 1 ly; xong mới nạp level chính', visible(this: Game) { return this.introMode === IntroMode.Tutorial; } }) tutorialLevel: JsonAsset | null = null;
     @property({ multiline: true, tooltip: 'JSON level do Map Composer bake (ưu tiên hơn `level`); sửa tay cũng được, lỗi JSON thì dùng `level`' }) levelData = '';
     @property({ type: JsonAsset, tooltip: 'Bảng đồ uống drinks.json (trống = lấy từ Config)' }) drinks: JsonAsset | null = null;
     @property({ type: Config, tooltip: 'Config dữ liệu chung: icon, prefab ly, xu mỗi topping, thời gian chờ thua' }) config: Config | null = null;
@@ -130,13 +141,15 @@ export class Game extends LevelSource {
         if (!main) { console.warn('[Game] chưa có dữ liệu level'); return; }
         this.mainLevel = main;
         const book = (this.drinks ?? this.config?.drinks)?.json as DrinkBookJson | undefined;
-        const tutorial = this.useTutorial && this.tutorialLevel && book
+        const tutorial = this.introMode === IntroMode.Tutorial && this.tutorialLevel && book
             ? buildLevel(this.tutorialLevel.json as LevelJson, book, this.config!.coinPerTopping) : null;
         if (tutorial && (tutorial.customers.length !== 2 || tutorial.customers.some(c => c.length !== 1) || tutorial.cups.length !== 2))
             console.warn('[Game] tutorialLevel cần đúng 2 khách, mỗi khách 1 ly và tổng 2 ly');
-        const lvl = tutorial ?? main;
+        let lvl = tutorial ?? main;
         this.tutorialInProgress = !!tutorial;
         this.tutorialBlocking = !!tutorial;
+        const firstOrder = this.introMode === IntroMode.FestivalFirstOrder;
+        this.firstOrder = firstOrder;
         if (!board || !serve) { console.error('[Game] Thiếu Board hoặc Serve trên Game'); return; }
         const cust = this.resolveBoardLinks(board, serve);
         if (!cust) return;
@@ -147,13 +160,27 @@ export class Game extends LevelSource {
         cust.fullOf = d => this.config!.cup(d.cup)?.full ?? null;
         cust.onAllDone = () => { if (!this.tutorialInProgress) this.win(); };
         cust.running = () => !this.ended && !this.tutorialBlocking;
-        cust.onDrinkDelivered = () => this.node.emit(DRINK_DELIVERED_EVENT, this.tutorialInProgress);
+        cust.onDrinkDelivered = () => this.node.emit(DRINK_DELIVERED_EVENT, this.tutorialInProgress || this.firstOrder);
+        cust.onQueueOpened = () => this.endFirstOrder();
         cust.rightEdge = () => this.edgeX(1);
         serve.onServeFull = () => { if (!this.disableLose) this.lose(); };
+        // Lượt đầu: băng / lane chỉ có ly và nguyên liệu của khách đầu; phần còn lại nạp khi mở hàng (endFirstOrder).
+        this.firstOrderRest = null;
+        if (firstOrder) {
+            const k = Customers.soloIndex(main.customers, main.festival);
+            const split = k >= 0 && main.customers.length > 1
+                ? splitFirstOrder(main, main.customers[k], main.lanes || board.lanes!.columns) : 'không có khách thường cho lượt đầu';
+            if (typeof split === 'string') console.warn('[Game] FestivalFirstOrder: ' + split + ' — dựng nguyên level');
+            else { lvl = split.first; this.firstOrderRest = split.rest; }
+        }
         if ((lvl.scene === 'mixbelt') !== !!board.belt)
             console.warn(`[Game] level ${lvl.number} scene="${lvl.scene}" nhưng Board ${board.belt ? 'có' : 'không có'} MixBelt — có thể sai scene`);
         if (board.belt) {
             this.mainBeltSpeed = board.belt.speed;
+            // Lượt đầu (Lễ hội thay tutorial): băng đứng yên tới khi khách đầu nhận đủ món.
+            if (firstOrder) board.belt.speed = 0;
+            // Ly của khách đầu căn giữa màn hình (n ly dàn đều quanh tâm).
+            if (this.firstOrderRest) board.belt.startXOverride = (lvl.cups.length - 1) * 0.5 * board.belt.spacing;
             if (tutorial) {
                 // Hai ly tutorial đứng yên cạnh nhau: băng không chạy trong tutorial.
                 board.belt.speed = 0;
@@ -163,13 +190,22 @@ export class Game extends LevelSource {
             // Chỉ dừng khi thắng/thua; khoá thao tác / ra store (StoreRedirect) băng vẫn chạy.
             board.belt.canRun = () => !this.ended;
         }
+        // Tạo trước khối / ly của phần còn lại để lúc mở hàng không phải instantiate.
+        if (this.firstOrderRest) board.prewarm(this.firstOrderRest);
         board.build(lvl);
         board.fillStations();
         serve.init();
-        cust.init(lvl.customers, lvl.looks, lvl.festival);
-        this.startTimer(tutorial ? 0 : this.useTimer ? main.festival?.time ?? 0 : 0);
+        const festivalBanner = !tutorial && !!main.festival && !!this.banner;
+        if (firstOrder) {
+            // Lượt đầu không thua; khách đầu đi vào lúc banner tắt dần (không có banner thì vào ngay).
+            this.firstOrderDisableLose = this.disableLose;
+            this.disableLose = true;
+            if (!festivalBanner) cust.init(main.customers, main.looks, main.festival, true);
+        } else cust.init(lvl.customers, lvl.looks, lvl.festival);
+        this.startTimer(tutorial || firstOrder ? 0 : this.useTimer ? main.festival?.time ?? 0 : 0);
+        this.timerHold = firstOrder;
         // Banner FESTIVAL!: chờ intro logo xong rồi chạy; đồng hồ giữ nguyên tới khi banner tắt
-        if (!tutorial && main.festival && this.banner) {
+        if (festivalBanner) {
             this.bannerWait = this.bannerDelay;
             this.timerHold = true;
             this.node.emit('festival-banner-queued');
@@ -287,6 +323,55 @@ export class Game extends LevelSource {
         }
     }
 
+    /**
+     * Lễ hội thay tutorial: chạy banner, khách đầu đi vào canh lúc banner tắt dần (giống beginMainLevel).
+     * Đồng hồ vẫn giữ tới khi khách đầu nhận đủ món (endFirstOrder).
+     */
+    private playFirstOrderBanner() {
+        const main = this.mainLevel!, customers = this.customers!, banner = this.banner!;
+        let customersStarted = false;
+        const startCustomers = () => {
+            if (customersStarted || this.ended) return;
+            customersStarted = true;
+            customers.init(main.customers, main.looks, main.festival, true);
+        };
+        const duration = banner.play(() => {
+            this.unschedule(startCustomers);
+            startCustomers();
+            this.node.emit('festival-banner-finished');
+        });
+        if (customersStarted) return;
+        const enterDelay = Math.max(0, duration - banner.closeDuration * 0.1 - customers.walkDuration * 2 / 3);
+        if (enterDelay > 0) this.scheduleOnce(startCustomers, enterDelay);
+        else startCustomers();
+    }
+
+    /** Khách đầu nhận đủ món: các khách sau xếp hàng đi vào, băng chạy lại, bật luật thua và bắt đầu đếm giờ. */
+    private endFirstOrder() {
+        if (!this.firstOrder) return;
+        this.firstOrder = false;
+        this.disableLose = this.firstOrderDisableLose;
+        const board = this.board, rest = this.firstOrderRest;
+        if (board?.belt) {
+            board.belt.speed = this.mainBeltSpeed;
+            board.belt.startXOverride = null;
+        }
+        if (board && rest) {
+            // Nạp phần còn lại: băng xếp ly mới và chạy lại, nguyên liệu mới trồi từ dưới lên (chặn chạm tới khi trồi xong).
+            this.firstOrderRest = null;
+            board.build(rest);
+            board.fillStations();
+            this.serve?.init();
+            board.lanes!.conceal();
+            const rise = board.lanes!.rise();
+            this.rising = true;
+            this.scheduleOnce(() => { this.rising = false; this.checkMoves(); }, rise);
+        }
+        this.startTimer(this.useTimer ? this.mainLevel?.festival?.time ?? 0 : 0);
+        this.timerHold = false;
+        this.checkMoves();
+    }
+
     /** Đếm giờ festival (TickTimer): dừng khi hết game / bị khoá; về 0 thì thua (trừ disableLose). */
     update(dt: number) {
         if (this.tutorialInProgress) return;
@@ -294,7 +379,8 @@ export class Game extends LevelSource {
             this.bannerWait = Math.max(0, this.bannerWait - dt);
             if (this.bannerWait <= 0 && !this.introLogo?.IsPlaying) {
                 this.bannerWait = -1;
-                this.banner!.play(() => {
+                if (this.firstOrder) this.playFirstOrderBanner();
+                else this.banner!.play(() => {
                     this.startTimer(this.useTimer ? this.mainLevel?.festival?.time ?? 0 : 0);
                     this.timerHold = false;
                     this.node.emit('festival-banner-finished');
@@ -330,6 +416,13 @@ export class Game extends LevelSource {
     tutorialBlocking = false;
     /** Giữ banner lễ hội và đồng hồ cho tới khi tutorial hai khách kết thúc. */
     tutorialInProgress = false;
+    /** Lễ hội thay tutorial: đang ở lượt đầu (chỉ 1 khách, chưa đếm giờ, không thua). */
+    firstOrder = false;
+    private firstOrderDisableLose = false;
+    /** Phần level còn lại sau lượt đầu (null = không tách, dựng nguyên level). */
+    private firstOrderRest: DrinkLevel | null = null;
+    /** Nguyên liệu đang trồi lên lúc mở hàng: chưa cho chạm bàn chơi. */
+    rising = false;
     /** Bot tự chơi của Ply Preview đang chạy: StoreRedirect không khoá màn để ra store. */
     autoPlaying = false;
     /** Bot tự chơi (window.__plyAutoPlay cho Ply Preview). */
@@ -340,7 +433,7 @@ export class Game extends LevelSource {
     /** Chạm xuống: trúng khối lane thì nhấn giữ khối đó (nhớ lane + id ngón); không trúng thì xử lý chạm khác (ly băng chuyền). */
     private onDown(e: EventTouch) {
         // banner FESTIVAL! (kể cả lúc chờ intro logo xong để bật banner) đang che màn: chưa cho chạm bàn chơi
-        if (this.locked || this.tutorialBlocking || this.ended || this.bannerBusy || this.pressed >= 0 || !this.board || !this.board.ready) return;
+        if (this.locked || this.tutorialBlocking || this.rising || this.ended || this.bannerBusy || this.pressed >= 0 || !this.board || !this.board.ready) return;
         const w = this.world(e);
         const lane = this.board.toppingAt(w);
         if (lane >= 0) {
@@ -354,7 +447,7 @@ export class Game extends LevelSource {
         const lane = this.pressed;
         this.pressed = -1;
         this.board!.release(lane);
-        if (this.ended || this.locked || this.tutorialBlocking || this.bannerBusy) return;
+        if (this.ended || this.locked || this.tutorialBlocking || this.rising || this.bannerBusy) return;
         this.board!.tapTopping(lane);
         // Đếm click khối (chỉ khối bấm được, khối bị chặn không tính). Phát sau tapTopping để khối vừa bấm vẫn bay,
         // và phát ngay trong lúc thả tay để lần mở store nằm trong thao tác người chơi (không bị chặn popup).

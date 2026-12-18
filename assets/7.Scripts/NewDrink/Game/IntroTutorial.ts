@@ -1,4 +1,5 @@
 import { _decorator, Component, EventHandler, EventTouch, Input, input, Label, Node, Tween, tween, Vec3 } from 'cc';
+import { IntroMode } from './Game';
 import type { Game } from './Game';
 import type { Board } from './Board';
 import type { Customers } from './Customers';
@@ -128,6 +129,8 @@ export class IntroTutorial extends Component {
 
     start() {
         const game = this.gameNode?.getComponent('Game') as Game | null;
+        // Chỉ Mode Tutorial mới có thoại / màn tutorial riêng.
+        if (game && game.introMode !== IntroMode.Tutorial) { this.node.active = false; return; }
         if (!game?.board || !game.customers || !game.tutorialInProgress || !this.bubble || !this.prompt || !this.dim) {
             console.warn('[IntroTutorial] Thiếu tutorialLevel, Game hoặc node IntroCharacter');
             this.node.active = false;

@@ -126,6 +126,8 @@ export class Lanes extends Component {
     onLoad() {
         // trong editor (không phải preview) chỉ chạy phần xem trước, không đụng tới trạng thái game
         if (EDITOR_NOT_IN_PREVIEW) return;
+        // lane / belt thừa (prefab dựng sẵn nhiều hơn laneCount) có thể còn bật trong scene: tắt + xếp lại theo laneCount
+        this.applyLaneCount();
         this.beltBase = this.belts.map(b => b.position.y);
         this.beltOffset = this.belts.map(() => 0);
         this.beltCur = this.belts.map(() => 0);

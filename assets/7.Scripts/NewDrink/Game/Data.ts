@@ -293,3 +293,46 @@ export function randomGrid(cups: DrinkDef[], o: RandomGridOpts, rnd: () => numbe
     }
     return grid;
 }
+
+/**
+ * Lễ hội thay tutorial (Game, Mode FestivalFirstOrder): tách level thành lượt đầu và phần còn lại.
+ * - first: ly = các món khách đầu gọi (mỗi món 1 ly cùng id, lấy theo thứ tự `cups`); lưới = đúng topping của các ly đó,
+ *   mỗi lane một ô ở đầu lane.
+ * - rest: `cups` bỏ các ly trên; lưới bỏ đúng số topping tương ứng (ô nhiều phần trừ 1, ô 1 phần thì xoá;
+ *   ưu tiên ô không thuộc pack, nằm sâu nhất trong lane để phần đầu lane giữ như thiết kế).
+ * Trả chuỗi lý do nếu level không có ly / topping khớp — khi đó Game dựng nguyên level như cũ.
+ */
+export function splitFirstOrder(level: DrinkLevel, orders: DrinkDef[], columns: number): { first: DrinkLevel; rest: DrinkLevel } | string {
+    const restCups = level.cups.slice();
+    const firstCups: DrinkDef[] = [];
+    for (const o of orders) {
+        const i = restCups.findIndex(c => c.id === o.id);
+        if (i < 0) return `không có ly ${o.id} trong cups cho khách đầu`;
+        firstCups.push(restCups.splice(i, 1)[0]);
+    }
+    const restGrid = level.grid.map(lane => lane.map(t => new Tile(t.topping, t.count, t.pack)));
+    const need: string[] = [];
+    for (const c of firstCups) for (const t of c.toppings) need.push(t);
+    for (const id of need) {
+        // chọn ô: không pack trước, rồi ô nằm sâu nhất (chỉ số lớn nhất) trong lane
+        let best: { l: number; k: number } | null = null, bestRank = Infinity;
+        restGrid.forEach((lane, l) => lane.forEach((t, k) => {
+            if (t.topping !== id) return;
+            const rank = (t.pack > 0 ? 1e6 : 0) - k;
+            if (rank < bestRank) { bestRank = rank; best = { l, k }; }
+        }));
+        if (!best) return `lưới thiếu topping ${id} cho ly của khách đầu`;
+        const { l, k } = best as { l: number; k: number };
+        const tile = restGrid[l][k];
+        if (tile.count > 1) tile.count--;
+        else restGrid[l].splice(k, 1);
+    }
+    const cols = Math.max(1, columns);
+    const firstGrid: Tile[][] = [];
+    for (let i = 0; i < Math.min(cols, need.length); i++) firstGrid.push([]);
+    need.forEach((id, i) => firstGrid[i % cols].push(new Tile(id, 1)));
+    return {
+        first: { ...level, cups: firstCups, grid: firstGrid },
+        rest: { ...level, cups: restCups, grid: restGrid },
+    };
+}

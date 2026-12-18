@@ -97,6 +97,7 @@ export class Customers extends Component {
     @property({ tooltip: 'Thời gian một nhịp nhún khi nhận món (giây)' }) receiveBeatDuration = 0.22;
     @property({ tooltip: 'Giữ mặt vui bao lâu sau khi nhận món rồi quay về mặt thường / giận (giây)' }) receiveHappyTime = 0.6;
 
+    @property({ type: Node, group: 'Lượt đầu', tooltip: 'Chỗ đứng của khách lượt đầu (Mode FestivalFirstOrder, chỉ 1 khách): con của CustomerArea, kéo X để chỉnh. Trống = điểm giữa Spot_Right và Spot_Left. Bong bóng order / chat bên phải dời theo trong lượt đầu.' }) soloSpot: Node | null = null;
     @property({ type: [Prefab], group: 'Festival', tooltip: 'Prefab khách VIP (Customer_<vùng>_5) cho khách VIP của festival' }) vipPrefabs: Prefab[] = [];
     @property({ group: 'Festival', displayName: 'Giữ VIP bên trái', tooltip: 'VIP giữ Spot_Left và khách thường kế tiếp đi sang Spot_Right. Nếu khách kế tiếp cũng là VIP thì dồn hàng như bình thường.' }) keepVipLeft = true;
     @property({ type: Prefab, group: 'Festival', tooltip: 'Prefab VipSpotlight (hào quang sau lưng khách VIP); trống = không có' }) spotlightPrefab: Prefab | null = null;
@@ -121,6 +122,8 @@ export class Customers extends Component {
     onAllDone: () => void = () => { };
     /** Báo số khách đã nhận đủ món và rời quầy; tutorial dùng để chờ 2 khách đầu. */
     onCustomerDone: (count: number) => void = () => { };
+    /** Lượt đầu (Lễ hội thay tutorial) xong: khách đầu đã đủ món, các khách sau bắt đầu xếp hàng đi vào. */
+    onQueueOpened: () => void = () => { };
     /** Serve đã giao thành công một ly cho khách. */
     onDrinkDelivered: () => void = () => { };
     /** Game gán: còn đang chơi không (hết game thì Chat ngừng đếm giờ). */
@@ -136,6 +139,13 @@ export class Customers extends Component {
     slots: (Active | null)[] = [null, null, null, null];
     /** Số khách đã nhận đủ món. */
     doneCount = 0;
+    /** Lượt đầu: chỉ khách đầu tiên được vào, các khách sau chờ tới khi khách đầu nhận đủ món (openQueue). */
+    get soloFirst() { return this.solo; }
+    private solo = false;
+    /** Khách lượt đầu (đứng ở soloSpot thay cho Spot_Right). */
+    private soloActive: Active | null = null;
+    /** Node UI bên phải đang bị dời theo khách lượt đầu, kèm vị trí local gốc để trả về. */
+    private soloShifted: { node: Node; base: Vec3 }[] = [];
     private crowd: Node | null = null;
     /** order của từng khách theo thứ tự xuất hiện */
     private data: DrinkDef[][] = [];
@@ -199,6 +209,9 @@ export class Customers extends Component {
             const v = Math.round(255 * t * (i > 1 ? this.queueDarken : 1));
             return new Color(v, v, v, 255);
         });
+        // bong bóng order bake sẵn trong scene: ẩn ngay, tới khi có khách đứng trước quầy mới mở
+        this.panelRight?.clear();
+        this.panelLeft?.clear();
         // khách đặt sẵn trong chỗ đứng: nhận làm khách đầu tiên theo đúng chỗ
         for (const s of this.spots) {
             for (const c of s.children.slice()) {
@@ -219,7 +232,7 @@ export class Customers extends Component {
      * Bắt đầu level (Game gọi): customers[i] = các món khách i order; looks[i] = tên prefab khách i (Map Composer), '' = ngẫu nhiên.
      * Trả hết khách cũ về pool, đóng 2 bong bóng order, cho khách mới đi vào theo kiểu mở màn.
      */
-    init(customers: DrinkDef[][], looks: string[] = [], fest: { vipTime: number; vips: Set<number>; couples: Set<number>; waits?: Map<number, number> } | null = null) {
+    init(customers: DrinkDef[][], looks: string[] = [], fest: { vipTime: number; vips: Set<number>; couples: Set<number>; waits?: Map<number, number> } | null = null, soloFirst = false) {
         this.data = customers.map(c => c.slice());
         this.looks = looks.slice();
         this.vipLists.clear();
@@ -234,6 +247,10 @@ export class Customers extends Component {
         });
         this.prewarmFestival();
         this.nextData = 0;
+        this.restoreSoloShift();
+        this.soloActive = null;
+        this.solo = soloFirst && this.data.length > 1;
+        if (this.solo) this.promoteSoloCustomer();
         this.doneCount = 0;
         this.requeued = 0;
         // huỷ hẹn giờ của level trước (khách đi ra sau leaveDelay, khách chờ đi vào): chạy lại init khi còn hẹn giờ cũ
@@ -379,6 +396,7 @@ export class Customers extends Component {
 
     /** Vị trí chỗ đứng của khách (khách đôi lệch phải coupleShift, tỉ lệ theo scale chỗ). */
     private spotPos(a: Active, spot: number): Vec3 {
+        if (a === this.soloActive && spot === SpotRight) return this.soloPos();
         const p = this.pos[spot].clone();
         if (!a.couple || !this.scales[SpotLeft]) return p;
         p.x += this.pxLocal(this.coupleShift * this.scales[spot] / this.scales[SpotLeft]);
@@ -568,9 +586,84 @@ export class Customers extends Component {
         this.pool(a.prefab).push(a.visual.node);
     }
 
+    /** Chỉ số khách sẽ đi vào lượt đầu: khách thường đầu tiên (không VIP / khách đôi); -1 = không có. Game dùng để tách level. */
+    static soloIndex(customers: DrinkDef[][], fest: { vips: Set<number>; couples: Set<number> } | null): number {
+        if (!fest) return customers.length ? 0 : -1;
+        for (let k = 0; k < customers.length; k++) if (!fest.vips.has(k) && !fest.couples.has(k)) return k;
+        return -1;
+    }
+
+    /**
+     * Lượt đầu: khách đầu phải là khách thường (không VIP / khách đôi) và không có đồng hồ chờ.
+     * Khách số 0 là VIP / khách đôi thì đổi chỗ với khách thường đầu tiên.
+     */
+    private promoteSoloCustomer() {
+        const special = (list: DrinkDef[]) => this.vipLists.has(list) || this.coupleLists.has(list);
+        if (special(this.data[0])) {
+            const k = this.data.findIndex(list => !special(list));
+            if (k < 0) {
+                console.warn('[Customers] Lượt đầu cần một khách thường, level toàn khách VIP / khách đôi');
+                this.solo = false;
+                return;
+            }
+            console.warn(`[Customers] Khách số 0 là VIP / khách đôi: đưa khách thường số ${k} lên đi vào lượt đầu`);
+            const [list] = this.data.splice(k, 1);
+            this.data.unshift(list);
+            const [look] = this.looks.splice(k, 1);
+            this.looks.unshift(look ?? '');
+        }
+        this.waitOf.delete(this.data[0]);
+    }
+
+    /** Chỗ đứng khách lượt đầu (local Crowd): soloSpot, trống thì giữa Spot_Right và Spot_Left. */
+    private soloPos(): Vec3 {
+        if (this.soloSpot?.isValid) return this.crowd!.inverseTransformPoint(new Vec3(), this.soloSpot.worldPosition);
+        const r = this.pos[SpotRight], l = this.pos[SpotLeft];
+        return new Vec3((r.x + l.x) / 2, r.y, r.z);
+    }
+
+    /** Node UI của chỗ phải dời theo khách lượt đầu: bong bóng order (PanelRight) và bong bóng chat (ChatRight). */
+    private soloFollowNodes(): Node[] {
+        const top = (n: Node | null) => { while (n && n.parent && n.parent !== this.node) n = n.parent; return n && n.parent === this.node ? n : null; };
+        const list = [top(this.panelRight?.node ?? null), this.node.getChildByName('ChatRight')];
+        return list.filter((n, i): n is Node => !!n && list.indexOf(n) === i);
+    }
+
+    /** Dời bong bóng order / chat bên phải theo khoảng lệch Spot_Right -> chỗ đứng lượt đầu. */
+    private applySoloShift() {
+        this.restoreSoloShift();
+        const right = this.spots[SpotRight];
+        if (!right || !this.crowd) return;
+        const soloW = Vec3.transformMat4(new Vec3(), this.soloPos(), this.crowd.worldMatrix);
+        const dxW = soloW.x - right.worldPosition.x;
+        if (Math.abs(dxW) < 1e-4) return;
+        for (const node of this.soloFollowNodes()) {
+            this.soloShifted.push({ node, base: node.position.clone() });
+            const w = node.worldPosition;
+            node.setWorldPosition(w.x + dxW, w.y, w.z);
+        }
+    }
+
+    /** Trả bong bóng order / chat bên phải về chỗ cũ. */
+    private restoreSoloShift() {
+        for (const { node, base } of this.soloShifted) if (node.isValid) node.setPosition(base);
+        this.soloShifted = [];
+    }
+
+    /** Khách đầu nhận đủ món: mở hàng, các khách sau đi vào theo kiểu mở màn. */
+    private openQueue() {
+        if (!this.solo) return;
+        this.solo = false;
+        this.intro = true;
+        this.fillTail();
+        this.intro = false;
+        this.onQueueOpened();
+    }
+
     /** Lấp các chỗ trống bằng khách kế tiếp: khách mới xuất hiện lệch trái enterOffset rồi đi vào chỗ. */
     private fillTail() {
         for (let i = 0; i < this.slots.length; i++) {
+            if (this.solo && this.nextData >= 1) break;
             if (this.slots[i] || this.nextData >= this.data.length || !this.spots[i]) continue;
             if (i === SpotRight) this.skipVip();
             const list = this.data[this.nextData];
@@ -580,6 +673,7 @@ export class Customers extends Component {
             a.vip = vip;
             this.slots[i] = a;
             this.nextData++;
+            if (this.solo && i === SpotRight) { this.soloActive = a; this.applySoloShift(); }
             const v = a.visual;
             v.node.active = true;
             v.stopAnim();
@@ -647,6 +741,11 @@ export class Customers extends Component {
     private onArrived(a: Active, from: number) {
         const panel = this.panelOf(a.spot);
         if (!panel) return;
+        // khách thường đầu tiên tới chỗ phải sau lượt đầu: bong bóng phải về lại chỗ cũ
+        if (a.spot === SpotRight && a !== this.soloActive && this.soloShifted.length) {
+            this.restoreSoloShift();
+            this.soloActive = null;
+        }
         const transfer = from === SpotLeft && a.spot === SpotRight;
         panel.tintBubble(a.couple ? this.coupleBubble : Color.WHITE);
         panel.screenRight ??= () => this.rightEdge();
@@ -782,6 +881,7 @@ export class Customers extends Component {
         if (done) {
             this.doneCount++;
             this.onCustomerDone(this.doneCount);
+            if (this.solo) this.openQueue();
         }
         if (done && this.doneCount >= this.total) this.onAllDone();
         this.compact();

@@ -103,6 +103,12 @@ export class Board extends Component {
         this.serve!.hasHeld = () => this.hasHeld;
     }
 
+    /** Tạo trước khối lane + ly cho một level sẽ nạp sau (gọi trước build của level hiện tại; build sau đó trả khối về pool). */
+    prewarm(level: DrinkLevel) {
+        this.lanes!.init(level.grid, id => this.icon(id));
+        this.prewarmCups(level);
+    }
+
     /** Kho ly ẩn dùng chung cho mọi trạm, theo tên prefab (mỗi loại 1 ly). */
     private cupCache = new Map<string, Node>();
 

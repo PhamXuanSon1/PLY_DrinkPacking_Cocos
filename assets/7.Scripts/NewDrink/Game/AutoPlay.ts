@@ -90,9 +90,9 @@ export class AutoPlay {
                 (intro as IntroTutorial).advanceForAutoPlay();
             return;
         }
-        if (!b || !b.ready || g.bannerBusy || this.pending) return;
+        if (!b || !b.ready || g.bannerBusy || g.rising || this.pending) return;
         // Cả hai mode đều hoàn thành tutorial trước; chỉ cố tình chơi lỗi trong level chính.
-        const lose = this.mode === 'lose' && !g.tutorialInProgress;
+        const lose = this.mode === 'lose' && !g.tutorialInProgress && !g.firstOrder;
         const lane = lose ? b.autoPickLose() : b.autoPick(this.idle * this.interval >= 4);
         if (lane < 0 || !b.press(lane)) { this.idle++; return; }
         this.idle = 0;
