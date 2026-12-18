@@ -51,7 +51,7 @@ export class MixBelt extends Component {
     onExited: (s: number) => void = () => { };
     /** Board gán: có trạm quay vòng hoặc đổi vùng nhận, sau khi cập nhật toàn bộ vị trí. */
     onStationsChanged: () => void = () => { };
-    /** Board gán: băng có được chạy không (hết game / khoá thao tác thì dừng). */
+    /** Game gán: băng có được chạy không (thắng/thua thì dừng; khoá thao tác vẫn chạy). */
     canRun: () => boolean = () => true;
     /** Board gán: trạm s còn topping đang bay tới -> giữ ở exitX, chưa quay về cuối hàng (lưới an toàn khi lag frame). */
     holdAtExit: (s: number) => boolean = () => false;
@@ -129,7 +129,7 @@ export class MixBelt extends Component {
         if (!this.built || !this.canRun()) return;
         const dx = this.speed * dt;
         if (dx <= 0) {
-            // Tutorial giữ trạm đứng yên, nhưng vùng nhận topping vẫn phải theo viewport sau khi Canvas cập nhật.
+            // Tốc độ bằng 0: vùng nhận topping vẫn phải theo viewport sau khi Canvas cập nhật.
             if (this.refreshZone()) this.onStationsChanged();
             return;
         }

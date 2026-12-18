@@ -82,6 +82,7 @@ export class Game extends LevelSource {
     /** Giây còn phải chờ trước khi chạy banner (< 0 = không có banner chờ chạy). */
     private bannerWait = -1;
     private mainLevel: DrinkLevel | null = null;
+    /** Tốc độ băng đã setup; tutorial cho băng đứng yên rồi trả lại khi vào màn chính. */
     private mainBeltSpeed = 0;
 
     /**
@@ -154,12 +155,13 @@ export class Game extends LevelSource {
         if (board.belt) {
             this.mainBeltSpeed = board.belt.speed;
             if (tutorial) {
-                // Hai ly tutorial đứng yên cạnh nhau như các trạm pha của PlayScene.
+                // Hai ly tutorial đứng yên cạnh nhau: băng không chạy trong tutorial.
                 board.belt.speed = 0;
                 board.belt.startXOverride = board.belt.spacing * 0.5;
             }
             board.belt.edges = () => [this.edgeX(0), this.edgeX(1)];
-            board.belt.canRun = () => !this.ended && !this.locked;
+            // Chỉ dừng khi thắng/thua; khoá thao tác / ra store (StoreRedirect) băng vẫn chạy.
+            board.belt.canRun = () => !this.ended;
         }
         board.build(lvl);
         board.fillStations();
@@ -322,7 +324,7 @@ export class Game extends LevelSource {
         return this.camera.screenToWorld(new Vec3(loc.x, loc.y, 0), this.tmp);
     }
 
-    /** Khoá thao tác bàn chơi từ ngoài (StoreRedirect khi đủ số click / hết giờ). */
+    /** Khoá thao tác bàn chơi từ ngoài (StoreRedirect khi đủ số click / hết giờ / đủ số ly). */
     inputLocked = false;
     /** IntroTutorial đang hiện thoại: chặn chạm bàn chơi nhưng vẫn nhận chạm để chuyển thoại. */
     tutorialBlocking = false;
