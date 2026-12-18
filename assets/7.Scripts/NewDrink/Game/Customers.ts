@@ -103,6 +103,7 @@ export class Customers extends Component {
     @property({ type: Prefab, group: 'Festival', tooltip: 'Prefab VipSpotlight (hào quang sau lưng khách VIP); trống = không có' }) spotlightPrefab: Prefab | null = null;
     @property({ tooltip: 'Hào quang rộng bằng bề ngang thân khách × hệ số này (gốc 1.5)', group: 'Festival' }) spotlightWidthRatio = 1.5;
     @property({ type: Node, group: 'Festival', tooltip: 'Node chứa hào quang dự phòng khi chưa dùng. Khi bật, hào quang chuyển vào Crowd, vẽ ngay sau VIP và che khách xếp hàng phía sau.' }) lightLayer: Node | null = null;
+    @property({ type: [Prefab], group: 'Festival', tooltip: 'Prefab khách đôi (nam đứng trước + nữ đi kèm phía sau, theo CustomerView.gender / customers.json). Trống hoặc thiếu một giới thì lấy giới đó trong danh sách random (prefabs). Không ảnh hưởng khách thường.' }) couplePrefabs: Prefab[] = [];
     @property({ type: SpriteFrame, group: 'Festival', tooltip: 'Tim nhún trên đầu khách đôi (CoupleHeart)' }) coupleHeart: SpriteFrame | null = null;
     @property({ group: 'Festival', tooltip: 'Vị trí khách đi kèm so với khách chính (px local prefab khách; gốc −1.43, 0.07 unit)' }) partnerOffset = new Vec3(-143, 7, 0);
     @property({ group: 'Festival', tooltip: 'Scale khách đi kèm so với khách chính (gốc 0.96)' }) partnerScale = 0.96;
@@ -171,6 +172,8 @@ export class Customers extends Component {
     private vipWait = 0;
     /** thời gian chờ riêng theo order của khách (level festival.waits), ghi đè vipWait */
     private waitOf = new Map<DrinkDef[], number>();
+    /** khách đôi: tên prefab người đi kèm do level chọn (theo order của khách) */
+    private partnerOf = new Map<DrinkDef[], string>();
     /** Hào quang VIP tạo sẵn (≤ 2 khách VIP cùng đứng trước quầy) */
     private lights: VipSpotlight[] = [];
     /** Hào quang -> node khách nó bám theo (giữ cả lúc đang tắt dần). */
@@ -232,18 +235,24 @@ export class Customers extends Component {
      * Bắt đầu level (Game gọi): customers[i] = các món khách i order; looks[i] = tên prefab khách i (Map Composer), '' = ngẫu nhiên.
      * Trả hết khách cũ về pool, đóng 2 bong bóng order, cho khách mới đi vào theo kiểu mở màn.
      */
-    init(customers: DrinkDef[][], looks: string[] = [], fest: { vipTime: number; vips: Set<number>; couples: Set<number>; waits?: Map<number, number> } | null = null, soloFirst = false) {
+    init(customers: DrinkDef[][], looks: string[] = [], fest: { vipTime: number; vips: Set<number>; couples: Set<number>; waits?: Map<number, number>; partners?: Map<number, string> } | null = null, soloFirst = false) {
         this.data = customers.map(c => c.slice());
         this.looks = looks.slice();
         this.vipLists.clear();
         this.coupleLists.clear();
         this.waitOf.clear();
+        this.partnerOf.clear();
         this.vipWait = fest ? Math.max(0, fest.vipTime) : 0;
         if (fest) this.data.forEach((list, k) => {
             const w = fest.waits?.get(k);
-            if (w && w > 0) this.waitOf.set(list, w);
+            // 0 = level tắt đồng hồ của khách này (VIP không đếm giờ), không lấy vipWait
+            if (w !== undefined && w >= 0) this.waitOf.set(list, w);
             if (fest.vips.has(k)) this.vipLists.add(list);
-            else if (fest.couples.has(k)) this.coupleLists.add(list);
+            else if (fest.couples.has(k)) {
+                this.coupleLists.add(list);
+                const pn = fest.partners?.get(k);
+                if (pn) this.partnerOf.set(list, pn);
+            }
         });
         this.prewarmFestival();
         this.nextData = 0;
@@ -336,19 +345,60 @@ export class Customers extends Component {
         return a;
     }
 
-    /** Khách VIP: prefab trong vipPrefabs; không có thì null (khách thường thay thế nhưng vẫn là VIP). */
-    private spawnVip(orders: DrinkDef[]): Active | null {
-        const p = this.pick(this.vipPrefabs);
+    /**
+     * Khách VIP: level chọn mặt VIP (Customer_<vùng>_5, trong vipPrefabs / levelPrefabs) thì dùng đúng mặt đó,
+     * không thì random trong vipPrefabs; không có VIP nào thì null (khách thường thay thế nhưng vẫn là VIP).
+     */
+    private spawnVip(orders: DrinkDef[], look = ''): Active | null {
+        let named: Prefab | null = null;
+        if (look) {
+            named = /_5$/.test(look) ? this.prefabNamed(look) : null;
+            if (!named) console.warn(`[Customers] Khách VIP: ${look} không phải prefab VIP (Customer_<vùng>_5) hoặc chưa bake -> random VIP`);
+        }
+        const p = named ?? this.pick(this.vipPrefabs);
         return p ? this.activeOf(this.take(p), orders) : null;
     }
 
-    /** Khách đôi (SpawnCouple): nữ đứng trước + nam đi kèm phía sau, cả hai random trong prefabs; thiếu một giới thì null. */
-    private spawnCouple(orders: DrinkDef[]): Active | null {
-        const list = this.prefabs.filter(p => !!p);
-        const females = list.filter(p => this.genderOfPrefab(p) === 2), males = list.filter(p => this.genderOfPrefab(p) === 1);
-        if (!females.length || !males.length) return null;
-        const front = this.activeOf(this.take(females[Math.floor(Math.random() * females.length)]), orders);
-        const pn = this.take(males[Math.floor(Math.random() * males.length)]);
+    /** Prefab giới `g` cho khách đôi: ưu tiên couplePrefabs, không có giới đó thì lấy trong prefabs (random). */
+    private coupleOf(g: number): Prefab[] {
+        const own = this.couplePrefabs.filter(p => !!p && this.genderOfPrefab(p) === g);
+        return own.length ? own : this.prefabs.filter(p => !!p && this.genderOfPrefab(p) === g);
+    }
+
+    /** Prefab khách theo tên trong mọi danh sách (prefabs, levelPrefabs, couplePrefabs, vipPrefabs); không có thì null. */
+    private prefabNamed(name: string): Prefab | null {
+        if (!name) return null;
+        for (const list of [this.prefabs, this.levelPrefabs, this.couplePrefabs, this.vipPrefabs]) {
+            const p = list.find(x => x && x.data.name === name);
+            if (p) return p;
+        }
+        console.warn(`[Customers] Khách đôi: không có prefab ${name} trong prefabs / levelPrefabs / couplePrefabs (bake lại level) -> random`);
+        return null;
+    }
+
+    /**
+     * Khách đôi (SpawnCouple): khách đứng trước + người đi kèm phía sau. Level chọn mặt thì dùng đúng mặt đó
+     * (`look` = khách đứng trước, `partner` = người đi kèm); không chọn thì random nam (đứng trước) / nữ (đi kèm) trong couplePrefabs
+     * (thiếu giới nào thì lấy trong prefabs). Không đủ cả hai người thì null (thành khách thường).
+     */
+    private spawnCouple(orders: DrinkDef[], look = '', partner = ''): Active | null {
+        // không cho cặp cùng giới: mặt level chọn sai giới (khách đứng trước phải nam, đi kèm phải nữ) thì random lại
+        const ofGender = (name: string, g: number) => {
+            const p = this.prefabNamed(name);
+            if (p && this.genderOfPrefab(p) !== g) {
+                console.warn(`[Customers] Khách đôi: ${name} không phải ${g === 2 ? 'nữ' : 'nam'} -> random người ${g === 1 ? 'đứng trước' : 'đi kèm'}`);
+                return null;
+            }
+            return p;
+        };
+        const fp = ofGender(look, 1) ?? this.pick(this.coupleOf(1));
+        const mp = ofGender(partner, 2) ?? this.pick(this.coupleOf(2));
+        if (!fp || !mp) {
+            console.warn(`[Customers] Khách đôi thiếu ${!fp ? 'khách nam (gender 1)' : 'khách nữ (gender 2)'} trong couplePrefabs / prefabs và level không chọn mặt -> thành khách thường`);
+            return null;
+        }
+        const front = this.activeOf(this.take(fp), orders);
+        const pn = this.take(mp);
         const pv = pn.getComponent(CustomerView);
         // khách đi kèm là con của khách chính, vẽ sau lưng (sibling 0), bám theo mọi bước đi / scale / tint
         pn.setParent(front.visual.node, false);
@@ -668,7 +718,7 @@ export class Customers extends Component {
             if (i === SpotRight) this.skipVip();
             const list = this.data[this.nextData];
             const vip = this.vipLists.has(list);
-            const a = (vip ? this.spawnVip(list) : this.coupleLists.has(list) ? this.spawnCouple(list) : null)
+            const a = (vip ? this.spawnVip(list, this.looks[this.nextData] || '') : this.coupleLists.has(list) ? this.spawnCouple(list, this.looks[this.nextData] || '', this.partnerOf.get(list) || '') : null)
                 ?? this.spawn(list, i, this.looks[this.nextData] || '');
             a.vip = vip;
             this.slots[i] = a;

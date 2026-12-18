@@ -11,9 +11,10 @@ export interface TileJson { t?: number; n?: number; pack?: number; hidden?: bool
 export interface CupJson { drink: number; pour?: number[]; ice?: number; hidden?: boolean }
 /**
  * Festival (level scene "mixbelt"): time = giây chơi (hết giờ thua), vip / couple = chỉ số khách (theo `customers` JSON)
- * là khách VIP (có đồng hồ chờ vipTime giây) / khách đôi.
+ * là khách VIP (có đồng hồ chờ vipTime giây) / khách đôi. partners[i] = tên prefab người đi kèm của khách đôi i ('' = random);
+ * khách nam đứng trước của khách đôi lấy theo `looks` như khách thường.
  */
-export interface FestivalJson { time?: number; vipTime?: number; vip?: number[]; couple?: number[]; waits?: number[] }
+export interface FestivalJson { time?: number; vipTime?: number; vip?: number[]; couple?: number[]; waits?: number[]; partners?: string[] }
 /** File level: customers = các order (mảng chỉ số món) theo thứ tự khách; cups = thứ tự ly; grid = các cột topping. */
 export interface LevelJson {
     level?: number; hard?: string; scene?: string; stock?: number[];
@@ -47,6 +48,8 @@ export interface Festival {
     couples: Set<number>;
     /** thời gian chờ riêng của khách (chỉ số khách -> giây), ghi đè vipTime; khách thường có giá trị này cũng đếm giờ */
     waits: Map<number, number>;
+    /** khách đôi: chỉ số khách -> tên prefab người đi kèm (không có = random) */
+    partners: Map<number, string>;
 }
 
 /** Level đã dựng xong, sẵn sàng cho Board: khách, ly theo thứ tự lên băng chuyền, grid topping theo cột. */
@@ -87,7 +90,7 @@ export function buildLevel(json: LevelJson, book: DrinkBookJson, coinPerTopping 
     const customers: DrinkDef[][] = [];
     const looks: string[] = [];
     const fj = json.festival;
-    const festival: Festival | null = fj ? { time: Math.max(0, fj.time ?? 0), vipTime: Math.max(0, fj.vipTime ?? 0), vips: new Set(), couples: new Set(), waits: new Map() } : null;
+    const festival: Festival | null = fj ? { time: Math.max(0, fj.time ?? 0), vipTime: Math.max(0, fj.vipTime ?? 0), vips: new Set(), couples: new Set(), waits: new Map(), partners: new Map() } : null;
     // bỏ món sai chỉ số; khách không còn món nào thì bỏ luôn (looks bỏ theo để giữ song song với customers)
     (json.customers ?? []).forEach((order, i) => {
         const list = order.filter(d => d >= 0 && d < drinks.length).map(d => drinks[d]);
@@ -96,7 +99,11 @@ export function buildLevel(json: LevelJson, book: DrinkBookJson, coinPerTopping 
         if (festival && fj!.vip && fj!.vip.indexOf(i) >= 0) festival.vips.add(customers.length);
         if (festival && fj!.couple && fj!.couple.indexOf(i) >= 0) festival.couples.add(customers.length);
         const w = fj && fj.waits ? Number(fj.waits[i]) : 0;
+        // > 0 = giây chờ riêng; < 0 = không đếm giờ (khách VIP không có đồng hồ); 0 / không có = mặc định
         if (festival && w > 0) festival.waits.set(customers.length, w);
+        else if (festival && w < 0) festival.waits.set(customers.length, 0);
+        const pn = fj && fj.partners ? String(fj.partners[i] ?? '') : '';
+        if (festival && pn && festival.couples.has(customers.length)) festival.partners.set(customers.length, pn);
         customers.push(list);
         looks.push(String(json.looks?.[i] ?? ''));
     });
