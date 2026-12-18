@@ -2,10 +2,10 @@ import { _decorator, Component, Enum, game, Node } from 'cc';
 import { ui } from '../Manager/UI';
 import { gc } from '../Tool/GameController';
 import { Game } from '../NewDrink/Game/Game';
-import { DRINK_DELIVERED_EVENT, INGREDIENT_TAP_EVENT, LEVEL_LOSE_EVENT, LEVEL_START_EVENT, LEVEL_WIN_EVENT } from './GameEvents';
+import { CUSTOMER_DONE_EVENT, DRINK_DELIVERED_EVENT, INGREDIENT_TAP_EVENT, LEVEL_LOSE_EVENT, LEVEL_START_EVENT, LEVEL_WIN_EVENT } from './GameEvents';
 const { ccclass, property } = _decorator;
 
-export enum StoreRedirectMode { ClickOrTime = 0, DeliveredDrinks = 1 }
+export enum StoreRedirectMode { ClickOrTime = 0, DeliveredDrinks = 1, CustomersDone = 2 }
 Enum(StoreRedirectMode);
 
 /**
@@ -15,6 +15,9 @@ Enum(StoreRedirectMode);
  *   Khối ở lần click thứ `clickLimit` vẫn bay bình thường.
  * - Thua: nếu `loseUsesEndcard` (mặc định) thì KHÔNG tự ra store, để endcard thua (LosePopup) hiện + chạy xong
  *   animation rồi người chơi chạm mới ra store. Tắt `loseUsesEndcard` (scene không có endcard thua) thì ra store sau `loseDelay` giây.
+ * - CustomersDone: đủ `customerLimit` khách nhận đủ món (chỉ đếm khách VIP nếu bật `vipOnly`) thì khoá bàn chơi,
+ *   click tiếp ở bất kỳ đâu mới ra store. Khách VIP (khi bật `vipAutoStore`): khoá ngay, bỏ qua click, đợi mưa tiền rơi
+ *   xong rồi tự ra store. Hết giờ festival trước đó thì thua -> endcard thua như trên.
  * Sau khi đã ra store, mọi click tiếp theo đều mở lại store. Thắng thì tắt luật này (WinPopup tự lo CTA).
  *
  * Chỉ đếm click khối nguyên liệu bấm được (INGREDIENT_TAP_EVENT do Game phát lúc thả tay);
@@ -26,7 +29,7 @@ export class StoreRedirect extends Component {
     @property({ type: Game, tooltip: 'Component Game của màn chơi: phát sự kiện màn chơi (GameEvents) trên node của nó và bị khoá thao tác khi ra store' })
     game: Game | null = null;
 
-    @property({ type: Enum(StoreRedirectMode), tooltip: 'ClickOrTime: luật click / thời gian. DeliveredDrinks: giao đủ tổng số cốc, click tiếp mới ra store' })
+    @property({ type: Enum(StoreRedirectMode), tooltip: 'ClickOrTime: luật click / thời gian. DeliveredDrinks: giao đủ tổng số cốc, click tiếp mới ra store. CustomersDone: đủ số khách nhận đủ món (hoặc chỉ khách VIP) thì click ở đâu cũng ra store; hết giờ thì endcard thua' })
     mode = StoreRedirectMode.ClickOrTime;
 
     @property({ min: 1, step: 1, tooltip: 'Tổng số cốc khách đã nhận thành công; có thể cho nhiều khách', visible(this: StoreRedirect) { return this.mode === StoreRedirectMode.DeliveredDrinks; } })
@@ -34,6 +37,21 @@ export class StoreRedirect extends Component {
 
     @property({ tooltip: 'Tính cả cốc đã giao trong tutorial; tắt để chỉ đếm level chính', visible(this: StoreRedirect) { return this.mode === StoreRedirectMode.DeliveredDrinks; } })
     countTutorialDrinks = true;
+
+    @property({ min: 1, step: 1, tooltip: 'Số khách nhận đủ món thì khoá bàn chơi, click tiếp ở đâu cũng ra store (1 = xong một nhân vật là ra store)', visible(this: StoreRedirect) { return this.mode === StoreRedirectMode.CustomersDone; } })
+    customerLimit = 1;
+
+    @property({ tooltip: 'Chỉ đếm khách VIP: khách thường xong không tính, xong khách VIP mới khoá bàn chơi và chờ click ra store', visible(this: StoreRedirect) { return this.mode === StoreRedirectMode.CustomersDone; } })
+    vipOnly = false;
+
+    @property({ tooltip: 'Tính cả khách xong trong tutorial / lượt đầu (Lễ hội); tắt để chỉ đếm khách của level chính', visible(this: StoreRedirect) { return this.mode === StoreRedirectMode.CustomersDone; } })
+    countTutorialCustomers = true;
+
+    @property({ tooltip: 'Khách VIP làm đủ điều kiện: khoá ngay, không nhận click, đợi mưa tiền rơi xong (Fx.coinRainDuration) rồi tự ra store. Tắt = như khách thường, chờ click', visible(this: StoreRedirect) { return this.mode === StoreRedirectMode.CustomersDone; } })
+    vipAutoStore = true;
+
+    @property({ tooltip: 'Đợi thêm bấy nhiêu giây sau khi mưa tiền rơi xong rồi mới ra store', visible(this: StoreRedirect) { return this.mode === StoreRedirectMode.CustomersDone && this.vipAutoStore; } })
+    vipStoreDelay = 0;
 
     @property({ tooltip: 'Bật luật số click: click khối nguyên liệu đủ `clickLimit` lần thì khoá bàn chơi, click tiếp ở đâu cũng ra store' })
     useClickLimit = true;
@@ -60,6 +78,9 @@ export class StoreRedirect extends Component {
     private playing = false;
     private clicks = 0;
     private deliveredDrinks = 0;
+    private doneCustomers = 0;
+    /** Đang đợi mưa tiền của khách VIP rơi xong để tự ra store (thắng giữa chừng cũng không huỷ). */
+    private storePending = false;
     /** Đã đủ điều kiện: bàn chơi bị khoá, click tiếp theo ở bất kỳ đâu sẽ mở store. */
     private armed = false;
     /** Đã ra store ít nhất một lần: từ đó mọi click đều mở store. */
@@ -78,6 +99,7 @@ export class StoreRedirect extends Component {
         node.on(LEVEL_LOSE_EVENT, this.onLose, this);
         node.on(INGREDIENT_TAP_EVENT, this.onIngredientTap, this);
         node.on(DRINK_DELIVERED_EVENT, this.onDrinkDelivered, this);
+        node.on(CUSTOMER_DONE_EVENT, this.onCustomerDone, this);
         game.canvas?.addEventListener('pointerup', this.onAnyClick);
     }
 
@@ -92,6 +114,7 @@ export class StoreRedirect extends Component {
             node.off(LEVEL_LOSE_EVENT, this.onLose, this);
             node.off(INGREDIENT_TAP_EVENT, this.onIngredientTap, this);
             node.off(DRINK_DELIVERED_EVENT, this.onDrinkDelivered, this);
+            node.off(CUSTOMER_DONE_EVENT, this.onCustomerDone, this);
         }
         this.source = null;
         game.canvas?.removeEventListener('pointerup', this.onAnyClick);
@@ -107,6 +130,8 @@ export class StoreRedirect extends Component {
         this.playing = true;
         this.clicks = 0;
         this.deliveredDrinks = 0;
+        this.doneCustomers = 0;
+        this.storePending = false;
         this.armed = false;
         this.redirected = false;
         if (this.armTimer !== null) { clearTimeout(this.armTimer); this.armTimer = null; }
@@ -116,6 +141,8 @@ export class StoreRedirect extends Component {
 
     private onWin(): void {
         this.playing = false;
+        // khách VIP cuối cùng: vẫn đợi mưa tiền xong rồi ra store như đã hẹn
+        if (this.storePending) return;
         this.unscheduleAllCallbacks();
     }
 
@@ -137,6 +164,27 @@ export class StoreRedirect extends Component {
         if (!this.playing || this.mode !== StoreRedirectMode.DeliveredDrinks || (tutorial && !this.countTutorialDrinks)) return;
         this.deliveredDrinks++;
         if (this.deliveredDrinks >= Math.max(1, Math.floor(this.deliveredDrinkLimit))) this.arm();
+    }
+
+    private onCustomerDone(vip: boolean, tutorial: boolean, rain = 0): void {
+        if (!this.playing || this.mode !== StoreRedirectMode.CustomersDone || (tutorial && !this.countTutorialCustomers)) return;
+        if (this.vipOnly && !vip) return;
+        this.doneCustomers++;
+        if (this.doneCustomers < Math.max(1, Math.floor(this.customerLimit))) return;
+        if (vip && this.vipAutoStore) this.autoStore(Math.max(0, rain) + Math.max(0, this.vipStoreDelay));
+        else this.arm();
+    }
+
+    /** Khách VIP xong: khoá bàn chơi, không nhận click (armed = false), đợi `wait` giây (mưa tiền rơi xong) rồi tự ra store. */
+    private autoStore(wait: number): void {
+        if (!this.playing) return;
+        // Ply Preview đang cho bot tự chơi: không ra store (thử lại khi bot tắt)
+        if (this.game && this.game.autoPlaying) { this.scheduleOnce(() => this.autoStore(wait), 1); return; }
+        this.playing = false;
+        this.unscheduleAllCallbacks();
+        if (this.game) this.game.inputLocked = true;
+        this.storePending = true;
+        this.scheduleOnce(() => { this.storePending = false; this.redirect(); }, wait);
     }
 
     /** Khoá bàn chơi; click tiếp theo ở bất kỳ đâu sẽ mở store. */

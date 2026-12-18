@@ -9,6 +9,8 @@ export const LEVEL_LOSE_EVENT = 'level-lose';
 export const INGREDIENT_TAP_EVENT = 'ingredient-tap';
 /** Một ly đã được khách nhận thành công (không tính ly vừa pha xong / đang bay / nằm trên quầy). */
 export const DRINK_DELIVERED_EVENT = 'drink-delivered';
+/** Một khách vừa nhận đủ món (tham số: vip = khách VIP, tutorial = đang ở tutorial / lượt đầu, rain = giây mưa tiền của khách VIP). */
+export const CUSTOMER_DONE_EVENT = 'customer-done';
 
 /** Trạng thái giữ qua lần tải lại scene. */
 export const GameSession = {

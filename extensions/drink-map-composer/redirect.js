@@ -3,6 +3,7 @@
 const req = (...args) => Editor.Message.request(...args);
 const fields = {
     enabled: 'Boolean', mode: 'Enum', deliveredDrinkLimit: 'Number', countTutorialDrinks: 'Boolean',
+    customerLimit: 'Number', vipOnly: 'Boolean', countTutorialCustomers: 'Boolean', vipAutoStore: 'Boolean', vipStoreDelay: 'Number',
     useClickLimit: 'Boolean', clickLimit: 'Number', useTimeLimit: 'Boolean', timeLimit: 'Number',
     loseUsesEndcard: 'Boolean', redirectOnLose: 'Boolean', loseDelay: 'Number', game: 'Game',
 };
@@ -34,7 +35,8 @@ async function save(sceneUuid, componentUuid, values) {
         if (type === 'Boolean' && typeof v !== 'boolean') throw new Error('Giá trị bật/tắt không hợp lệ: ' + key);
         if (type === 'Number' && (!Number.isFinite(v) || v < 0)) throw new Error('Số phải hữu hạn và không âm: ' + key);
     }
-    if (![0, 1].includes(values.mode)) throw new Error('Mode không hợp lệ.');
+    if (![0, 1, 2].includes(values.mode)) throw new Error('Mode không hợp lệ.');
+    if (!Number.isInteger(values.customerLimit) || values.customerLimit < 1) throw new Error('Số khách phải là số nguyên từ 1 trở lên.');
     if (!Number.isInteger(values.deliveredDrinkLimit) || values.deliveredDrinkLimit < 1) throw new Error('Số cốc phải là số nguyên từ 1 trở lên.');
     if (!Number.isInteger(values.clickLimit)) throw new Error('Số click phải là số nguyên.');
     if (!context.games.some(g => g.uuid === values.game)) throw new Error('Chọn Game của scene hiện tại.');

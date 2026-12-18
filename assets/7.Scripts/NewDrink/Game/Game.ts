@@ -11,7 +11,7 @@ import { FestivalBanner } from './FestivalBanner';
 import { IntroLogo } from '../../Intro/IntroLogo';
 import { AutoPlay, AutoPlayMode } from './AutoPlay';
 import { Space } from './Kit';
-import { DRINK_DELIVERED_EVENT, INGREDIENT_TAP_EVENT, LEVEL_LOSE_EVENT, LEVEL_START_EVENT, LEVEL_WIN_EVENT } from '../../Gameplay/GameEvents';
+import { CUSTOMER_DONE_EVENT, DRINK_DELIVERED_EVENT, INGREDIENT_TAP_EVENT, LEVEL_LOSE_EVENT, LEVEL_START_EVENT, LEVEL_WIN_EVENT } from '../../Gameplay/GameEvents';
 import { ui } from '../../Manager/UI';
 import { gc } from '../../Tool/GameController';
 const { ccclass, property } = _decorator;
@@ -161,6 +161,9 @@ export class Game extends LevelSource {
         cust.onAllDone = () => { if (!this.tutorialInProgress) this.win(); };
         cust.running = () => !this.ended && !this.tutorialBlocking;
         cust.onDrinkDelivered = () => this.node.emit(DRINK_DELIVERED_EVENT, this.tutorialInProgress || this.firstOrder);
+        // tham số 3: khách VIP thì thời gian mưa tiền (giây) để StoreRedirect đợi xu rơi xong mới ra store
+        cust.onCustomerServed = a => this.node.emit(CUSTOMER_DONE_EVENT, a.vip, this.tutorialInProgress || this.firstOrder,
+            a.vip ? cust.fx?.coinRainDuration ?? 0 : 0);
         cust.onQueueOpened = () => this.endFirstOrder();
         cust.rightEdge = () => this.edgeX(1);
         serve.onServeFull = () => { if (!this.disableLose) this.lose(); };

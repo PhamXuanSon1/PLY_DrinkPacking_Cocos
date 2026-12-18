@@ -75,8 +75,19 @@ module.exports = function createRedirectTab({ el, req, status }) {
         section.append(select('Chế độ ra store', draft.mode, [
             { value: 0, label: 'Theo số click / thời gian' },
             { value: 1, label: 'Giao đủ số cốc → click tiếp ra store' },
+            { value: 2, label: 'Xong khách (hoặc khách VIP) → click tiếp ra store' },
         ], value => { draft.mode = Number(value); render(); }));
-        if (draft.mode === 1) {
+        if (draft.mode === 2) {
+            section.append(number('customerLimit', 'Số khách nhận đủ món', 1, 1, '1 = xong một nhân vật là khoá màn, click ở đâu cũng ra store. Khách VIP cũng tính là một khách.'));
+            section.append(check('vipOnly', 'Chỉ tính khách VIP', 'Bật: khách thường xong không tính, chỉ khi xong khách VIP mới khoá màn chờ click ra store.'));
+            section.append(check('countTutorialCustomers', 'Tính cả khách trong tutorial / lượt đầu', 'Tắt nếu chỉ muốn đếm từ level chính sau popup lễ hội.'));
+            section.append(check('vipAutoStore', 'Khách VIP: đợi mưa tiền xong rồi tự ra store', 'Bật: xong khách VIP thì khoá màn, không nhận click, mưa tiền rơi xong mới tự mở store. Tắt: chờ click như khách thường.'));
+            if (draft.vipAutoStore) section.append(number('vipStoreDelay', 'Đợi thêm sau mưa tiền (giây)', 0, 0.1));
+            const vipText = draft.vipAutoStore ? 'khóa thao tác, không nhận click → mưa tiền rơi xong tự mở store' : 'khóa thao tác → click ở bất kỳ đâu mở store';
+            const doneText = draft.vipOnly ? `Xong ${draft.customerLimit} khách VIP → ${vipText}.`
+                : `Xong ${draft.customerLimit} khách → khóa thao tác → click ở bất kỳ đâu mở store (nếu khách cuối là VIP: ${vipText}).`;
+            section.append(el('p', { class: 'redirect-summary', text: doneText + ' Hết giờ festival trước đó → thua (endcard thua nếu bật bên dưới).' }));
+        } else if (draft.mode === 1) {
             section.append(number('deliveredDrinkLimit', 'Số cốc giao thành công', 1, 1, 'Cộng dồn qua nhiều khách. Chỉ tính khi ly đã tới khách; không tính ly đang bay hoặc đỗ trên quầy.'));
             section.append(check('countTutorialDrinks', 'Tính cả cốc trong tutorial', 'Tắt nếu chỉ muốn đếm từ level chính sau popup lễ hội.'));
             section.append(el('p', { class: 'redirect-summary', text: `Giao đủ ${draft.deliveredDrinkLimit} cốc → khóa thao tác → lần click tiếp theo ở bất kỳ đâu sẽ mở store.` }));
