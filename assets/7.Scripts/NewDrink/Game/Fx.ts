@@ -1,5 +1,5 @@
 import { _decorator, Camera, Color, Component, Material, MotionStreak, Node, SpriteFrame, Texture2D, tween, UITransform, Vec3, view } from 'cc';
-import { backOut, clamp01, cubicOut, jump, kill, lerp, punchScale, quadIn, quadOut, sineOut, tw } from './Tw';
+import { backOut, clamp01, cubicOut, jump, kill, lerp, linear, punchScale, quadIn, quadOut, randRange, sineOut, tw } from './Tw';
 import { makeSprite, newNode, setAlpha, sfx, FxType, spriteCenterWorld, U } from './Kit';
 import { heartsFx, HitStop, puffFx, splashFx, starBurst, twinkleFx } from './FxPresets';
 import { FxBounds, DoneWords } from './DoneWords';
@@ -38,6 +38,15 @@ export class Fx extends Component {
     @property({ type: SpriteFrame, tooltip: 'Vòng sáng phóng to quanh ly hoàn thành (2 vòng)' }) ring: SpriteFrame | null = null;
     @property({ type: SpriteFrame, tooltip: 'Quầng sáng phía sau ly hoàn thành' }) glow: SpriteFrame | null = null;
     @property({ type: [SpriteFrame], tooltip: 'Các sprite tim (đỏ / hồng); mỗi lượt chọn 1 sprite, không trùng lượt trước' }) heartFrames: SpriteFrame[] = [];
+
+    // ----- Mưa tiền: khách VIP nhận đủ món -----
+    @property({ type: [SpriteFrame], group: 'Mưa tiền', tooltip: 'Sprite đồng xu / tiền rơi khi khách VIP nhận đủ món (mỗi đồng chọn ngẫu nhiên 1 sprite); trống = không có mưa tiền' }) coinFrames: SpriteFrame[] = [];
+    @property({ group: 'Mưa tiền', tooltip: 'Số đồng xu rơi trong một lần mưa tiền' }) coinRainCount = 90;
+    @property({ group: 'Mưa tiền', tooltip: 'Các đồng xu bắt đầu rơi rải rác trong khoảng thời gian này (giây)' }) coinRainSpread = 2.2;
+    @property({ group: 'Mưa tiền', tooltip: 'Thời gian một đồng rơi từ mép trên xuống mép dưới màn hình (giây): x = nhanh nhất, y = chậm nhất' }) coinFallTime = new Vec3(1.43, 2.21, 0);
+    @property({ group: 'Mưa tiền', tooltip: 'Bề ngang đồng xu (px Board): x = nhỏ nhất, y = lớn nhất' }) coinSize = new Vec3(34, 54, 0);
+    @property({ group: 'Mưa tiền', tooltip: 'Số vòng lật (xoay quanh trục dọc) mỗi giây của đồng xu: x = chậm nhất, y = nhanh nhất' }) coinFlipRate = new Vec3(1.2, 2.6, 0);
+    @property({ group: 'Mưa tiền', tooltip: 'Đồng xu lắc ngang tối đa bao nhiêu khi rơi (px Board)' }) coinSway = 22;
 
     // ----- Thời gian bay theo quãng đường (topping và ly) -----
     @property({ tooltip: 'Thời gian bay khi rất gần (giây); bay xa hơn thì nội suy dần lên flyFarDuration' }) flyNearDuration = 0.28;
@@ -332,6 +341,55 @@ export class Fx extends Component {
         if (h === this.lastHeart && this.heartFrames.length > 1) h = (h + 1) % this.heartFrames.length;
         this.lastHeart = h;
         heartsFx(this.node, this.local(atWorld), this.heartFrames[h]);
+    }
+
+    /**
+     * Mưa tiền (khách VIP nhận đủ món): coinRainCount đồng xu rơi từ trên mép màn hình xuống khắp bề ngang,
+     * mỗi đồng xuất phát lệch giờ trong coinRainSpread giây, rơi nhanh dần, lật (scale X theo cos), lắc ngang,
+     * mờ dần ở 15% cuối quãng rơi rồi tự huỷ. Vẽ trên bàn chơi (con của node Fx).
+     */
+    /** Thời gian một lần mưa tiền từ lúc gọi tới khi đồng xu cuối rơi khỏi màn (giây); 0 = không có mưa tiền. */
+    get coinRainDuration(): number {
+        if (!this.coinFrames.some(f => !!f) || this.coinRainCount <= 0) return 0;
+        return Math.max(0, this.coinRainSpread) + Math.max(this.coinFallTime.x, this.coinFallTime.y);
+    }
+
+    coinRain() {
+        const frames = this.coinFrames.filter(f => !!f);
+        if (!frames.length || this.coinRainCount <= 0) return;
+        const b = this.boundsIn(this.node);
+        const layer = newNode(this.node, 'CoinRain');
+        let left = this.coinRainCount;
+        for (let i = 0; i < this.coinRainCount; i++) {
+            const f = frames[Math.floor(Math.random() * frames.length)];
+            const w = randRange(this.coinSize.x, this.coinSize.y);
+            const h = w * f.originalSize.height / Math.max(1, f.originalSize.width);
+            const sp = makeSprite(layer, f, { name: 'Coin', size: [w, h] });
+            const n = sp.node;
+            // rải đều theo bề ngang (chia ô + lệch ngẫu nhiên) để mưa phủ khắp màn, không dồn một chỗ
+            const cell = (b.maxX - b.minX) / this.coinRainCount;
+            const x0 = b.minX + cell * (i + Math.random());
+            const y0 = b.maxY + h * randRange(0.6, 2.5), y1 = b.minY - h;
+            const dur = randRange(this.coinFallTime.x, this.coinFallTime.y);
+            const flip = randRange(this.coinFlipRate.x, this.coinFlipRate.y), phase = Math.random() * Math.PI * 2;
+            const sway = randRange(-1, 1) * this.coinSway, swayRate = randRange(0.8, 1.6);
+            const rot0 = randRange(-25, 25), spin = randRange(-90, 90);
+            // chờ tới lượt rơi: đứng ngoài mép trên màn hình (không tắt node để tween vẫn chạy)
+            n.setPosition(x0, y0, 0);
+            tw(n, dur, e => {
+                const t = e * dur;
+                // rơi nhanh dần (quadIn nhẹ: nửa tuyến tính nửa bình phương)
+                const k = 0.45 * e + 0.55 * e * e;
+                n.setPosition(x0 + Math.sin(t * swayRate * Math.PI * 2 + phase) * sway, lerp(y0, y1, k), 0);
+                // lật đồng xu quanh trục dọc: scale X theo |cos|, không về hẳn 0 để vẫn thấy cạnh xu
+                n.setScale(Math.max(0.12, Math.abs(Math.cos(t * flip * Math.PI * 2 + phase))), 1, 1);
+                n.angle = rot0 + spin * t;
+                setAlpha(sp, e < 0.85 ? 1 : 1 - (e - 0.85) / 0.15);
+            }, linear, randRange(0, this.coinRainSpread)).call(() => {
+                n.destroy();
+                if (--left <= 0 && layer.isValid) layer.destroy();
+            }).start();
+        }
     }
 
     /** SpawnFx (UIBurstEffect): chùm sao nổ tại điểm world (Board gọi khi trạm không có prefab ly, thay cho playCompletePop). */

@@ -125,6 +125,8 @@ export class Customers extends Component {
     onCustomerDone: (count: number) => void = () => { };
     /** Lượt đầu (Lễ hội thay tutorial) xong: khách đầu đã đủ món, các khách sau bắt đầu xếp hàng đi vào. */
     onQueueOpened: () => void = () => { };
+    /** Khách vừa nhận đủ món (gọi ngay lúc giao ly cuối, trước khi khách đi ra). Game phát CUSTOMER_DONE_EVENT. */
+    onCustomerServed: (a: Active) => void = () => { };
     /** Serve đã giao thành công một ly cho khách. */
     onDrinkDelivered: () => void = () => { };
     /** Game gán: còn đang chơi không (hết game thì Chat ngừng đếm giờ). */
@@ -893,6 +895,9 @@ export class Customers extends Component {
         this.hideLight(a);
         const b = v.bodyBounds();
         if (!this.flyCoupleHeart(a)) this.fx?.hearts(new Vec3(b.cx, b.maxY - b.h * 0.08, 0));
+        // khách VIP nhận đủ món: mưa tiền khắp màn hình (Fx.coinFrames trống thì không có)
+        if (a.vip) this.fx?.coinRain();
+        this.onCustomerServed(a);
         playHappyVoice(this.genderOf(a));
         this.scheduleOnce(() => this.leave(a, true), this.leaveDelay);
         return true;
