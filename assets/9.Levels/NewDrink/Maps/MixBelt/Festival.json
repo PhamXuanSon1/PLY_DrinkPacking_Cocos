@@ -49,14 +49,32 @@
       "uuid": "0667dede-be8b-43a7-8b82-dfc8ffcb74a4"
     },
     {
-      "url": "db://assets/5.Prefabs/NewDrink/MapComposer/Customers/Customer_kr_4.prefab",
-      "uuid": "b3cff734-95aa-49b8-94da-b15ba73897af"
+      "url": "db://assets/5.Prefabs/NewDrink/MapComposer/Customers/Customer_kr_2.prefab",
+      "uuid": "cb8090b4-1523-4450-8ee6-f8af78b69743"
     }
   ],
   "vipCustomerPool": [
     {
       "url": "db://assets/5.Prefabs/NewDrink/MapComposer/Customers/Customer_jp_5.prefab",
       "uuid": "aa75bf72-42e5-4c5b-b288-0bdc0ed30923"
+    }
+  ],
+  "coupleCustomerPool": [
+    {
+      "url": "db://assets/5.Prefabs/NewDrink/MapComposer/Customers/Customer_jp_3.prefab",
+      "uuid": "d957830a-d937-4190-b279-bef6a65c7ba2"
+    },
+    {
+      "url": "db://assets/5.Prefabs/NewDrink/MapComposer/Customers/Customer_jp_4.prefab",
+      "uuid": "d7851899-fbe6-4b3b-a6a1-9678934bf547"
+    },
+    {
+      "url": "db://assets/5.Prefabs/NewDrink/MapComposer/Customers/Customer_kr_0.prefab",
+      "uuid": "0667dede-be8b-43a7-8b82-dfc8ffcb74a4"
+    },
+    {
+      "url": "db://assets/5.Prefabs/NewDrink/MapComposer/Customers/Customer_kr_2.prefab",
+      "uuid": "cb8090b4-1523-4450-8ee6-f8af78b69743"
     }
   ]
 }
