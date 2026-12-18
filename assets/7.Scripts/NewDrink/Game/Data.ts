@@ -335,9 +335,12 @@ export function splitFirstOrder(level: DrinkLevel, orders: DrinkDef[], columns: 
         else restGrid[l].splice(k, 1);
     }
     const cols = Math.max(1, columns);
+    // nguyên liệu của khách đầu đặt vào các cột giữa lưới (lệch trái khi số cột trống lẻ), các cột hai bên để trống
+    const used = Math.min(cols, need.length);
+    const offset = Math.floor((cols - used) / 2);
     const firstGrid: Tile[][] = [];
-    for (let i = 0; i < Math.min(cols, need.length); i++) firstGrid.push([]);
-    need.forEach((id, i) => firstGrid[i % cols].push(new Tile(id, 1)));
+    for (let i = 0; i < offset + used; i++) firstGrid.push([]);
+    need.forEach((id, i) => firstGrid[offset + (i % used)].push(new Tile(id, 1)));
     return {
         first: { ...level, cups: firstCups, grid: firstGrid },
         rest: { ...level, cups: restCups, grid: restGrid },
