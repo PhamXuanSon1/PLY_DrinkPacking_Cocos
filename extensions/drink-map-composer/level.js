@@ -477,7 +477,9 @@ async function plan(ctx, data, opts) {
         // khách level chỉ định mà không nằm trong danh sách random -> Customers.levelPrefabs (runtime mới tạo được)
         if (ctx.looks) {
             const extra = [];
-            for (const lk of new Set((lvl.looks || []).filter(Boolean))) {
+            // gồm cả người đi kèm của khách đôi (festival.partners)
+            const partners = (lvl.festival && Array.isArray(lvl.festival.partners)) ? lvl.festival.partners : [];
+            for (const lk of new Set((lvl.looks || []).concat(partners).filter(Boolean))) {
                 const p = ctx.looks[lk];
                 if (p && !poolNames.has(lk)) extra.push(p);
             }

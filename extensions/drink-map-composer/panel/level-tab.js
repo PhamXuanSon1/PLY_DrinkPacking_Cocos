@@ -18,6 +18,12 @@ module.exports = function createLevelTab(api) {
     const { el, req, status, confirmBox, root } = api;
     /** uuid[] khách random của map (null / rỗng = chưa chọn: cho chọn mọi khách) */
     const poolOf = () => (api.pool && api.pool()) || [];
+    /** uuid[] khách đôi của map (Customers.couplePrefabs), rỗng = chưa chọn */
+    const couplePoolOf = () => (api.couplePool && api.couplePool()) || [];
+    /** uuid[] khách VIP của map (Customers.vipPrefabs), rỗng = chưa chọn */
+    const vipPoolOf = () => (api.vipPool && api.vipPool()) || [];
+    /** Prefab khách VIP (Customer_<vùng>_5) */
+    const isVip = c => !!c && c.look === 5;
     let cat = null; // { toppings, drinks, levelsDir }
     const S = {
         draft: { data: emptyLevel(), url: null, uuid: null, name: '' },
@@ -156,6 +162,7 @@ module.exports = function createLevelTab(api) {
                 g.vip = i >= 0 && (f.vip || []).includes(i);
                 g.couple = !g.vip && i >= 0 && (f.couple || []).includes(i);
                 g.wait = i >= 0 ? Number((f.waits || [])[i]) || 0 : 0;
+                g.partner = i >= 0 && g.couple ? String((f.partners || [])[i] || '') : '';
             });
         }
         delete d.orders;
@@ -181,12 +188,16 @@ module.exports = function createLevelTab(api) {
         const f = d.festival;
         if (!f) return;
         f.vip = []; f.couple = [];
-        const waits = [];
+        const waits = [], partners = [];
         gs.forEach((g, i) => {
             if (g.vip) f.vip.push(i); else if (g.couple) f.couple.push(i);
-            waits.push(g.wait > 0 ? g.wait : 0);
+            // > 0 = giây chờ riêng; -1 = khách VIP không đếm giờ; 0 = mặc định (VIP dùng vipTime, khách thường không đếm)
+            waits.push(g.wait > 0 ? g.wait : g.vip && g.wait < 0 ? -1 : 0);
+            // người đi kèm chỉ ghi cho khách đôi (khách đứng trước lấy theo looks)
+            partners.push(!g.vip && g.couple && g.partner ? g.partner : '');
         });
-        if (waits.some(w => w > 0)) f.waits = waits; else delete f.waits;
+        if (waits.some(w => w !== 0)) f.waits = waits; else delete f.waits;
+        if (partners.some(Boolean)) f.partners = partners; else delete f.partners;
     }
 
     /** Thẻ Festival: bật/tắt, giờ chơi, thời gian chờ mặc định của VIP, scene. */
@@ -248,12 +259,61 @@ module.exports = function createLevelTab(api) {
         return box;
     }
 
-    function pickLook(anchor, cur, onPick) {
-        // chỉ cho chọn khách nằm trong danh sách khách random của map (tab Khách & đơn)
-        const pool = poolOf();
-        const list = pool.length ? looks().filter(c => pool.includes(c.uuid)) : looks();
-        openPicker(anchor, pool.length ? 'Chọn khách (trong danh sách random)' : 'Chọn khách', list.map(c => ({ node: portrait(c, 46), label: shortName(c.name), title: c.name + (c.angry ? '' : ' (không có mặt giận riêng → tint đỏ khi giận)'), value: c.name, on: c.name === cur })),
+    /**
+     * Chọn khách thường: chỉ khách trong danh sách random của map (tab Khách & đơn).
+     * vip = khách VIP: chỉ prefab VIP (Customer_<vùng>_5) trong danh sách VIP random (chưa chọn thì mọi VIP).
+     */
+    function pickLook(anchor, cur, onPick, vip = false) {
+        const pool = vip ? vipPoolOf() : poolOf();
+        const all = looks().filter(c => isVip(c) === vip);
+        const inPool = all.filter(c => pool.includes(c.uuid));
+        const list = inPool.length ? inPool : all;
+        const title = vip ? (inPool.length ? 'Chọn khách VIP (trong danh sách VIP random)' : 'Chọn khách VIP')
+            : (inPool.length ? 'Chọn khách (trong danh sách random)' : 'Chọn khách');
+        openPicker(anchor, title, list.map(c => ({ node: portrait(c, 46), label: shortName(c.name), title: c.name + (c.angry ? '' : ' (không có mặt giận riêng → tint đỏ khi giận)'), value: c.name, on: c.name === cur })),
             onPick, [{ text: '🎲 Ngẫu nhiên', value: '' }], { w: 340 });
+    }
+
+    /**
+     * Khách đôi i: một bảng chọn cả hai người — hàng trên Nam (người đứng trước: looks),
+     * hàng dưới Nữ (người đi kèm, đứng sau: festival.partners). Mỗi hàng chỉ hiện khách đúng giới trong danh sách Khách đôi (chưa chọn thì
+     * mọi khách): không cho cặp cùng giới, khách chưa rõ giới không dùng cho khách đôi.
+     * Chọn xong một hàng bảng vẫn mở (mở lại theo thẻ khách vừa vẽ lại) để chọn tiếp hàng kia; bấm ra ngoài / Xong để đóng.
+     */
+    function pickCouple(i) {
+        const anchor = host && host.querySelector(`[data-couple="${i}"]`);
+        const g = ensureGuests(current())[i];
+        if (!anchor || !g) return;
+        closePicker();
+        const pool = couplePoolOf();
+        const base = pool.length ? looks().filter(c => pool.includes(c.uuid)) : looks();
+        const sign = c => (c.gender === 2 ? '♀ ' : c.gender === 1 ? '♂ ' : '');
+        const row = (label, key, want) => {
+            const now = String(g[key] || '');
+            const set = v => {
+                if (v === now) return;
+                editGuests(`Khách ${i + 1}: ${key === 'look' ? 'đứng trước' : 'đi kèm'} ${v ? shortName(v) : 'ngẫu nhiên'}`, D => { D.guests[i][key] = v; });
+                pickCouple(i);
+            };
+            const grid = el('div', { class: 'pick-grid', style: 'grid-template-columns:repeat(6, 1fr)' });
+            const list = base.filter(x => x.gender === want);
+            if (!list.length) grid.append(el('span', { class: 'hint', text: `Danh sách Khách đôi chưa có khách ${want === 1 ? 'nam ♂' : 'nữ ♀'}: chọn thêm ở tab Khách & đơn` }));
+            for (const c of list) {
+                grid.append(el('button', { class: 'pick-item' + (c.name === now ? ' on' : ''), title: c.name + (c.angry ? '' : ' (không có mặt giận riêng → tint đỏ khi giận)'),
+                    onclick: e => { e.stopPropagation(); set(c.name); } }, portrait(c, 46), el('span', { text: sign(c) + shortName(c.name) })));
+            }
+            grid.append(el('button', { class: 'pick-item' + (now ? '' : ' on'), title: 'Random trong danh sách Khách đôi',
+                onclick: e => { e.stopPropagation(); set(''); } }, portrait(null, 46), el('span', { text: 'Ngẫu nhiên' })));
+            return [el('div', { class: 'pick-title', text: label }), grid];
+        };
+        const w = 400;
+        picker = el('div', { class: 'picker', style: `width:${w}px`, onclick: e => e.stopPropagation() },
+            ...row('♂ Nam: người đứng trước' + (pool.length ? ' (trong danh sách Khách đôi)' : ''), 'look', 1),
+            el('div', { style: 'height:6px' }),
+            ...row('♀ Nữ: người đi kèm, đứng sau', 'partner', 2),
+            el('div', { class: 'pick-foot' }, el('button', { class: 'mini', text: 'Xong', onclick: e => { e.stopPropagation(); closePicker(); } })));
+        root.append(picker);
+        placePicker(anchor, w);
     }
 
     /** Nhu cầu topping theo thứ tự ly: [{t}] — mỗi phần tử là 1 phần topping. */
@@ -322,6 +382,11 @@ module.exports = function createLevelTab(api) {
         const w = opt.w || 300;
         picker = el('div', { class: 'picker ' + (opt.cls || ''), style: `width:${w}px`, onclick: e => e.stopPropagation() }, el('div', { class: 'pick-title', text: title }), grid, (extra || []).length ? foot : null);
         root.append(picker);
+        placePicker(anchor, w);
+    }
+
+    /** Đặt bảng chọn dưới anchor (hết chỗ thì lên trên), không tràn khỏi panel. */
+    function placePicker(anchor, w) {
         const r = anchor.getBoundingClientRect(), rr = root.getBoundingClientRect();
         let x = r.left - rr.left, y = r.bottom - rr.top + 4;
         if (x + w > rr.width - 8) x = Math.max(8, rr.width - w - 8);
@@ -534,32 +599,50 @@ module.exports = function createLevelTab(api) {
         const g = gs[i];
         const spot = ['đứng phải', 'đứng trái', 'chờ 1', 'chờ 2'][i] || 'xếp hàng';
         const c = lookOf(g.look);
+        const fest = !!(S.draft && S.draft.data && S.draft.data.festival);
+        const couple = fest && !g.vip && !!g.couple;
         const choose = e => {
             e.stopPropagation();
-            pickLook(e.currentTarget, g.look, v => editGuests(`Khách ${i + 1}: ${v ? shortName(v) : 'ngẫu nhiên'}`, D => { D.guests[i].look = v; }));
+            if (couple) { pickCouple(i); return; }
+            pickLook(e.currentTarget, g.look, v => editGuests(`Khách ${i + 1}: ${v ? shortName(v) : 'ngẫu nhiên'}`, D => { D.guests[i].look = v; }), fest && !!g.vip);
         };
-        const pool = poolOf();
+        const pc = couple ? lookOf(g.partner) : null;
+        const vip = fest && !!g.vip;
+        const pool = couple ? couplePoolOf() : vip ? vipPoolOf() : poolOf();
         const sub = [spot];
-        const fest = !!(S.draft && S.draft.data && S.draft.data.festival);
         if (fest && g.vip) sub.push('★ VIP');
         if (fest && !g.vip && g.couple) sub.push('♥ khách đôi');
-        if (fest && (g.wait > 0 || g.vip)) sub.push(`⏱ chờ ${g.wait > 0 ? g.wait : (S.draft.data.festival.vipTime || 0)}s`);
-        if (c && pool.length && !pool.includes(c.uuid)) sub.push('⚠ ngoài danh sách random');
+        const noTime = fest && g.vip && g.wait < 0;
+        if (noTime) sub.push('⏱ không đếm giờ');
+        else if (fest && (g.wait > 0 || g.vip)) sub.push(`⏱ chờ ${g.wait > 0 ? g.wait : (S.draft.data.festival.vipTime || 0)}s`);
+        if (vip && c && !isVip(c)) sub.push(`⚠ ${shortName(c.name)} không phải khách VIP: lúc chạy random VIP, chọn lại mặt VIP`);
+        else if (c && pool.length && !pool.includes(c.uuid)) sub.push(couple ? '⚠ ngoài danh sách Khách đôi' : vip ? '⚠ ngoài danh sách VIP random' : '⚠ ngoài danh sách random');
+        if (pc && pool.length && !pool.includes(pc.uuid)) sub.push('⚠ người đi kèm ngoài danh sách Khách đôi');
+        // không cho cặp cùng giới: mặt sai giới bị bỏ lúc chạy (random lại)
+        if (couple && c && c.gender !== 1) sub.push(`⚠ ${shortName(c.name)} không phải nam: chọn lại người đứng trước`);
+        if (couple && pc && pc.gender !== 2) sub.push(`⚠ ${shortName(pc.name)} không phải nữ: chọn lại người đi kèm`);
         if (c && !c.angry) sub.push('tint đỏ khi giận');
         const head = el('div', { class: 'gc-head' },
             el('span', { class: 'g-idx', text: String(i + 1) }),
-            el('button', { class: 'g-portrait-btn', title: 'Đổi nhân vật khách', onclick: choose }, portrait(c, 38)),
-            el('div', { class: 'gc-who', title: 'Đổi nhân vật khách', onclick: choose },
-                el('b', { text: c ? shortName(c.name) : 'Ngẫu nhiên' }),
+            // khách đôi: nam (đứng trước) ♥ nữ (đi kèm), cùng thứ tự với bảng chọn
+            el('button', { class: 'g-portrait-btn', 'data-couple': couple ? String(i) : null, title: couple ? 'Chọn hai người của khách đôi' : 'Đổi nhân vật khách', onclick: choose }, portrait(c, 38)),
+            couple ? el('span', { class: 'hint', text: '♥' }) : null,
+            couple ? el('button', { class: 'g-portrait-btn', title: 'Chọn hai người của khách đôi', onclick: choose }, portrait(pc, 38)) : null,
+            el('div', { class: 'gc-who', title: couple ? 'Chọn hai người của khách đôi' : 'Đổi nhân vật khách', onclick: choose },
+                el('b', { text: couple ? `${c ? shortName(c.name) : 'ngẫu nhiên'} ♥ ${pc ? shortName(pc.name) : 'ngẫu nhiên'}` : (c ? shortName(c.name) : 'Ngẫu nhiên') }),
                 el('span', { class: 'hint', text: sub.join(' · ') })),
             el('span', { class: 'spacer' }),
             fest ? el('span', { class: 'gc-acts gc-fest' },
                 el('button', { class: 'icon-btn' + (g.vip ? ' on' : ''), text: '★', title: g.vip ? 'Bỏ VIP' : 'Khách VIP (hào quang, đồng hồ chờ; khách VIP dùng prefab VIP)',
                     onclick: () => editGuests(`Khách ${i + 1}: ${g.vip ? 'bỏ VIP' : 'VIP'}`, D => { const X = D.guests[i]; X.vip = !X.vip; if (X.vip) X.couple = false; }) }),
-                el('button', { class: 'icon-btn' + (g.couple ? ' on' : ''), text: '♥', title: g.couple ? 'Bỏ khách đôi' : 'Khách đôi (nữ + nam đi kèm, bong bóng hồng)',
+                el('button', { class: 'icon-btn' + (g.couple ? ' on' : ''), text: '♥', title: g.couple ? 'Bỏ khách đôi' : 'Khách đôi (nam đứng trước + nữ đi kèm, bong bóng hồng)',
                     onclick: () => editGuests(`Khách ${i + 1}: ${g.couple ? 'bỏ khách đôi' : 'khách đôi'}`, D => { const X = D.guests[i]; X.couple = !X.couple; if (X.couple) X.vip = false; }) }),
-                el('span', { class: 'hint', text: '⏱' }),
-                numBox(g.wait || 0, 0, 600, v => editGuests(`Khách ${i + 1}: chờ ${v}s`, D => { D.guests[i].wait = v; }),
+                // khách VIP: bấm ⏱ để tắt / bật đồng hồ chờ (tắt = không đếm giờ, không bị đuổi)
+                g.vip ? el('button', { class: 'icon-btn' + (noTime ? '' : ' on'), text: '⏱',
+                    title: noTime ? 'VIP không đếm giờ: bấm để bật lại đồng hồ chờ' : 'VIP có đồng hồ chờ: bấm để tắt (không đếm giờ, không bị đuổi)',
+                    onclick: () => editGuests(`Khách ${i + 1}: ${noTime ? 'bật' : 'tắt'} đồng hồ VIP`, D => { D.guests[i].wait = noTime ? 0 : -1; }) })
+                    : el('span', { class: 'hint', text: '⏱' }),
+                noTime ? null : numBox(g.wait > 0 ? g.wait : 0, 0, 600, v => editGuests(`Khách ${i + 1}: chờ ${v}s`, D => { D.guests[i].wait = v; }),
                     'Thời gian chờ riêng của khách này (giây). 0 = VIP dùng thời gian VIP mặc định, khách thường không đếm giờ. Hết giờ: khách giận và bị đuổi, ly đã nhận trả về quầy')) : null,
             el('span', { class: 'gc-acts' },
                 el('button', { class: 'icon-btn', text: '▲', title: 'Lên trước', disabled: i === 0, onclick: () => editGuests(`Khách ${i + 1}: lên`, D => D.guests.splice(i - 1, 0, D.guests.splice(i, 1)[0])) }),

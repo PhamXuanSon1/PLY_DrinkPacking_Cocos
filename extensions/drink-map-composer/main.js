@@ -126,6 +126,12 @@ async function scanPrefabs(L) {
     return out;
 }
 
+/** CustomerView.gender trên gốc prefab khách (component duy nhất có trường gender số), 0 = không đặt. */
+function prefabGender(arr) {
+    const v = arr.find(o => o && typeof o.gender === 'number' && o.node);
+    return v && v.gender > 0 ? v.gender : 0;
+}
+
 /** Khách cho tab Level: prefab Customer_* + các sprite đang bật (body, faceNormal...) để panel ghép chân dung. */
 async function customerLooks(L) {
     const prefabs = (await scanPrefabs(L)).filter(p => p.kind === 'Customer');
@@ -172,7 +178,8 @@ async function customerLooks(L) {
         const face = id => parts.find(q => q.name === id);
         const short = p.name.replace(/^Customer_/, '');
         out.push({
-            name: p.name, uuid: p.uuid, theme: p.theme, look: p.look, gender: genders[short] || 0,
+            // giới tính như runtime (Customers.genderOfPrefab): CustomerView.gender trên prefab, 0 thì customers.json
+            name: p.name, uuid: p.uuid, theme: p.theme, look: p.look, gender: prefabGender(arr) || genders[short] || 0,
             parts: parts.filter(q => q.show),
             angry: !!face('faceAngry') && !!face('faceNormal') && face('faceAngry').frame !== face('faceNormal').frame,
             happy: !!face('faceHappy') && !!face('faceNormal') && face('faceHappy').frame !== face('faceNormal').frame,
@@ -671,6 +678,9 @@ async function swap(L, s, cur, asset, name, boardUuid, log, prof, cache) {
 
 // ---------- file cấu hình map ----------
 
+/** Danh sách khách của map: key trong panel, trường trong file map, nhãn log. */
+const POOL_FIELDS = [['pool', 'customerPool', 'Khách random'], ['vipPool', 'vipCustomerPool', 'VIP random'], ['couplePool', 'coupleCustomerPool', 'Khách đôi']];
+
 const safeName = n => String(n || '').trim().replace(/[\\/:*?"<>|]+/g, '_').replace(/\s+/g, '_');
 
 /** Node có Customers (danh sách khách random) trong cây Board: { uuid, index, pool[] } | null. */
@@ -687,7 +697,7 @@ async function customerPoolOf(bt) {
     if (index < 0) return null;
     const readPool = field => ((d.__comps__[index].value[field]?.value) || [])
         .map(e => (e && e.value && e.value.uuid) || '').filter(Boolean);
-    return { uuid: hit.uuid, index, pool: readPool('prefabs'), vipPool: readPool('vipPrefabs') };
+    return { uuid: hit.uuid, index, pool: readPool('prefabs'), vipPool: readPool('vipPrefabs'), couplePool: readPool('couplePrefabs') };
 }
 
 async function refreshNear(url) {
@@ -745,7 +755,7 @@ exports.methods = {
                 slots[s.id] = cur && cur.node ? { asset: cur.asset, node: cur.node.name, dup: cur.dup } : null;
             }
             const cp = await customerPoolOf(bt);
-            return { ok: true, board: true, canBuild: true, slots, noAnchor, pool: cp ? cp.pool : null, vipPool: cp ? cp.vipPool : null };
+            return { ok: true, board: true, canBuild: true, slots, noAnchor, pool: cp ? cp.pool : null, vipPool: cp ? cp.vipPool : null, couplePool: cp ? cp.couplePool : null };
         } catch (e) {
             return { ok: false, error: e.message };
         }
@@ -790,7 +800,7 @@ exports.methods = {
                 watch.add(existing.uuid);
                 // node giữ liên kết Inspector (Board.lanes, Serve.queue...) sẽ được nối lại sau khi đổi slot
                 for (const u of (await sceneScript('boardLinks', existing.uuid, true)) || []) watch.add(u);
-                if (Array.isArray(opts.pool) || Array.isArray(opts.vipPool)) {
+                if (Array.isArray(opts.pool) || Array.isArray(opts.vipPool) || Array.isArray(opts.couplePool)) {
                     const cp = await customerPoolOf(existing);
                     if (cp) watch.add(cp.uuid);
                 }
@@ -898,6 +908,15 @@ exports.methods = {
                     changed++;
                 }
             }
+            if (Array.isArray(opts.couplePool)) {
+                const cp = await customerPoolOf(await tree(boardUuid));
+                if (!cp) log.push('⚠ Khách đôi: không thấy component Customers trong Board, bỏ qua');
+                else if (cp.couplePool.join() !== opts.couplePool.join() || opts.force) {
+                    await setProp(cp.uuid, `__comps__.${cp.index}.couplePrefabs`, 'cc.Prefab', opts.couplePool.map(u => ({ type: 'cc.Prefab', value: { uuid: u } })));
+                    log.push(`Khách đôi: ${opts.couplePool.length} khách${opts.couplePool.length ? '' : ' (lấy nữ + nam trong Khách random)'}`);
+                    changed++;
+                }
+            }
             // không đổi gì thì bỏ bước Undo rỗng
             await closeUndo(changed > 0);
             if (!changed) log.push('Scene đã đúng như lựa chọn, không có gì để đổi.');
@@ -963,8 +982,8 @@ exports.methods = {
                     migrated.push(s.id);
                 }
             }
-            const pools = { pool: null, vipPool: null };
-            for (const [key, field, label] of [['pool', 'customerPool', 'Khách random'], ['vipPool', 'vipCustomerPool', 'VIP random']]) {
+            const pools = { pool: null, vipPool: null, couplePool: null };
+            for (const [key, field, label] of POOL_FIELDS) {
                 if (!Array.isArray(data[field])) continue;
                 pools[key] = [];
                 for (const v of data[field]) {
@@ -980,7 +999,7 @@ exports.methods = {
     },
 
     /** file (tuỳ chọn): ghi đè đúng file map đang sửa thay vì đặt tên file theo tên map. */
-    async saveMap(name, selection, theme, file, pool, vipPool) {
+    async saveMap(name, selection, theme, file, pool, vipPool, couplePool) {
         try {
             const L = await readLayout();
             file = file ? path.basename(String(file)).replace(/\.json$/i, '') : safeName(name);
@@ -993,7 +1012,9 @@ exports.methods = {
                 slots[s.id] = info ? { url: info.url, uuid: info.uuid } : null;
             }
             const out = { name: String(name).trim(), theme: theme || '', slots };
-            for (const [field, list] of [['customerPool', pool], ['vipCustomerPool', vipPool]]) {
+            const lists = { pool, vipPool, couplePool };
+            for (const [key, field] of POOL_FIELDS) {
+                const list = lists[key];
                 if (!Array.isArray(list)) continue;
                 out[field] = [];
                 for (const u of list) {

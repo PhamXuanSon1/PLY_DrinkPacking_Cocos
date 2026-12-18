@@ -36,6 +36,7 @@ let noAnchor = new Set();
 /** Customers.prefabs đang có trong scene (uuid[]), null = không có component */
 let scenePool = null;
 let sceneVipPool = null;
+let sceneCouplePool = null;
 /** file map trong thư mục Maps: [{ file, name }] */
 let maps = [];
 /** map đang sửa: { file, name, theme, sel: { slotId: uuid | null }, pool: uuid[] | null (khách random), missing: [] } */
@@ -174,7 +175,7 @@ function renderToolbar() {
         else b.setAttribute('disabled', '');
     }
     $.saved.classList.toggle('off', !cur);
-    const n = cur ? cat.slots.filter(differs).length + (poolDiffers() ? 1 : 0) + (poolDiffers(true) ? 1 : 0) : 0;
+    const n = cur ? cat.slots.filter(differs).length + POOL_KEYS.filter(k => poolDiffers(k)).length : 0;
     $.diff.textContent = !cur ? '' : !canBuild ? '' : !hasBoard ? 'Scene chưa có Board' : n ? `${n} vị trí khác scene` : '✓ scene khớp map';
     $.diff.style.color = cur && hasBoard && !n ? 'var(--c-ok)' : '';
     if (cur && canBuild) $.apply.removeAttribute('disabled');
@@ -286,41 +287,61 @@ function groupCardWrap(g, body) {
         el('table', { class: 'grid' }, body));
 }
 
-// ---------- khách random (Customers.prefabs) ----------
+// ---------- khách random (Customers.prefabs / vipPrefabs / couplePrefabs) ----------
+
+/** Các danh sách khách của map: key trong `cur` + tiêu đề + chú thích. */
+const POOLS = {
+    pool: { title: 'Khách random', hint: 'Khách mới vào sẽ random trong các khách được chọn (Customers.prefabs).' },
+    vipPool: { title: 'VIP random', hint: 'Khách VIP sẽ random trong các VIP được chọn, ưu tiên mặt chưa có trên màn (Customers.vipPrefabs).' },
+    couplePool: { title: 'Khách đôi', hint: 'Khách đôi (♥ trong tab Level): một khách nam ♂ đứng trước + một khách nữ ♀ đi kèm phía sau, random trong các khách được chọn (Customers.couplePrefabs). Thiếu giới nào thì giới đó lấy trong Khách random. Không ảnh hưởng khách thường.' },
+};
+const POOL_KEYS = Object.keys(POOLS);
 
 const customerPrefabs = (vip = false) => cat.prefabs.filter(p => p.kind === 'Customer' && (p.look === 5) === vip).sort((a, b) => a.name.localeCompare(b.name));
 
-function poolDiffers(vip = false) {
-    const pool = cur && (vip ? cur.vipPool : cur.pool);
-    const current = vip ? sceneVipPool : scenePool;
-    if (!cur || !hasBoard || !pool || (!vip && !pool.length) || !current) return false;
+/** Danh sách đang có trong scene của `key`. */
+const scenePoolOf = key => (key === 'vipPool' ? sceneVipPool : key === 'couplePool' ? sceneCouplePool : scenePool);
+
+/** Giới tính khách theo uuid (1 nam, 2 nữ, 0 chưa rõ): CustomerView.gender trên prefab, không có thì customers.json. */
+function genderOf(uuid) {
+    const c = ((levelTab && levelTab.customers()) || []).find(x => x.uuid === uuid);
+    return (c && c.gender) || 0;
+}
+
+function poolDiffers(key = 'pool') {
+    const pool = cur && cur[key];
+    const current = scenePoolOf(key);
+    if (!cur || !hasBoard || !pool || (key === 'pool' && !pool.length) || !current) return false;
     return pool.join() !== current.join();
 }
 
-function setPool(list, label, vip = false) {
-    commit(label, () => (cur[vip ? 'vipPool' : 'pool'] = list));
+function setPool(list, label, key = 'pool') {
+    commit(label, () => (cur[key] = list));
 }
 
-function poolCard(vip = false) {
+function poolCard(key = 'pool') {
+    const vip = key === 'vipPool', couple = key === 'couplePool';
     const all = customerPrefabs(vip);
-    const saved = vip ? cur.vipPool : cur.pool;
-    const current = vip ? sceneVipPool : scenePool;
-    const title = vip ? 'VIP random' : 'Khách random';
-    const pool = saved || (vip ? current : null) || [];
-    const choose = (list, label) => setPool(list, label, vip);
+    const saved = cur[key];
+    const current = scenePoolOf(key);
+    const { title, hint } = POOLS[key];
+    const pool = saved || (key !== 'pool' ? current : null) || [];
+    const choose = (list, label) => setPool(list, label, key);
     const inPool = new Set(pool);
     const themes = Array.from(new Set(all.map(p => p.theme)));
     const chips = el('div', { class: 'guest-grid' });
     const looks = (levelTab && levelTab.customers()) || [];
+    const sign = g => (g === 2 ? '♀ ' : g === 1 ? '♂ ' : '? ');
     for (const p of all) {
         const on = inPool.has(p.uuid);
         const look = looks.find(c => c.uuid === p.uuid) || null;
+        const g = genderOf(p.uuid);
         chips.append(el('button', {
             class: 'guest' + (on ? ' on' : ''),
-            title: `${p.rel || p.name}\n${on ? 'Bấm để bỏ khỏi' : 'Bấm để thêm vào'} danh sách ${title}`,
+            title: `${p.rel || p.name}${couple ? '\n' + (g === 1 ? 'Nam: đứng trước' : g === 2 ? 'Nữ: đi kèm phía sau' : 'Chưa rõ giới tính (CustomerView.gender = 0, không có trong customers.json): không dùng cho khách đôi') : ''}\n${on ? 'Bấm để bỏ khỏi' : 'Bấm để thêm vào'} danh sách ${title}`,
             onclick: () => choose(on ? pool.filter(u => u !== p.uuid) : all.filter(x => x.uuid === p.uuid || inPool.has(x.uuid)).map(x => x.uuid),
                 `${title}: ${on ? 'bỏ' : 'thêm'} ${p.name}`),
-        }, levelTab ? levelTab.portrait(look, 64) : null, el('span', { text: p.name.replace(/^Customer_/, '') })));
+        }, levelTab ? levelTab.portrait(look, 64) : null, el('span', { text: (couple ? sign(g) : '') + p.name.replace(/^Customer_/, '') })));
     }
     const quick = el('div', { class: 'variants' },
         ...themes.map(t => el('button', {
@@ -329,18 +350,25 @@ function poolCard(vip = false) {
         })),
         el('button', { class: 'chip ghost', text: 'Tất cả', onclick: () => choose(all.map(p => p.uuid), `${title}: tất cả`) }),
         el('button', { class: 'chip ghost', text: 'Bỏ hết', disabled: !pool.length, onclick: () => choose([], `${title}: bỏ hết`) }));
+    // khách đôi: đếm nữ / nam, giới nào thiếu thì runtime lấy trong Khách random
+    const females = pool.filter(u => genderOf(u) === 2).length, males = pool.filter(u => genderOf(u) === 1).length;
+    let count = `${pool.length}/${all.length} khách`;
+    if (couple) count = `${males} ♂ · ${females} ♀`;
     let mark;
     if (!saved) mark = ['m-same', 'Map chưa có danh sách: Áp dụng giữ nguyên danh sách trong scene'];
-    else if (!pool.length) mark = ['m-del', vip ? 'Chưa chọn VIP: dùng khách thường thay thế' : 'Chưa chọn khách nào'];
+    else if (!pool.length) mark = ['m-del', vip ? 'Chưa chọn VIP: dùng khách thường thay thế' : couple ? 'Chưa chọn: khách đôi lấy nam + nữ trong Khách random' : 'Chưa chọn khách nào'];
     else if (!hasBoard) mark = ['', ''];
     else if (!current) mark = ['m-del', 'Scene không có Customers'];
-    else mark = poolDiffers(vip) ? ['m-swap', '● khác scene: Áp dụng sẽ ghi vào Customers'] : ['m-same', '✓ scene'];
+    else mark = poolDiffers(key) ? ['m-swap', '● khác scene: Áp dụng sẽ ghi vào Customers'] : ['m-same', '✓ scene'];
+    const warn = couple && pool.length && (!females || !males)
+        ? el('span', { class: 'mark m-del', text: `⚠ Thiếu khách ${!females ? 'nữ ♀' : 'nam ♂'}: giới này sẽ lấy trong Khách random (Khách random cũng thiếu thì khách đôi thành khách thường)` })
+        : null;
     return el('div', { class: 'sub-card' },
         el('div', { class: 'sub-head' }, el('b', { text: title }), el('span', { class: 'scope map', text: 'MAP · ' + cur.name }),
-            el('span', { class: 'spacer' }), el('span', { class: 'hint', text: `${pool.length}/${all.length} khách` })),
+            el('span', { class: 'spacer' }), el('span', { class: 'hint', text: count })),
         el('div', { class: 'pool-body' },
-            el('span', { class: 'hint', text: vip ? 'Khách VIP sẽ random trong các VIP được chọn, ưu tiên mặt chưa có trên màn (Customers.vipPrefabs).' : 'Khách mới vào sẽ random trong các khách được chọn (Customers.prefabs).' }),
-            chips, quick, el('span', { class: 'mark ' + mark[0], text: mark[1] })));
+            el('span', { class: 'hint', text: hint }),
+            chips, quick, el('span', { class: 'mark ' + mark[0], text: mark[1] }), warn));
 }
 
 function themeSelect() {
@@ -403,7 +431,7 @@ function renderContent() {
         el('span', { class: 'hint', text: 'Theme' }), theme, pick);
     const cards = el('div', { class: 'cards' });
     t.groups.filter(g => cat.slots.some(s => s.group === g)).forEach(g => cards.append(groupCard(g)));
-    if (t.groups.includes('Customers')) cards.append(poolCard(), poolCard(true));
+    if (t.groups.includes('Customers')) cards.append(...POOL_KEYS.map(k => poolCard(k)));
     $.content.append(el('div', { class: 'section' }, head, cards));
 }
 
@@ -429,14 +457,17 @@ function showTab(id, slotId) {
 
 // ---------- map: sửa, tự lưu, undo ----------
 
+/** Bản sao các danh sách khách (pool / vipPool / couplePool) của map hoặc bước Undo. */
+const poolsOf = o => Object.fromEntries(POOL_KEYS.map(k => [k, o[k] ? o[k].slice() : null]));
+
 let saveChain = Promise.resolve();
 
 function saveCurrent() {
     if (!cur) return;
-    const snap = { name: cur.name, sel: { ...cur.sel }, theme: cur.theme, file: cur.file, pool: cur.pool ? cur.pool.slice() : null, vipPool: cur.vipPool ? cur.vipPool.slice() : null };
+    const snap = { name: cur.name, sel: { ...cur.sel }, theme: cur.theme, file: cur.file, ...poolsOf(cur) };
     $.saved.textContent = 'đang lưu…';
     saveChain = saveChain.then(async () => {
-        const r = await req('save-map', snap.name, snap.sel, snap.theme, snap.file, snap.pool, snap.vipPool);
+        const r = await req('save-map', snap.name, snap.sel, snap.theme, snap.file, snap.pool, snap.vipPool, snap.couplePool);
         $.saved.textContent = r.ok ? 'đã tự lưu' : 'lưu lỗi';
         if (!r.ok) status('Không lưu được map: ' + r.error, 'error');
     });
@@ -445,7 +476,7 @@ function saveCurrent() {
 
 /** Một thay đổi trên map = một bước Undo, ghi file ngay. */
 function commit(label, mutate) {
-    const snap = () => ({ sel: { ...cur.sel }, theme: cur.theme, pool: cur.pool ? cur.pool.slice() : null, vipPool: cur.vipPool ? cur.vipPool.slice() : null });
+    const snap = () => ({ sel: { ...cur.sel }, theme: cur.theme, ...poolsOf(cur) });
     const before = snap();
     mutate();
     const after = snap();
@@ -469,8 +500,7 @@ function undoRedo(from, to, word) {
     const state = word === 'Hoàn tác' ? step.before : step.after;
     cur.sel = { ...state.sel };
     cur.theme = state.theme;
-    cur.pool = state.pool ? state.pool.slice() : null;
-    cur.vipPool = state.vipPool ? state.vipPool.slice() : null;
+    Object.assign(cur, poolsOf(state));
     saveCurrent();
     render();
     status(`${word}: ${step.label}`);
@@ -500,6 +530,9 @@ function applyTheme(theme) {
         if (guests.length) cur.pool = guests.map(p => p.uuid);
         const vips = customerPrefabs(true).filter(p => p.theme === theme);
         if (vips.length) cur.vipPool = vips.map(p => p.uuid);
+        // khách đôi: giữ danh sách cũ nếu map đã có, chỉ lọc theo theme mới khi theme có đủ nữ + nam
+        const pair = guests.filter(p => genderOf(p.uuid) === 1 || genderOf(p.uuid) === 2);
+        if (cur.couplePool && pair.some(p => genderOf(p.uuid) === 1) && pair.some(p => genderOf(p.uuid) === 2)) cur.couplePool = pair.map(p => p.uuid);
     });
     if (miss.size) status(`Đã chọn theme ${theme}. Chưa có prefab ${theme} cho: ${[...miss].join(', ')} (giữ nguyên).`, 'warn');
 }
@@ -521,7 +554,7 @@ async function openMap(file, quiet) {
     }
     const sel = {};
     for (const s of cat.slots) sel[s.id] = s.id in r.map.selection ? r.map.selection[s.id] : null;
-    cur = { file, name: r.map.name, theme: r.map.theme || '', sel, pool: r.map.pool || null, vipPool: r.map.vipPool || null, missing: r.missing || [] };
+    cur = { file, name: r.map.name, theme: r.map.theme || '', sel, pool: r.map.pool || null, vipPool: r.map.vipPool || null, couplePool: r.map.couplePool || null, missing: r.missing || [] };
     remember(file);
     render();
     if (r.migrated && r.migrated.length) {
@@ -551,13 +584,14 @@ async function newMap(name, from) {
     if (maps.some(m => m.name.toLowerCase() === name.toLowerCase() || m.file.toLowerCase() === file.toLowerCase())) {
         return status(`Đã có map tên "${name}". Đặt tên khác.`, 'error');
     }
-    let sel, theme, pool = null, vipPool = null;
+    let sel, theme, pool = null, vipPool = null, couplePool = null;
     if (from === 'copy') {
         if (!cur) return;
         sel = { ...cur.sel };
         theme = cur.theme;
         pool = cur.pool ? cur.pool.slice() : null;
         vipPool = cur.vipPool ? cur.vipPool.slice() : null;
+        couplePool = cur.couplePool ? cur.couplePool.slice() : null;
     } else {
         await readScene();
         sel = {};
@@ -565,8 +599,9 @@ async function newMap(name, from) {
         theme = guessTheme(sel);
         pool = scenePool ? scenePool.slice() : null;
         vipPool = sceneVipPool ? sceneVipPool.slice() : null;
+        couplePool = sceneCouplePool ? sceneCouplePool.slice() : null;
     }
-    const r = await req('save-map', name, sel, theme, undefined, pool, vipPool);
+    const r = await req('save-map', name, sel, theme, undefined, pool, vipPool, couplePool);
     if (!r.ok) return status('Lỗi: ' + r.error, 'error');
     $.mapMenu.classList.remove('open');
     $.mapName.value = '';
@@ -599,6 +634,7 @@ async function readScene() {
     scene = r.slots || {};
     scenePool = r.pool || null;
     sceneVipPool = r.vipPool || null;
+    sceneCouplePool = r.couplePool || null;
     return r;
 }
 
@@ -622,6 +658,7 @@ async function takeFromScene() {
     commit('Lấy prefab từ scene', () => {
         for (const s of cat.slots) if (!noAnchor.has(s.id)) cur.sel[s.id] = (scene[s.id] && scene[s.id].asset) || null;
         cur.vipPool = sceneVipPool ? sceneVipPool.slice() : null;
+        cur.couplePool = sceneCouplePool ? sceneCouplePool.slice() : null;
     });
 }
 
@@ -641,7 +678,7 @@ async function apply() {
     try {
         // 1. map: đặt prefab vào Board
         status(`Đang áp dụng map "${cur.name}"...`);
-        const r = await req('apply', cur.sel, { save: false, pool: cur.pool, vipPool: cur.vipPool });
+        const r = await req('apply', cur.sel, { save: false, pool: cur.pool, vipPool: cur.vipPool, couplePool: cur.couplePool });
         out.push(...(r.log || []));
         if (!r.ok) return status('Lỗi map: ' + r.error + (out.length ? '\n' + out.join('\n') : ''), 'error');
         // 2. level: bake bản nháp của tab Level vào các node vừa dựng
@@ -696,7 +733,7 @@ async function rescan() {
 exports.ready = async function () {
     $ = this.$;
     status('Đang quét prefab...');
-    levelTab = createLevelTab({ el, req, status, confirmBox, root: $.root, pool: () => (cur && cur.pool) || null, onCatalog: () => { if (tab !== LEVEL_TAB) render(); } });
+    levelTab = createLevelTab({ el, req, status, confirmBox, root: $.root, pool: () => (cur && cur.pool) || null, couplePool: () => (cur && (cur.couplePool || sceneCouplePool)) || null, vipPool: () => (cur && (cur.vipPool || sceneVipPool)) || null, onCatalog: () => { if (tab !== LEVEL_TAB) render(); } });
     redirectTab = createRedirectTab({ el, req, status });
     const on = (e, fn) => e.addEventListener('confirm', fn);
     on($.undo, () => undoRedo(hist.undo, hist.redo, 'Hoàn tác'));
